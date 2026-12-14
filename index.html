@@ -75,6 +75,66 @@
                 width: 210mm !important;
                 height: 297mm !important;
                 max-width: none !important;
+				}
+       /* Druck-Styles: Versteckt UI und druckt nur das hochauflösende Poster exakt auf 1 DIN-A4-Seite (auch unter iOS Safari) */
+        @page {
+            size: A4 portrait;
+            margin: 0;
+        }
+
+        @media print {
+            html, body {
+                width: 100%;
+                height: auto;
+                margin: 0 !important;
+                padding: 0 !important;
+                background: #ffffff !important;
+                overflow: visible !important;
+            }
+            header,
+            main > section:first-child,
+            #print-meta-bar,
+            #toast-container,
+            #ios-save-modal {
+                display: none !important;
+            }
+            main {
+                display: block !important;
+                width: 100% !important;
+                max-width: none !important;
+                margin: 0 !important;
+                padding: 0 !important;
+            }
+            main > section:last-child {
+                display: flex !important;
+                justify-content: center !important;
+                align-items: flex-start !important;
+                width: 100% !important;
+                margin: 0 !important;
+                padding: 0 !important;
+            }
+            #print-area {
+                position: static !important;
+                width: 100% !important;
+                margin: 0 !important;
+                padding: 0 !important;
+                display: flex !important;
+                justify-content: center !important;
+                background: #ffffff !important;
+                break-inside: avoid;
+                page-break-inside: avoid;
+            }
+            #poster-preview-wrapper {
+                box-shadow: none !important;
+                border: none !important;
+                width: 100% !important;
+                max-width: 210mm !important;
+                height: auto !important;
+                aspect-ratio: 210 / 297 !important;
+                margin: 0 auto !important;
+                padding: 2.2% !important;
+                break-inside: avoid;
+                page-break-inside: avoid;
             }
         }
     </style>
@@ -83,7 +143,32 @@
 
     <!-- Benachrichtigungs-Banner (Toast) statt alert() -->
     <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
-
+   <!-- iOS / Mobil Bild-Speicher-Modal (falls Safari direkten Blob-Download blockiert) -->
+    <div id="ios-save-modal" class="fixed inset-0 bg-slate-900/80 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-md w-full p-5 shadow-2xl border border-slate-200 flex flex-col items-center text-center">
+            <div class="w-full flex items-center justify-between mb-2">
+                <h3 class="text-base font-bold text-slate-900">Poster speichern</h3>
+                <button id="ios-modal-close" type="button" class="p-1.5 rounded-lg text-slate-500 hover:bg-slate-100 cursor-pointer" aria-label="Schließen">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+                </button>
+            </div>
+            <p class="text-xs text-slate-600 mb-3">
+                Tippe lange auf das Bild und wähle <strong>„In ‚Fotos‘ sichern“</strong> oder nutze den Teilen-Button unten.
+            </p>
+            <div class="w-full max-h-[55vh] overflow-auto rounded-xl border border-slate-300 bg-slate-50 p-1.5 mb-3">
+                <img id="ios-modal-img" src="" alt="Fertiges Pokémon Alphabet Poster" class="w-full h-auto rounded-lg shadow-sm" />
+            </div>
+            <div class="w-full flex gap-2">
+                <button id="ios-share-btn" type="button" class="flex-1 py-2.5 px-4 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-semibold text-sm transition flex items-center justify-center gap-2 cursor-pointer">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"/></svg>
+                    <span>Teilen / Sichern</span>
+                </button>
+                <a id="ios-direct-link" href="#" download="Pokemon-Alphabet-Poster.png" class="py-2.5 px-4 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 font-semibold text-sm transition flex items-center justify-center">
+                    Datei
+                </a>
+            </div>
+        </div>
+    </div>
     <!-- Lade-Overlay während der PokéAPI Abfrage -->
     <div id="loading-overlay" class="fixed inset-0 bg-slate-900/75 backdrop-blur-sm z-50 flex flex-col items-center justify-center text-white p-6 transition-opacity duration-300">
         <div class="bg-slate-800 border border-slate-700 rounded-2xl p-8 max-w-md w-full text-center shadow-2xl">
@@ -209,7 +294,7 @@
 
         <!-- RECHTE SPALTE: Live-Vorschau des Posters (7 Spalten auf Desktop) -->
         <section class="lg:col-span-7 flex flex-col items-center">
-            <div class="w-full flex items-center justify-between mb-2 px-1">
+            <div id="print-meta-bar" class="w-full flex items-center justify-between mb-2 px-1">
                 <span class="text-xs font-semibold uppercase tracking-wider text-slate-500">Live-Vorschau (DIN A4 Hochformat • 3×9 Raster)</span>
                 <span class="text-xs text-slate-500">Export-Auflösung: 2480 × 3508 px (300 DPI)</span>
             </div>
@@ -1075,17 +1160,63 @@
                 }
                 ctx.restore();
 
-                // 7. PNG-Download auslösen
-                const dataUrl = canvas.toDataURL('image/png');
-                const link = document.createElement('a');
+// 7. PNG-Download auslösen (Blob + iOS Safari Unterstützung)
                 const langTag = state.lang.toUpperCase();
-                link.download = `Pokemon-Alphabet-Poster-${langTag}.png`;
-                link.href = dataUrl;
-                document.body.appendChild(link);
-                link.click();
-                document.body.removeChild(link);
+                const fileName = `Pokemon-Alphabet-Poster-${langTag}.png`;
 
-                showToast('HD-Poster erfolgreich als PNG heruntergeladen!', 'success');
+                const blob = await new Promise((resolve) => canvas.toBlob(resolve, 'image/png'));
+                if (!blob) {
+                    throw new Error('Canvas konnte nicht in PNG-Blob umgewandelt werden.');
+                }
+
+                const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) ||
+                    (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+
+                const blobUrl = URL.createObjectURL(blob);
+
+                if (isIOS) {
+                    // Auf iOS Safari direkt das Speicher-/Teilen-Modal öffnen, da programmatische
+                    // Anchor-Downloads bei großen Bildern in Safari oft nach der Bestätigung abbrechen
+                    const modal = document.getElementById('ios-save-modal');
+                    const modalImg = document.getElementById('ios-modal-img');
+                    const directLink = document.getElementById('ios-direct-link');
+                    const shareBtn = document.getElementById('ios-share-btn');
+
+                    modalImg.src = blobUrl;
+                    directLink.href = blobUrl;
+                    directLink.download = fileName;
+
+                    const pngFile = new File([blob], fileName, { type: 'image/png' });
+                    if (navigator.canShare && navigator.canShare({ files: [pngFile] })) {
+                        shareBtn.classList.remove('hidden');
+                        shareBtn.onclick = async () => {
+                            try {
+                                await navigator.share({
+                                    files: [pngFile],
+                                    title: 'Pokémon Alphabet Poster'
+                                });
+                            } catch (shareErr) {
+                                // Nutzer hat Teilen-Dialog abgebrochen
+                            }
+                        };
+                    } else {
+                        shareBtn.classList.add('hidden');
+                    }
+
+                    modal.classList.remove('hidden');
+                    modal.classList.add('flex');
+                    showToast('Poster bereit – tippe lange aufs Bild zum Sichern!', 'success');
+                } else {
+                    const link = document.createElement('a');
+                    link.download = fileName;
+                    link.href = blobUrl;
+                    document.body.appendChild(link);
+                    link.click();
+                    document.body.removeChild(link);
+                    setTimeout(() => URL.revokeObjectURL(blobUrl), 15000);
+
+                    showToast('HD-Poster erfolgreich als PNG heruntergeladen!', 'success');
+                }
             } catch (error) {
                 console.error('Fehler beim PNG-Export:', error);
                 showToast('Beim Erstellen des Bildes ist ein Fehler aufgetreten.', 'warning');
@@ -1117,6 +1248,18 @@
 
             document.getElementById('btn-download').addEventListener('click', exportPosterAsPNG);
             document.getElementById('btn-print').addEventListener('click', () => window.print());
+
+            const iosModal = document.getElementById('ios-save-modal');
+            document.getElementById('ios-modal-close').addEventListener('click', () => {
+                iosModal.classList.add('hidden');
+                iosModal.classList.remove('flex');
+            });
+            iosModal.addEventListener('click', (e) => {
+                if (e.target === iosModal) {
+                    iosModal.classList.add('hidden');
+                    iosModal.classList.remove('flex');
+                }
+            });
 
             // Start: Pokémon-Daten von der PokéAPI laden
             fetchPokemonData();
