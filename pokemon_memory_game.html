@@ -52,8 +52,24 @@
             backface-visibility: hidden;
             -webkit-backface-visibility: hidden;
         }
+        .memory-back {
+            transform: rotateY(0deg);
+            z-index: 2;
+            transition: opacity 0.15s ease;
+        }
         .memory-front {
             transform: rotateY(180deg);
+            z-index: 1;
+        }
+        .memory-card.flipped .memory-back,
+        .memory-card.matched .memory-back {
+            opacity: 0;
+            pointer-events: none;
+            z-index: 0;
+        }
+        .memory-card.flipped .memory-front,
+        .memory-card.matched .memory-front {
+            z-index: 2;
         }
         .memory-card.matched .memory-front {
             border-color: #10b981;
@@ -73,15 +89,15 @@
                 </div>
                 <div>
                     <h1 class="text-lg sm:text-xl font-bold text-slate-900 leading-tight">Pokémon Alphabet Memory</h1>
-					</div>
+                </div>
             </div>
 
             <div class="flex items-center gap-2">
-                <a href="index.html" class="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-xs sm:text-sm transition border border-slate-300">
+                <!--a href="index.html" class="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-xs sm:text-sm transition border border-slate-300">
                     ← Zum Generator
-                </a>
+			</a-->
                 <button id="btn-random-pokemon" type="button" class="px-3.5 py-2 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-900 font-semibold text-xs sm:text-sm transition border border-amber-300 shadow-xs cursor-pointer">
-                    🎲 Zufällige Pokémon
+                    🎲 Zufällig
                 </button>
                 <button id="btn-restart" type="button" class="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-semibold text-xs sm:text-sm transition shadow-sm cursor-pointer">
                     Neues Spiel
@@ -106,10 +122,10 @@
             <div>
                 <label for="game-pairs" class="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1">Anzahl Paare</label>
                 <select id="game-pairs" class="w-full bg-slate-50 border border-slate-300 text-slate-800 text-sm rounded-xl px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500 cursor-pointer">
-                    <option value="6">6 Paare (12 Karten • Schnell)</option>
-                    <option value="9" selected>9 Paare (18 Karten • Mittel)</option>
-                    <option value="12">12 Paare (24 Karten • Groß)</option>
-                    <option value="18">18 Paare (36 Karten • Profi)</option>
+                    <option value="6">6 Paare (12 Karten)</option>
+                    <option value="9" selected>9 Paare (18 Karten)</option>
+                    <option value="12">12 Paare (24 Karten)</option>
+                    <option value="18">18 Paare (36 Karten)</option>
                     <option value="26">Alle 26 Paare A–Z (52 Karten)</option>
                 </select>
             </div>
@@ -162,6 +178,9 @@
                 </div>
             </div>
 
+            <div class="text-xs text-slate-500 hidden sm:block">
+                Tipp: Du kannst oben jederzeit die Variante oder die Namen umschalten.
+            </div>
         </div>
     </section>
 
@@ -389,12 +408,6 @@
             document.getElementById('stat-time').textContent = '00:00';
         }
 
-        function formatTime(sec) {
-            const m = String(Math.floor(sec / 60)).padStart(2, '0');
-            const s = String(sec % 60).padStart(2, '0');
-            return `${m}:${s}`;
-        }		
-
         function startTimerIfNotRunning() {
             if (gameState.timerRunning) return;
             gameState.timerRunning = true;
@@ -543,10 +556,10 @@
                 cardEl.innerHTML = `
                     <div class="memory-card-inner w-full h-full">
                         <!-- Kartenrückseite (Pokéball) -->
-                        <div class="memory-face rounded-2xl border-2 border-blue-950 bg-gradient-to-br from-blue-700 via-blue-800 to-indigo-950 shadow-md group-hover:shadow-lg flex items-center justify-center p-3">
+                        <div class="memory-face memory-back rounded-2xl border-2 border-blue-950 bg-gradient-to-br from-blue-700 via-blue-800 to-indigo-950 shadow-md group-hover:shadow-lg flex items-center justify-center p-3">
                             <div class="w-[54%] aspect-square rounded-full bg-white border-[3px] border-slate-900 relative overflow-hidden shadow flex items-center justify-center">
                                 <div class="absolute top-0 left-0 right-0 h-1/2 bg-red-500 border-b-[3px] border-slate-900"></div>
-                                <div class="w-[34%] aspect-square rounded-full bg-white border-[3px] border-slate-900 z-10 flex items-center justify-center">
+                                <div class="w-[34%] aspect-square rounded-full bg-white border-[3px] border-slate-900 relative flex items-center justify-center">
                                     <div class="w-[45%] aspect-square rounded-full bg-slate-200"></div>
                                 </div>
                             </div>
@@ -608,7 +621,16 @@
                 }
             }
         }
-
+	
+        function formatTime(sec) {
+	
+            const m = String(Math.floor(sec / 60)).padStart(2, '0');
+	
+            const s = String(sec % 60).padStart(2, '0');
+	
+            return `${m}:${s}`;
+	
+        }		
         function showWinModal() {
             const title = document.getElementById('win-title');
             const subtitle = document.getElementById('win-subtitle');
