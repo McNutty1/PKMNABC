@@ -24,7 +24,8 @@
         }
 
         /* Aktiviert Container-Queries für exakte Skalierung der Poster-Buchstaben relativ zur Zellhöhe */
-        #poster-preview-wrapper {
+        #poster-preview-wrapper,
+        .memory-sheet-card {
             container-type: inline-size;
         }
 
@@ -49,35 +50,7 @@
             position: relative;
         }
 
-        /* Druck-Styles: Versteckt UI und druckt nur das hochauflösende Poster */
-        @media print {
-            body * {
-                visibility: hidden;
-            }
-            #print-area, #print-area * {
-                visibility: visible;
-            }
-            #print-area {
-                position: fixed;
-                left: 0;
-                top: 0;
-                width: 100vw;
-                height: 100vh;
-                margin: 0;
-                padding: 0;
-                display: flex;
-                align-items: center;
-                justify-content: center;
-                background: white;
-            }
-            #poster-preview-wrapper {
-                box-shadow: none !important;
-                border: none !important;
-                width: 210mm !important;
-                height: 297mm !important;
-                max-width: none !important;
-				}
-       /* Druck-Styles: Versteckt UI und druckt nur das hochauflösende Poster exakt auf 1 DIN-A4-Seite (auch unter iOS Safari) */
+        /* Druck-Styles: Versteckt UI und druckt nur das Poster oder die Memory-Bögen auf DIN A4 */
         @page {
             size: A4 portrait;
             margin: 0;
@@ -107,23 +80,18 @@
                 padding: 0 !important;
             }
             main > section:last-child {
-                display: flex !important;
-                justify-content: center !important;
-                align-items: flex-start !important;
+                display: block !important;
                 width: 100% !important;
                 margin: 0 !important;
                 padding: 0 !important;
             }
             #print-area {
                 position: static !important;
+                display: block !important;
                 width: 100% !important;
                 margin: 0 !important;
                 padding: 0 !important;
-                display: flex !important;
-                justify-content: center !important;
                 background: #ffffff !important;
-                break-inside: avoid;
-                page-break-inside: avoid;
             }
             #poster-preview-wrapper {
                 box-shadow: none !important;
@@ -136,6 +104,30 @@
                 padding: 2.2% !important;
                 break-inside: avoid;
                 page-break-inside: avoid;
+            }
+            #memory-pages-container:not(.hidden) {
+                display: block !important;
+                width: 100% !important;
+                margin: 0 !important;
+                padding: 0 !important;
+            }
+            .memory-sheet-card {
+                box-shadow: none !important;
+                border: none !important;
+                width: 100% !important;
+                max-width: 210mm !important;
+                height: auto !important;
+                aspect-ratio: 210 / 297 !important;
+                margin: 0 auto !important;
+                padding: 2.2% !important;
+                break-inside: avoid;
+                page-break-inside: avoid;
+                break-after: page;
+                page-break-after: always;
+            }
+            .memory-sheet-card:last-child {
+                break-after: auto;
+                page-break-after: auto;
             }
         }
     </style>
@@ -223,9 +215,21 @@
         <!-- LINKE SPALTE: Einstellungen & Pokémon-Auswahl (5 Spalten auf Desktop) -->
         <section class="lg:col-span-5 flex flex-col gap-5">
             
+            <!-- Modus-Umschalter: Poster vs. Memory-Spiel -->
+            <div class="bg-white rounded-2xl p-2 shadow-sm border border-slate-200 grid grid-cols-2 gap-1.5">
+                <button id="mode-poster" type="button" class="py-2.5 px-3 rounded-xl text-sm font-bold transition flex items-center justify-center gap-2 bg-blue-600 text-white shadow-sm cursor-pointer">
+                    <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 5a1 1 0 011-1h14a1 1 0 011 1v14a1 1 0 01-1 1H5a1 1 0 01-1-1V5zM4 10h16M10 4v16"/></svg>
+                    <span>Alphabet-Poster</span>
+                </button>
+                <button id="mode-memory" type="button" class="py-2.5 px-3 rounded-xl text-sm font-bold transition flex items-center justify-center gap-2 text-slate-600 hover:bg-slate-100 cursor-pointer">
+                    <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10"/></svg>
+                    <span>Memory-Spiel</span>
+                </button>
+            </div>
+
             <!-- Globale Poster-Optionen -->
             <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200">
-                <h2 class="text-base font-bold text-slate-900 mb-4 flex items-center gap-2">
+                <h2 id="settings-heading" class="text-base font-bold text-slate-900 mb-4 flex items-center gap-2">
                     <span class="w-2 h-5 bg-blue-600 rounded-full"></span>
                     Poster-Einstellungen
                 </h2>
@@ -255,8 +259,8 @@
                     </button>
                 </div>
 
-                <!-- Schreiblinien & Logo-Untertitel -->
-                <div class="space-y-3 pt-3 border-t border-slate-100">
+                <!-- Poster-spezifische Optionen -->
+                <div id="poster-only-options" class="space-y-3 pt-3 border-t border-slate-100">
                     <label class="flex items-center justify-between cursor-pointer select-none">
                         <span class="text-sm font-medium text-slate-700">Grundschul-Schreiblinien anzeigen</span>
                         <input id="toggle-lines" type="checkbox" checked class="w-5 h-5 rounded text-blue-600 focus:ring-blue-500 border-slate-300 cursor-pointer">
@@ -266,6 +270,36 @@
                         <label for="logo-subtitle" class="block text-xs font-medium text-slate-600 mb-1">Text unter dem Logo (Kachel 27)</label>
                         <input id="logo-subtitle" type="text" value="Tonis Alphabet" maxlength="22" placeholder="z. B. Alphabet oder Tonis ABC" class="w-full px-3 py-2 text-sm rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
                     </div>
+                </div>
+
+                <!-- Memory-spezifische Optionen -->
+                <div id="memory-only-options" class="hidden space-y-3 pt-3 border-t border-slate-100">
+                    <div>
+                        <label for="memory-variant" class="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1.5">Memory-Spielvariante</label>
+                        <select id="memory-variant" class="w-full bg-white border border-slate-300 text-slate-800 text-sm rounded-xl px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500 cursor-pointer">
+                            <option value="letter-pokemon">Buchstabe (Aa) ↔ Pokémon-Bild (Lern-Memory)</option>
+                            <option value="identical">2× Identische Pokémon-Karten (Klassisch)</option>
+                        </select>
+                    </div>
+
+                    <div>
+                        <label for="memory-pairs" class="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1.5">Anzahl der Kartenpaare</label>
+                        <select id="memory-pairs" class="w-full bg-white border border-slate-300 text-slate-800 text-sm rounded-xl px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500 cursor-pointer">
+                            <option value="26">Alle 26 Buchstaben A–Z (52 Karten • 3 A4-Seiten)</option>
+                            <option value="18">18 Paare A–R (36 Karten • 2 A4-Seiten)</option>
+                            <option value="9">9 Paare A–I (18 Karten • 1 A4-Seite)</option>
+                        </select>
+                    </div>
+
+                    <label class="flex items-center justify-between cursor-pointer select-none pt-1">
+                        <span class="text-sm font-medium text-slate-700">Pokémon-Namen auf Karten anzeigen</span>
+                        <input id="toggle-memory-names" type="checkbox" checked class="w-5 h-5 rounded text-blue-600 focus:ring-blue-500 border-slate-300 cursor-pointer">
+                    </label>
+
+                    <label class="flex items-center justify-between cursor-pointer select-none pt-1">
+                        <span class="text-sm font-medium text-slate-700">Pokéball-Rückseiten-Bogen anfügen</span>
+                        <input id="toggle-memory-backs" type="checkbox" checked class="w-5 h-5 rounded text-blue-600 focus:ring-blue-500 border-slate-300 cursor-pointer">
+                    </label>
                 </div>
             </div>
 
@@ -295,18 +329,23 @@
         <!-- RECHTE SPALTE: Live-Vorschau des Posters (7 Spalten auf Desktop) -->
         <section class="lg:col-span-7 flex flex-col items-center">
             <div id="print-meta-bar" class="w-full flex items-center justify-between mb-2 px-1">
-                <span class="text-xs font-semibold uppercase tracking-wider text-slate-500">Live-Vorschau (DIN A4 Hochformat • 3×9 Raster)</span>
-                <span class="text-xs text-slate-500">Export-Auflösung: 2480 × 3508 px (300 DPI)</span>
+                <span id="preview-meta-left" class="text-xs font-semibold uppercase tracking-wider text-slate-500">Live-Vorschau (DIN A4 Hochformat • 3×9 Raster)</span>
+                <span id="preview-meta-right" class="text-xs text-slate-500">Export-Auflösung: 2480 × 3508 px (300 DPI)</span>
             </div>
 
             <!-- Druckbereich Container -->
-            <div id="print-area" class="w-full flex justify-center">
-                <!-- DIN A4 Seitenverhältnis (1 : 1.4142) -->
+            <div id="print-area" class="w-full flex flex-col items-center">
+                <!-- DIN A4 Seitenverhältnis (1 : 1.4142) für Poster -->
                 <div id="poster-preview-wrapper" class="w-full max-w-[680px] aspect-[210/297] bg-white shadow-xl border border-slate-300 p-[2.2%] flex flex-col">
                     <!-- Das 3x9 Raster mit dünnen schwarzen Rahmenlinien exakt wie in der Vorlage -->
                     <div id="poster-grid" class="w-full h-full grid grid-cols-3 grid-rows-9 border-t border-l border-black bg-white">
                         <!-- 27 Kacheln werden per JS gerendert -->
                     </div>
+                </div>
+
+                <!-- Mehrseitiger DIN-A4-Container für Memory-Kartenbögen -->
+                <div id="memory-pages-container" class="hidden w-full flex-col items-center gap-6">
+                    <!-- Wird dynamisch mit 3x6 DIN-A4-Kartenbögen befüllt -->
                 </div>
             </div>
         </section>
@@ -402,14 +441,18 @@
 
         // Anwendungszustand
         const state = {
+            mode: 'poster', // 'poster' oder 'memory'
             lang: 'de', // 'de' oder 'en'
             showLines: true,
             logoSubtitle: 'Tonis Alphabet',
+            memoryVariant: 'letter-pokemon', // 'letter-pokemon' oder 'identical'
+            memoryPairs: 26, // 26, 18 oder 9
+            memoryShowNames: true,
+            memoryIncludeBacks: true,
             allPokemon: [], // Liste aller Objekte: { id, de, en, spriteUrl }
             byLetter: { de: {}, en: {} }, // Gruppiert nach Anfangsbuchstabe A-Z
             selected: {} // { A: pokemonObj, B: pokemonObj, ... }
         };
-
         // Fallback-Datensatz, falls PokéAPI offline oder blockiert sein sollte
         const FALLBACK_POKEMON = [
             { id: 63, de: "Abra", en: "Abra" },
@@ -657,7 +700,7 @@
             });
 
             renderControls();
-            renderPosterPreview();
+            renderActiveView();
             if (notify) {
                 showToast(`Vorlage (${state.lang === 'de' ? 'Deutsch' : 'Englisch'}) geladen!`, 'success');
             }
@@ -676,7 +719,7 @@
             });
 
             renderControls();
-            renderPosterPreview();
+            renderActiveView();
             showToast('Zufälliges Pokémon-Alphabet erstellt!', 'success');
         }
 
@@ -714,7 +757,227 @@
             });
 
             renderControls();
-            renderPosterPreview();
+            renderActiveView();
+        }
+
+        /**
+         * Wechselt zwischen Poster-Modus und Memory-Spiel-Modus
+         */
+        function switchMode(newMode) {
+            if (state.mode === newMode) return;
+            state.mode = newMode;
+
+            const btnPoster = document.getElementById('mode-poster');
+            const btnMemory = document.getElementById('mode-memory');
+            const posterOpts = document.getElementById('poster-only-options');
+            const memoryOpts = document.getElementById('memory-only-options');
+            const posterWrapper = document.getElementById('poster-preview-wrapper');
+            const memoryContainer = document.getElementById('memory-pages-container');
+            const heading = document.getElementById('settings-heading');
+            const downloadText = document.getElementById('download-text');
+
+            if (newMode === 'poster') {
+                btnPoster.className = "py-2.5 px-3 rounded-xl text-sm font-bold transition flex items-center justify-center gap-2 bg-blue-600 text-white shadow-sm cursor-pointer";
+                btnMemory.className = "py-2.5 px-3 rounded-xl text-sm font-bold transition flex items-center justify-center gap-2 text-slate-600 hover:bg-slate-100 cursor-pointer";
+                posterOpts.classList.remove('hidden');
+                memoryOpts.classList.add('hidden');
+                posterWrapper.classList.remove('hidden');
+                memoryContainer.classList.add('hidden');
+                memoryContainer.classList.remove('flex');
+                heading.innerHTML = `<span class="w-2 h-5 bg-blue-600 rounded-full"></span> Poster-Einstellungen`;
+                downloadText.textContent = 'Als PNG-Bild herunterladen';
+            } else {
+                btnMemory.className = "py-2.5 px-3 rounded-xl text-sm font-bold transition flex items-center justify-center gap-2 bg-blue-600 text-white shadow-sm cursor-pointer";
+                btnPoster.className = "py-2.5 px-3 rounded-xl text-sm font-bold transition flex items-center justify-center gap-2 text-slate-600 hover:bg-slate-100 cursor-pointer";
+                posterOpts.classList.add('hidden');
+                memoryOpts.classList.remove('hidden');
+                posterWrapper.classList.add('hidden');
+                memoryContainer.classList.remove('hidden');
+                memoryContainer.classList.add('flex');
+                heading.innerHTML = `<span class="w-2 h-5 bg-amber-500 rounded-full"></span> Memory-Einstellungen`;
+                downloadText.textContent = 'Memory-Bögen als PNG speichern';
+            }
+
+            renderActiveView();
+        }
+
+        /**
+         * Aktualisiert je nach aktivem Modus entweder das Poster oder die Memory-Bögen
+         */
+        function renderActiveView() {
+            const metaLeft = document.getElementById('preview-meta-left');
+            const metaRight = document.getElementById('preview-meta-right');
+
+            if (state.mode === 'poster') {
+                metaLeft.textContent = 'Live-Vorschau (DIN A4 Hochformat • 3×9 Raster)';
+                metaRight.textContent = 'Export-Auflösung: 2480 × 3508 px (300 DPI)';
+                renderPosterPreview();
+            } else {
+                const cards = buildMemoryCardsList();
+                const frontPages = Math.ceil(cards.length / 18);
+                const totalPages = frontPages + (state.memoryIncludeBacks ? 1 : 0);
+                metaLeft.textContent = `Memory-Druckbögen (${cards.length} Karten • ${totalPages} DIN-A4-Seite${totalPages > 1 ? 'n' : ''})`;
+                metaRight.textContent = '3×6 Karten pro Blatt • Schnittlinien';
+                renderMemoryPreview();
+            }
+        }
+
+        /**
+         * Erzeugt die Liste aller Memory-Karten basierend auf Variante & Paar-Anzahl
+         */
+        function buildMemoryCardsList() {
+            const activeLetters = ALPHABET.slice(0, state.memoryPairs);
+            const cards = [];
+
+            activeLetters.forEach(letter => {
+                const poke = state.selected[letter];
+                const pokeName = poke ? poke[state.lang] : letter;
+
+                if (state.memoryVariant === 'letter-pokemon') {
+                    // Karte A: Buchstaben-Karte (Aa)
+                    cards.push({
+                        type: 'letter',
+                        letter,
+                        pokeName,
+                        poke
+                    });
+                    // Karte B: Pokémon-Bild-Karte
+                    cards.push({
+                        type: 'pokemon',
+                        letter,
+                        pokeName,
+                        poke
+                    });
+                } else {
+                    // Klassisches Memory: Zwei identische Pokémon + Buchstaben-Karten
+                    cards.push({
+                        type: 'combined',
+                        letter,
+                        pokeName,
+                        poke
+                    });
+                    cards.push({
+                        type: 'combined',
+                        letter,
+                        pokeName,
+                        poke
+                    });
+                }
+            });
+
+            return cards;
+        }
+
+        /**
+         * Rendert die mehrseitige DIN-A4-Vorschau für das Memory-Spiel (3×6 Karten pro Seite)
+         */
+        function renderMemoryPreview() {
+            const container = document.getElementById('memory-pages-container');
+            container.innerHTML = '';
+
+            const cards = buildMemoryCardsList();
+            const cardsPerPage = 18; // 3 Spalten × 6 Reihen auf DIN A4
+            const pageCount = Math.ceil(cards.length / cardsPerPage);
+
+            for (let pageIdx = 0; pageIdx < pageCount; pageIdx++) {
+                const sheet = document.createElement('div');
+                sheet.className = 'memory-sheet-card w-full max-w-[680px] aspect-[210/297] bg-white shadow-xl border border-slate-300 p-[2.2%] flex flex-col';
+
+                const grid = document.createElement('div');
+                grid.className = 'w-full h-full grid grid-cols-3 grid-rows-6 border-t border-l border-dashed border-slate-400 bg-white';
+
+                for (let slot = 0; slot < cardsPerPage; slot++) {
+                    const cardData = cards[pageIdx * cardsPerPage + slot];
+                    const cell = document.createElement('div');
+                    cell.className = 'relative border-r border-b border-dashed border-slate-400 bg-white p-[6%] flex items-center justify-center overflow-hidden select-none';
+
+                    if (cardData) {
+                        const inner = document.createElement('div');
+                        inner.className = 'w-full h-full rounded-[8%] border-2 border-slate-800 bg-gradient-to-b from-white to-slate-50 flex flex-col items-center justify-between p-[7%] relative shadow-xs';
+
+                        if (cardData.type === 'letter') {
+                            // Buchstaben-Karte mit Grundschul-Schreiblinien
+                            const nameFooterHtml = state.memoryShowNames
+                                ? `<div class="poster-font text-slate-700 font-medium tracking-wide truncate max-w-full" style="font-size: 2.7cqw;">${cardData.pokeName}</div>`
+                                : '';
+                            inner.innerHTML = `
+                                <div class="relative w-full flex-1 flex items-center justify-center my-1">
+                                    <div class="poster-font text-black relative z-10 flex items-baseline" style="font-size: 13.5cqw; line-height: 0.75; margin-top: -4%;">
+                                        <span>${cardData.letter}</span><span style="font-size: 0.71em; margin-left: 0.14em;">${cardData.letter.toLowerCase()}</span>
+                                    </div>
+                                </div>
+                                ${nameFooterHtml}
+                            `;
+                        } else if (cardData.type === 'pokemon') {
+                            // Pokémon-Bild-Karte
+                            const imgHtml = cardData.poke
+                                ? `<img src="${cardData.poke.spriteUrl}" alt="${cardData.pokeName}" crossOrigin="anonymous" class="${state.memoryShowNames ? 'max-w-[84%] max-h-[84%]' : 'max-w-[92%] max-h-[92%]'} object-contain drop-shadow-[0_2px_3px_rgba(0,0,0,0.14)]" onerror="this.src='https://placehold.co/200x200/ffffff/334155?text=${encodeURIComponent(cardData.pokeName)}'">`
+                                : '';
+                            const nameFooterHtml = state.memoryShowNames
+                                ? `<div class="poster-font text-slate-900 font-semibold truncate max-w-full" style="font-size: 2.8cqw;">${cardData.pokeName}</div>`
+                                : '';
+                            inner.innerHTML = `
+                                <div class="w-full flex-1 flex items-center justify-center overflow-hidden">
+                                    ${imgHtml}
+                                </div>
+                                ${nameFooterHtml}
+                            `;
+                        } else {
+                            // Kombinierte Karte (Buchstabe + Pokémon für klassisches 2x-Memory)
+                            const imgHtml = cardData.poke
+                                ? `<img src="${cardData.poke.spriteUrl}" alt="${cardData.pokeName}" crossOrigin="anonymous" class="${state.memoryShowNames ? 'max-w-[82%] max-h-[82%]' : 'max-w-[90%] max-h-[90%]'} object-contain drop-shadow-[0_2px_3px_rgba(0,0,0,0.14)]" onerror="this.src='https://placehold.co/200x200/ffffff/334155?text=${encodeURIComponent(cardData.pokeName)}'">`
+                                : '';
+                            const nameFooterHtml = state.memoryShowNames
+                                ? `<div class="poster-font text-slate-900 font-semibold truncate max-w-full" style="font-size: 2.75cqw;">${cardData.pokeName}</div>`
+                                : '';
+                            inner.innerHTML = `
+                                <div class="w-full flex items-center justify-between">
+                                    <span class="poster-font font-bold text-blue-800" style="font-size: 4.2cqw; line-height: 1;">${cardData.letter}${cardData.letter.toLowerCase()}</span>
+                                    <span class="text-slate-400 font-semibold" style="font-size: 2cqw;">${cardData.poke ? '#' + String(cardData.poke.id).padStart(3, '0') : ''}</span>
+                                </div>
+                                <div class="w-full flex-1 flex items-center justify-center overflow-hidden">
+                                    ${imgHtml}
+                                </div>
+                                ${nameFooterHtml}
+                            `;
+                        }
+
+                        cell.appendChild(inner);
+                    }
+                    grid.appendChild(cell);
+                }
+
+                sheet.appendChild(grid);
+                container.appendChild(sheet);
+            }
+
+            // Optionaler Rückseiten-Bogen mit Pokéball-Muster (für doppelseitigen Druck)
+            if (state.memoryIncludeBacks) {
+                const backSheet = document.createElement('div');
+                backSheet.className = 'memory-sheet-card w-full max-w-[680px] aspect-[210/297] bg-white shadow-xl border border-slate-300 p-[2.2%] flex flex-col';
+
+                const backGrid = document.createElement('div');
+                backGrid.className = 'w-full h-full grid grid-cols-3 grid-rows-6 border-t border-l border-dashed border-slate-400 bg-white';
+
+                for (let slot = 0; slot < cardsPerPage; slot++) {
+                    const cell = document.createElement('div');
+                    cell.className = 'relative border-r border-b border-dashed border-slate-400 bg-white p-[6%] flex items-center justify-center overflow-hidden select-none';
+                    cell.innerHTML = `
+                        <div class="w-full h-full rounded-[8%] border-2 border-blue-900 bg-gradient-to-br from-blue-700 via-blue-800 to-indigo-950 flex flex-col items-center justify-center p-[10%] relative overflow-hidden">
+                            <div class="w-[52%] aspect-square rounded-full bg-white border-[3px] border-slate-900 relative overflow-hidden shadow-md flex items-center justify-center">
+                                <div class="absolute top-0 left-0 right-0 h-1/2 bg-red-500 border-b-[3px] border-slate-900"></div>
+                                <div class="w-[34%] aspect-square rounded-full bg-white border-[3px] border-slate-900 z-10 flex items-center justify-center">
+                                    <div class="w-[45%] aspect-square rounded-full bg-slate-200"></div>
+                                </div>
+                            </div>
+                        </div>
+                    `;
+                    backGrid.appendChild(cell);
+                }
+
+                backSheet.appendChild(backGrid);
+                container.appendChild(backSheet);
+            }
         }
 
         /**
@@ -790,7 +1053,7 @@
                     if (chosenPoke) {
                         state.selected[letter] = chosenPoke;
                         thumbImg.src = chosenPoke.spriteUrl;
-                        renderPosterPreview();
+                        renderActiveView();
                     }
                 });
 
@@ -806,7 +1069,7 @@
                         state.selected[letter] = rand;
                         select.value = rand.id;
                         thumbImg.src = rand.spriteUrl;
-                        renderPosterPreview();
+                        renderActiveView();
                     }
                 });
 
@@ -817,10 +1080,6 @@
                 container.appendChild(row);
             });
         }
-
-        /**
-         * Rendert die 27 Zellen (A-Z + Logo-Kachel) in der Live-Vorschau exakt wie im Referenzbild
-         */
         function renderPosterPreview() {
             const grid = document.getElementById('poster-grid');
             grid.innerHTML = '';
@@ -1226,9 +1485,616 @@
                 btnText.textContent = originalText;
             }
         }
+        /**
+         * Hilfsfunktion zum Zeichnen eines abgerundeten Rechtecks auf dem Canvas
+         */
+        function drawRoundedRect(ctx, x, y, w, h, r) {
+            ctx.beginPath();
+            ctx.moveTo(x + r, y);
+            ctx.arcTo(x + w, y, x + w, y + h, r);
+            ctx.arcTo(x + w, y + h, x, y + h, r);
+            ctx.arcTo(x, y + h, x, y, r);
+            ctx.arcTo(x, y, x + w, y, r);
+            ctx.closePath();
+        }
+
+        /**
+         * Rendert einen einzelnen Memory-Bogen (Vorderseite oder Rückseite) in 300 DPI auf ein Canvas
+         */
+        function renderMemorySheetToCanvas(canvas, pageCards, imageMap, isBackSheet = false) {
+            const ctx = canvas.getContext('2d');
+            const W = 2480;
+            const H = 3508;
+            canvas.width = W;
+            canvas.height = H;
+
+            ctx.fillStyle = '#FFFFFF';
+            ctx.fillRect(0, 0, W, H);
+
+            const marginX = Math.round(W * 0.024);
+            const marginY = Math.round(H * 0.022);
+            const gridW = W - marginX * 2;
+            const gridH = H - marginY * 2;
+
+            const cols = 3;
+            const rows = 6;
+            const cellW = gridW / cols;
+            const cellH = gridH / rows;
+
+            // Gestrichelte Schnittlinien zeichnen
+            ctx.save();
+            ctx.strokeStyle = '#94a3b8';
+            ctx.lineWidth = 2.5;
+            ctx.setLineDash([14, 12]);
+            for (let c = 0; c <= cols; c++) {
+                const lx = marginX + c * cellW;
+                ctx.beginPath();
+                ctx.moveTo(lx, marginY);
+                ctx.lineTo(lx, marginY + gridH);
+                ctx.stroke();
+            }
+            for (let r = 0; r <= rows; r++) {
+                const ly = marginY + r * cellH;
+                ctx.beginPath();
+                ctx.moveTo(marginX, ly);
+                ctx.lineTo(marginX + gridW, ly);
+                ctx.stroke();
+            }
+            ctx.restore();
+
+            for (let idx = 0; idx < cols * rows; idx++) {
+                const col = idx % cols;
+                const row = Math.floor(idx / cols);
+                const x = marginX + col * cellW;
+                const y = marginY + row * cellH;
+                const pad = cellW * 0.06;
+                const cardX = x + pad;
+                const cardY = y + pad;
+                const cardW = cellW - pad * 2;
+                const cardH = cellH - pad * 2;
+                const radius = cardW * 0.08;
+
+                if (isBackSheet) {
+                    // Pokéball-Kartenrückseite zeichnen
+                    ctx.save();
+                    const grad = ctx.createLinearGradient(cardX, cardY, cardX + cardW, cardY + cardH);
+                    grad.addColorStop(0, '#1d4ed8');
+                    grad.addColorStop(0.5, '#1e40af');
+                    grad.addColorStop(1, '#172554');
+                    drawRoundedRect(ctx, cardX, cardY, cardW, cardH, radius);
+                    ctx.fillStyle = grad;
+                    ctx.fill();
+                    ctx.lineWidth = 5;
+                    ctx.strokeStyle = '#1e3a8a';
+                    ctx.stroke();
+
+                    // Pokéball in der Mitte
+                    const cx = cardX + cardW / 2;
+                    const cy = cardY + cardH * 0.45;
+                    const rBall = cardW * 0.24;
+
+                    ctx.save();
+                    ctx.beginPath();
+                    ctx.arc(cx, cy, rBall, 0, Math.PI * 2);
+                    ctx.clip();
+
+                    // Obere Hälfte Rot, untere Hälfte Weiß
+                    ctx.fillStyle = '#ef4444';
+                    ctx.fillRect(cx - rBall, cy - rBall, rBall * 2, rBall);
+                    ctx.fillStyle = '#ffffff';
+                    ctx.fillRect(cx - rBall, cy, rBall * 2, rBall);
+
+                    // Mittellinie
+                    ctx.strokeStyle = '#0f172a';
+                    ctx.lineWidth = 8;
+                    ctx.beginPath();
+                    ctx.moveTo(cx - rBall, cy);
+                    ctx.lineTo(cx + rBall, cy);
+                    ctx.stroke();
+                    ctx.restore();
+
+                    // Äußerer Ring
+                    ctx.strokeStyle = '#0f172a';
+                    ctx.lineWidth = 8;
+                    ctx.beginPath();
+                    ctx.arc(cx, cy, rBall, 0, Math.PI * 2);
+                    ctx.stroke();
+
+                    // Zentrum-Knopf
+                    ctx.fillStyle = '#ffffff';
+                    ctx.beginPath();
+                    ctx.arc(cx, cy, rBall * 0.34, 0, Math.PI * 2);
+                    ctx.fill();
+                    ctx.stroke();
+
+                    ctx.fillStyle = '#cbd5e1';
+                    ctx.beginPath();
+                    ctx.arc(cx, cy, rBall * 0.15, 0, Math.PI * 2);
+                    ctx.fill();
+
+                    // Schriftzug unten
+                    ctx.fillStyle = '#fcd34d';
+                    ctx.font = `700 ${Math.round(cardW * 0.068)}px "Inter", sans-serif`;
+                    ctx.textAlign = 'center';
+                    ctx.textBaseline = 'middle';
+                    ctx.fillText('POKÉMON ABC', cx, cardY + cardH * 0.82);
+                    ctx.restore();
+                    continue;
+                }
+
+                const card = pageCards[idx];
+                if (!card) continue;
+
+                ctx.save();
+                drawRoundedRect(ctx, cardX, cardY, cardW, cardH, radius);
+                ctx.fillStyle = '#FFFFFF';
+                ctx.fill();
+                ctx.lineWidth = 5;
+                ctx.strokeStyle = '#1e293b';
+                ctx.stroke();
+
+                const innerPadX = cardW * 0.08;
+                const innerPadY = cardH * 0.08;
+
+                if (card.type === 'letter') {
+                    // Groß- & Kleinbuchstabe zentriert auf der Karte (ohne Header und ohne Linien)
+                    const bigSize = Math.round(cardW * 0.42);
+                    const smallSize = Math.round(bigSize * 0.71);
+                    const gap = bigSize * 0.14;
+                    ctx.fillStyle = '#000000';
+                    ctx.textBaseline = 'alphabetic';
+                    ctx.textAlign = 'left';
+
+                    ctx.font = `400 ${bigSize}px "Questrial", "Century Gothic", sans-serif`;
+                    const wBig = ctx.measureText(card.letter).width;
+                    ctx.font = `400 ${smallSize}px "Questrial", "Century Gothic", sans-serif`;
+                    const wSmall = ctx.measureText(card.letter.toLowerCase()).width;
+
+                    const totalW = wBig + gap + wSmall;
+                    const startX = cardX + (cardW - totalW) / 2;
+                    const centerOffsetY = state.memoryShowNames ? cardH * 0.48 : cardH * 0.50;
+                    const baseY = cardY + centerOffsetY + bigSize * 0.34;
+
+                    ctx.font = `400 ${bigSize}px "Questrial", "Century Gothic", sans-serif`;
+                    ctx.fillText(card.letter, startX, baseY);
+
+                    ctx.font = `400 ${smallSize}px "Questrial", "Century Gothic", sans-serif`;
+                    ctx.fillText(card.letter.toLowerCase(), startX + wBig + gap, baseY);
+
+                    // Pokémon-Name unten (optional)
+                    if (state.memoryShowNames) {
+                        ctx.fillStyle = '#334155';
+                        ctx.textAlign = 'center';
+                        ctx.textBaseline = 'alphabetic';
+                        ctx.font = `500 ${Math.round(cardW * 0.08)}px "Questrial", "Century Gothic", sans-serif`;
+                        ctx.fillText(card.pokeName, cardX + cardW / 2, cardY + cardH - innerPadY);
+                    }
+                } else if (card.type === 'pokemon') {
+                    // Artwork (ohne Header)
+                    const img = card.poke ? imageMap.get(card.poke.id) : null;
+                    if (img) {
+                        const maxW = state.memoryShowNames ? cardW * 0.78 : cardW * 0.85;
+                        const maxH = state.memoryShowNames ? cardH * 0.72 : cardH * 0.82;
+                        const scale = Math.min(maxW / img.width, maxH / img.height);
+                        const dw = img.width * scale;
+                        const dh = img.height * scale;
+                        const topOffset = state.memoryShowNames ? cardH * 0.08 : cardH * 0.09;
+                        ctx.drawImage(img, cardX + (cardW - dw) / 2, cardY + topOffset + (maxH - dh) / 2, dw, dh);
+                    }
+
+                    // Name (optional)
+                    if (state.memoryShowNames) {
+                        ctx.fillStyle = '#0f172a';
+                        ctx.textAlign = 'center';
+                        ctx.textBaseline = 'alphabetic';
+                        ctx.font = `600 ${Math.round(cardW * 0.085)}px "Questrial", "Century Gothic", sans-serif`;
+                        ctx.fillText(card.pokeName, cardX + cardW / 2, cardY + cardH - innerPadY);
+                    }
+                } else {
+                    // Kombinierte Karte (2x identisch)
+                    ctx.fillStyle = '#1e40af';
+                    ctx.font = `700 ${Math.round(cardW * 0.125)}px "Questrial", "Century Gothic", sans-serif`;
+                    ctx.textBaseline = 'top';
+                    ctx.textAlign = 'left';
+                    ctx.fillText(`${card.letter}${card.letter.toLowerCase()}`, cardX + innerPadX, cardY + innerPadY * 0.85);
+
+                    if (card.poke) {
+                        ctx.fillStyle = '#94a3b8';
+                        ctx.font = `600 ${Math.round(cardW * 0.055)}px "Inter", sans-serif`;
+                        ctx.textAlign = 'right';
+                        ctx.fillText(`#${String(card.poke.id).padStart(3, '0')}`, cardX + cardW - innerPadX, cardY + innerPadY);
+                    }
+
+                    const img = card.poke ? imageMap.get(card.poke.id) : null;
+                    if (img) {
+                        const maxW = state.memoryShowNames ? cardW * 0.70 : cardW * 0.78;
+                        const maxH = state.memoryShowNames ? cardH * 0.56 : cardH * 0.66;
+                        const scale = Math.min(maxW / img.width, maxH / img.height);
+                        const dw = img.width * scale;
+                        const dh = img.height * scale;
+                        const topOffset = state.memoryShowNames ? cardH * 0.24 : cardH * 0.22;
+                        ctx.drawImage(img, cardX + (cardW - dw) / 2, cardY + topOffset + (maxH - dh) / 2, dw, dh);
+                    }
+
+                    if (state.memoryShowNames) {
+                        ctx.fillStyle = '#0f172a';
+                        ctx.textAlign = 'center';
+                        ctx.textBaseline = 'alphabetic';
+                        ctx.font = `600 ${Math.round(cardW * 0.082)}px "Questrial", "Century Gothic", sans-serif`;
+                        ctx.fillText(card.pokeName, cardX + cardW / 2, cardY + cardH - innerPadY);
+                    }
+                }
+
+                ctx.restore();
+            }
+        }
+
+        /**
+         * Exportiert im Memory-Modus alle Kartenbögen (und optional den Rückseiten-Bogen) als hochauflösende PNGs
+         */
+        async function exportMemorySheetsAsPNG() {
+            const btn = document.getElementById('btn-download');
+            const btnText = document.getElementById('download-text');
+            const originalText = btnText.textContent;
+
+            btn.disabled = true;
+            btn.classList.add('opacity-75', 'cursor-wait');
+            btnText.textContent = 'Erstelle Memory-Bögen...';
+
+            try {
+                const canvas = document.getElementById('export-canvas');
+                const cards = buildMemoryCardsList();
+                const cardsPerPage = 18;
+                const pageCount = Math.ceil(cards.length / cardsPerPage);
+                const langTag = state.lang.toUpperCase();
+
+                // Alle benötigten Pokémon-Artworks vorab laden
+                const activeLetters = ALPHABET.slice(0, state.memoryPairs);
+                const imageMap = new Map();
+                await Promise.all(activeLetters.map(async (letter) => {
+                    const poke = state.selected[letter];
+                    if (poke && !imageMap.has(poke.id)) {
+                        const img = await loadImageForCanvas(poke.spriteUrl);
+                        imageMap.set(poke.id, img);
+                    }
+                }));
+
+                const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) ||
+                    (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+
+                const generatedFiles = [];
+
+                for (let p = 0; p < pageCount; p++) {
+                    const pageSlice = cards.slice(p * cardsPerPage, (p + 1) * cardsPerPage);
+                    renderMemorySheetToCanvas(canvas, pageSlice, imageMap, false);
+                    const blob = await new Promise((resolve) => canvas.toBlob(resolve, 'image/png'));
+                    if (blob) {
+                        generatedFiles.push({
+                            blob,
+                            fileName: `Pokemon-Memory-Seite-${p + 1}-${langTag}.png`
+                        });
+                    }
+                }
+
+                if (state.memoryIncludeBacks) {
+                    renderMemorySheetToCanvas(canvas, [], imageMap, true);
+                    const backBlob = await new Promise((resolve) => canvas.toBlob(resolve, 'image/png'));
+                    if (backBlob) {
+                        generatedFiles.push({
+                            blob: backBlob,
+                            fileName: `Pokemon-Memory-Rueckseiten-${langTag}.png`
+                        });
+                    }
+                }
+
+                if (isIOS && generatedFiles.length > 0) {
+                    const first = generatedFiles[0];
+                    const blobUrl = URL.createObjectURL(first.blob);
+                    const modal = document.getElementById('ios-save-modal');
+                    const modalImg = document.getElementById('ios-modal-img');
+                    const directLink = document.getElementById('ios-direct-link');
+                    const shareBtn = document.getElementById('ios-share-btn');
+
+                    modalImg.src = blobUrl;
+                    directLink.href = blobUrl;
+                    directLink.download = first.fileName;
+
+                    const filesArray = generatedFiles.map(f => new File([f.blob], f.fileName, { type: 'image/png' }));
+                    if (navigator.canShare && navigator.canShare({ files: filesArray })) {
+                        shareBtn.classList.remove('hidden');
+                        shareBtn.onclick = async () => {
+                            try {
+                                await navigator.share({
+                                    files: filesArray,
+                                    title: 'Pokémon Memory-Karten'
+                                });
+                            } catch (e) {}
+                        };
+                    } else {
+                        shareBtn.classList.add('hidden');
+                    }
+
+                    modal.classList.remove('hidden');
+                    modal.classList.add('flex');
+                    showToast(`${generatedFiles.length} Memory-Bögen bereit zum Teilen/Sichern!`, 'success');
+                } else {
+                    for (let i = 0; i < generatedFiles.length; i++) {
+                        const item = generatedFiles[i];
+                        const blobUrl = URL.createObjectURL(item.blob);
+                        const link = document.createElement('a');
+                        link.download = item.fileName;
+                        link.href = blobUrl;
+                        document.body.appendChild(link);
+                        link.click();
+                        document.body.removeChild(link);
+                        setTimeout(() => URL.revokeObjectURL(blobUrl), 15000);
+                        await new Promise(r => setTimeout(r, 250));
+                    }
+                    showToast(`${generatedFiles.length} Memory-Druckbögen als PNG heruntergeladen!`, 'success');
+                }
+            } catch (err) {
+                console.error('Fehler beim Memory-Export:', err);
+                showToast('Fehler beim Erstellen der Memory-Bögen.', 'warning');
+            } finally {
+                btn.disabled = false;
+                btn.classList.remove('opacity-75', 'cursor-wait');
+                btnText.textContent = originalText;
+            }
+        }
+
+        /**
+         * Zeichnet das gesamte Poster in 300 DPI (2480 x 3508 px) auf das HTML5 Canvas
+         * und startet den automatischen PNG-Download.
+         */
+        async function exportPosterAsPNG() {
+            if (state.mode === 'memory') {
+                return exportMemorySheetsAsPNG();
+            }
+
+            const btn = document.getElementById('btn-download');
+            const btnText = document.getElementById('download-text');
+            const originalText = btnText.textContent;
+
+            btn.disabled = true;
+            btn.classList.add('opacity-75', 'cursor-wait');
+            btnText.textContent = 'Erstelle HD-Poster...';
+
+            try {
+                const canvas = document.getElementById('export-canvas');
+                const ctx = canvas.getContext('2d');
+
+                // DIN A4 300 DPI Maße
+                const W = 2480;
+                const H = 3508;
+                canvas.width = W;
+                canvas.height = H;
+
+                // Weißer Hintergrund
+                ctx.fillStyle = '#FFFFFF';
+                ctx.fillRect(0, 0, W, H);
+
+                // Außenrand (ca. 2.2% wie in der Vorschau)
+                const marginX = Math.round(W * 0.024);
+                const marginY = Math.round(H * 0.022);
+                const gridW = W - marginX * 2;
+                const gridH = H - marginY * 2;
+
+                const cols = 3;
+                const rows = 9;
+                const cellW = gridW / cols;
+                const cellH = gridH / rows;
+
+                // Alle 26 Pokémon-Bilder parallel laden
+                const imagePromises = ALPHABET.map(letter => {
+                    const poke = state.selected[letter];
+                    return poke ? loadImageForCanvas(poke.spriteUrl) : Promise.resolve(null);
+                });
+                const loadedImages = await Promise.all(imagePromises);
+
+                // Zellen 1 bis 26 zeichnen (A bis Z)
+                ALPHABET.forEach((letter, idx) => {
+                    const col = idx % cols;
+                    const row = Math.floor(idx / cols);
+                    const x = marginX + col * cellW;
+                    const y = marginY + row * cellH;
+                    const poke = state.selected[letter];
+                    const pokeName = poke ? poke[state.lang] : '';
+                    const img = loadedImages[idx];
+
+                    // 1. Grundschul-Schreiblinien zeichnen (falls aktiviert)
+                    if (state.showLines) {
+                        ctx.save();
+                        ctx.lineWidth = 2.5;
+
+                        // Oberste blaue Linie (16%)
+                        ctx.strokeStyle = '#7dd3fc';
+                        ctx.setLineDash([]);
+                        ctx.beginPath();
+                        ctx.moveTo(x, y + cellH * 0.16);
+                        ctx.lineTo(x + cellW, y + cellH * 0.16);
+                        ctx.stroke();
+
+                        // Gestrichelte Mittellinie (exakt mittig bei 43.5% zwischen 16% und 71%)
+                        ctx.setLineDash([12, 10]);
+                        ctx.beginPath();
+                        ctx.moveTo(x, y + cellH * 0.435);
+                        ctx.lineTo(x + cellW, y + cellH * 0.435);
+                        ctx.stroke();
+
+                        // Rote/pinke Grundlinie (71%)
+                        ctx.strokeStyle = '#fda4af';
+                        ctx.setLineDash([]);
+                        ctx.lineWidth = 3;
+                        ctx.beginPath();
+                        ctx.moveTo(x, y + cellH * 0.71);
+                        ctx.lineTo(x + cellW, y + cellH * 0.71);
+                        ctx.stroke();
+
+                        // Unterste blaue Linie (93%)
+                        ctx.strokeStyle = '#7dd3fc';
+                        ctx.lineWidth = 2.5;
+                        ctx.beginPath();
+                        ctx.moveTo(x, y + cellH * 0.93);
+                        ctx.lineTo(x + cellW, y + cellH * 0.93);
+                        ctx.stroke();
+
+                        ctx.restore();
+                    }
+                    // 2. Groß- und Kleinbuchstabe getrennt zeichnen, damit der Kleinbuchstabe exakt bis zur 43.5%-Mittellinie reicht
+                    ctx.save();
+                    ctx.fillStyle = '#000000';
+                    ctx.textBaseline = 'alphabetic';
+                    ctx.textAlign = 'left';
+                    const bigFontSize = Math.round(cellH * 0.76);
+                    const smallFontSize = Math.round(bigFontSize * 0.71);
+                    const textPaddingX = cellW * 0.06;
+                    const baseY = y + cellH * 0.71;
+
+                    ctx.font = `400 ${bigFontSize}px "Questrial", "Century Gothic", "Trebuchet MS", sans-serif`;
+                    ctx.fillText(letter, x + textPaddingX, baseY);
+                    const upperWidth = ctx.measureText(letter).width;
+
+                    ctx.font = `400 ${smallFontSize}px "Questrial", "Century Gothic", "Trebuchet MS", sans-serif`;
+                    ctx.fillText(letter.toLowerCase(), x + textPaddingX + upperWidth + bigFontSize * 0.14, baseY);
+
+                    // 3. Pokémon-Name unterhalb der Grundlinie (zwischen 71% und 93%)
+                    let nameFontSize = Math.round(cellH * 0.16);
+                    ctx.font = `400 ${nameFontSize}px "Questrial", "Century Gothic", "Trebuchet MS", sans-serif`;
+                    const maxNameWidth = cellW * 0.50;
+                    // Schriftgröße automatisch leicht verkleinern, falls ein Name sehr lang ist (z. B. "Krawell" oder "Fletchinder")
+                    while (ctx.measureText(pokeName).width > maxNameWidth && nameFontSize > 24) {
+                        nameFontSize -= 2;
+                        ctx.font = `400 ${nameFontSize}px "Questrial", "Century Gothic", "Trebuchet MS", sans-serif`;
+                    }
+                    ctx.fillText(pokeName, x + textPaddingX, y + cellH * 0.875);
+                    ctx.restore();
+
+                    // 4. Pokémon-Artwork rechts in der Zelle zeichnen
+                    if (img) {
+                        const targetBoxW = cellW * 0.50;
+                        const targetBoxH = cellH * 0.86;
+                        const scale = Math.min(targetBoxW / img.width, targetBoxH / img.height);
+                        const drawW = img.width * scale;
+                        const drawH = img.height * scale;
+
+                        const drawX = x + cellW * 0.46 + (targetBoxW - drawW) / 2;
+                        const drawY = y + (cellH - drawH) / 2;
+
+                        ctx.drawImage(img, drawX, drawY, drawW, drawH);
+                    }
+                });
+
+                // 5. Zelle 27 (unten rechts): Logo-SVG rendern und ins Canvas zeichnen
+                const logoX = marginX + 2 * cellW;
+                const logoY = marginY + 8 * cellH;
+                const svgString = createLogoSVG(state.logoSubtitle);
+                const svgBlob = new Blob([svgString], { type: 'image/svg+xml;charset=utf-8' });
+                const svgUrl = URL.createObjectURL(svgBlob);
+                const logoImg = await loadImageForCanvas(svgUrl);
+                if (logoImg) {
+                    const pad = cellW * 0.04;
+                    ctx.drawImage(logoImg, logoX + pad, logoY + pad, cellW - pad * 2, cellH - pad * 2);
+                }
+                URL.revokeObjectURL(svgUrl);
+
+                // 6. Saubere schwarze Rasterlinien über alle 3x9 Zellen ziehen
+                ctx.save();
+                ctx.strokeStyle = '#000000';
+                ctx.lineWidth = 3.5;
+
+                // Äußerer Rahmen
+                ctx.strokeRect(marginX, marginY, gridW, gridH);
+
+                // Vertikale Trennlinien
+                for (let c = 1; c < cols; c++) {
+                    const lx = marginX + c * cellW;
+                    ctx.beginPath();
+                    ctx.moveTo(lx, marginY);
+                    ctx.lineTo(lx, marginY + gridH);
+                    ctx.stroke();
+                }
+
+                // Horizontale Trennlinien
+                for (let r = 1; r < rows; r++) {
+                    const ly = marginY + r * cellH;
+                    ctx.beginPath();
+                    ctx.moveTo(marginX, ly);
+                    ctx.lineTo(marginX + gridW, ly);
+                    ctx.stroke();
+                }
+                ctx.restore();
+
+// 7. PNG-Download auslösen (Blob + iOS Safari Unterstützung)
+                const langTag = state.lang.toUpperCase();
+                const fileName = `Pokemon-Alphabet-Poster-${langTag}.png`;
+
+                const blob = await new Promise((resolve) => canvas.toBlob(resolve, 'image/png'));
+                if (!blob) {
+                    throw new Error('Canvas konnte nicht in PNG-Blob umgewandelt werden.');
+                }
+
+                const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) ||
+                    (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+
+                const blobUrl = URL.createObjectURL(blob);
+
+                if (isIOS) {
+                    // Auf iOS Safari direkt das Speicher-/Teilen-Modal öffnen, da programmatische
+                    // Anchor-Downloads bei großen Bildern in Safari oft nach der Bestätigung abbrechen
+                    const modal = document.getElementById('ios-save-modal');
+                    const modalImg = document.getElementById('ios-modal-img');
+                    const directLink = document.getElementById('ios-direct-link');
+                    const shareBtn = document.getElementById('ios-share-btn');
+
+                    modalImg.src = blobUrl;
+                    directLink.href = blobUrl;
+                    directLink.download = fileName;
+
+                    const pngFile = new File([blob], fileName, { type: 'image/png' });
+                    if (navigator.canShare && navigator.canShare({ files: [pngFile] })) {
+                        shareBtn.classList.remove('hidden');
+                        shareBtn.onclick = async () => {
+                            try {
+                                await navigator.share({
+                                    files: [pngFile],
+                                    title: 'Pokémon Alphabet Poster'
+                                });
+                            } catch (shareErr) {
+                                // Nutzer hat Teilen-Dialog abgebrochen
+                            }
+                        };
+                    } else {
+                        shareBtn.classList.add('hidden');
+                    }
+
+                    modal.classList.remove('hidden');
+                    modal.classList.add('flex');
+                    showToast('Poster bereit – tippe lange aufs Bild zum Sichern!', 'success');
+                } else {
+                    const link = document.createElement('a');
+                    link.download = fileName;
+                    link.href = blobUrl;
+                    document.body.appendChild(link);
+                    link.click();
+                    document.body.removeChild(link);
+                    setTimeout(() => URL.revokeObjectURL(blobUrl), 15000);
+
+                    showToast('HD-Poster erfolgreich als PNG heruntergeladen!', 'success');
+                }
+            } catch (error) {
+                console.error('Fehler beim PNG-Export:', error);
+                showToast('Beim Erstellen des Bildes ist ein Fehler aufgetreten.', 'warning');
+            } finally {
+                btn.disabled = false;
+                btn.classList.remove('opacity-75', 'cursor-wait');
+                btnText.textContent = originalText;
+            }
+        }
 
         // Event-Listener initialisieren
         window.addEventListener('DOMContentLoaded', () => {
+            document.getElementById('mode-poster').addEventListener('click', () => switchMode('poster'));
+            document.getElementById('mode-memory').addEventListener('click', () => switchMode('memory'));
             document.getElementById('lang-de').addEventListener('click', () => switchLanguage('de'));
             document.getElementById('lang-en').addEventListener('click', () => switchLanguage('en'));
             document.getElementById('btn-preset').addEventListener('click', () => applyPreset(true));
@@ -1236,12 +2102,32 @@
 
             document.getElementById('toggle-lines').addEventListener('change', (e) => {
                 state.showLines = e.target.checked;
-                renderPosterPreview();
+                renderActiveView();
             });
 
             document.getElementById('logo-subtitle').addEventListener('input', (e) => {
                 state.logoSubtitle = e.target.value;
-                renderPosterPreview();
+                renderActiveView();
+            });
+
+            document.getElementById('memory-variant').addEventListener('change', (e) => {
+                state.memoryVariant = e.target.value;
+                renderActiveView();
+            });
+
+            document.getElementById('memory-pairs').addEventListener('change', (e) => {
+                state.memoryPairs = parseInt(e.target.value, 10);
+                renderActiveView();
+            });
+
+            document.getElementById('toggle-memory-names').addEventListener('change', (e) => {
+                state.memoryShowNames = e.target.checked;
+                renderActiveView();
+            });
+
+            document.getElementById('toggle-memory-backs').addEventListener('change', (e) => {
+                state.memoryIncludeBacks = e.target.checked;
+                renderActiveView();
             });
 
             document.getElementById('letter-search').addEventListener('input', renderControls);
