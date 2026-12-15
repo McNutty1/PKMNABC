@@ -23,6 +23,8 @@
 <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32x32.png">
 <link rel="icon" type="image/png" sizes="16x16" href="icons/favicon-16x16.png">
 <link rel="shortcut icon" href="icons/favicon.ico" type="image/x-icon">
+<script src="nav.js"></script>
+
     <style>
         body {
             font-family: 'Inter', sans-serif;
@@ -73,9 +75,7 @@
         }
         .memory-card.matched .memory-front {
             border-color: #10b981;
-            background: linear-gradient(to bottom, #ffffff, #ecfdf5);
-            box-shadow: 0 0 0 2px rgba(16, 185, 129, 0.25);
-        }
+		}
     </style>
 </head>
 <body class="text-slate-800 min-h-screen flex flex-col">
@@ -89,15 +89,12 @@
                 </div>
                 <div>
                     <h1 class="text-lg sm:text-xl font-bold text-slate-900 leading-tight">Pokémon Alphabet Memory</h1>
-                </div>
+					</div>
             </div>
 
             <div class="flex items-center gap-2">
-                <!--a href="index.html" class="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-xs sm:text-sm transition border border-slate-300">
-                    ← Zum Generator
-			</a-->
                 <button id="btn-random-pokemon" type="button" class="px-3.5 py-2 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-900 font-semibold text-xs sm:text-sm transition border border-amber-300 shadow-xs cursor-pointer">
-                    🎲 Zufällig
+                    🎲 Zufällige Pokémon
                 </button>
                 <button id="btn-restart" type="button" class="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-semibold text-xs sm:text-sm transition shadow-sm cursor-pointer">
                     Neues Spiel
@@ -122,10 +119,10 @@
             <div>
                 <label for="game-pairs" class="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1">Anzahl Paare</label>
                 <select id="game-pairs" class="w-full bg-slate-50 border border-slate-300 text-slate-800 text-sm rounded-xl px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500 cursor-pointer">
-                    <option value="6">6 Paare (12 Karten)</option>
-                    <option value="9" selected>9 Paare (18 Karten)</option>
-                    <option value="12">12 Paare (24 Karten)</option>
-                    <option value="18">18 Paare (36 Karten)</option>
+                    <option value="6">6 Paare (12 Karten • Schnell)</option>
+                    <option value="9" selected>9 Paare (18 Karten • Mittel)</option>
+                    <option value="12">12 Paare (24 Karten • Groß)</option>
+                    <option value="18">18 Paare (36 Karten • Profi)</option>
                     <option value="26">Alle 26 Paare A–Z (52 Karten)</option>
                 </select>
             </div>
@@ -217,29 +214,29 @@
         const DEFAULT_POKEMON = {
             A: { id: 63, de: "Abra", en: "Abra" },
             B: { id: 1, de: "Bisasam", en: "Bulbasaur" },
-            C: { id: 251, de: "Celebi", en: "Charmander" },
+            C: { id: 251, de: "Celebi", en: "Celebi" },
             D: { id: 248, de: "Despotar", en: "Dragonair" },
             E: { id: 133, de: "Evoli", en: "Eevee" },
-            F: { id: 58, de: "Fukano", en: "Fearow" },
-            G: { id: 130, de: "Garados", en: "Gastly" },
-            H: { id: 22, de: "Habitak", en: "Horsea" },
+            F: { id: 58, de: "Fukano", en: "Flareon" },
+            G: { id: 130, de: "Garados", en: "Gyarados" },
+            H: { id: 813, de: "Hopplo", en: "Horsea" },
             I: { id: 686, de: "Iscalar", en: "Inkay" },
-            J: { id: 39, de: "Pummeluff", en: "Jigglypuff" },
+            J: { id: 87, de: "Jugong", en: "Jigglypuff" },
             K: { id: 129, de: "Karpador", en: "Koffing" },
-            L: { id: 131, de: "Lapras", en: "Lickitung" },
-            M: { id: 68, de: "Machomei", en: "Magikarp" },
+            L: { id: 131, de: "Lapras", en: "Lapras" },
+            M: { id: 68, de: "Machomei", en: "Machamp" },
             N: { id: 92, de: "Nebulak", en: "Nidoran♂" },
-            O: { id: 95, de: "Onix", en: "Oddish" },
+            O: { id: 95, de: "Onix", en: "Onix" },
             P: { id: 25, de: "Pikachu", en: "Pikachu" },
             Q: { id: 60, de: "Quapsel", en: "Quaxly" },
             R: { id: 19, de: "Rattfratz", en: "Rattata" },
-            S: { id: 7, de: "Schiggy", en: "Snorlax" },
+            S: { id: 7, de: "Schiggy", en: "Squirtle" },
             T: { id: 104, de: "Tragosso", en: "Tentacool" },
-            U: { id: 197, de: "Nachtara", en: "Umbreon" },
+            U: { id: 217, de: "Ursaring", en: "Umbreon" },
             V: { id: 37, de: "Vulpix", en: "Vulpix" },
-            W: { id: 8, de: "Schillok", en: "Wartortle" },
+            W: { id: 744, de: "Wuffels", en: "Wartortle" },
             X: { id: 178, de: "Xatu", en: "Xatu" },
-            Y: { id: 717, de: "Yveltal", en: "Yamper" },
+            Y: { id: 717, de: "Yveltal", en: "Yveltal" },
             Z: { id: 41, de: "Zubat", en: "Zubat" }
         };
 
@@ -405,6 +402,12 @@
             document.getElementById('stat-time').textContent = '00:00';
         }
 
+        function formatTime(sec) {
+            const m = String(Math.floor(sec / 60)).padStart(2, '0');
+            const s = String(sec % 60).padStart(2, '0');
+            return `${m}:${s}`;
+        }		
+
         function startTimerIfNotRunning() {
             if (gameState.timerRunning) return;
             gameState.timerRunning = true;
@@ -553,10 +556,10 @@
                 cardEl.innerHTML = `
                     <div class="memory-card-inner w-full h-full">
                         <!-- Kartenrückseite (Pokéball) -->
-                        <div class="memory-face memory-back rounded-2xl border-2 border-blue-950 bg-gradient-to-br from-blue-700 via-blue-800 to-indigo-950 shadow-md group-hover:shadow-lg flex items-center justify-center p-3">
+                        <div class="memory-face rounded-2xl border-2 border-blue-950 bg-gradient-to-br from-blue-700 via-blue-800 to-indigo-950 shadow-md group-hover:shadow-lg flex items-center justify-center p-3">
                             <div class="w-[54%] aspect-square rounded-full bg-white border-[3px] border-slate-900 relative overflow-hidden shadow flex items-center justify-center">
                                 <div class="absolute top-0 left-0 right-0 h-1/2 bg-red-500 border-b-[3px] border-slate-900"></div>
-                                <div class="w-[34%] aspect-square rounded-full bg-white border-[3px] border-slate-900 relative flex items-center justify-center">
+                                <div class="w-[34%] aspect-square rounded-full bg-white border-[3px] border-slate-900 z-10 flex items-center justify-center">
                                     <div class="w-[45%] aspect-square rounded-full bg-slate-200"></div>
                                 </div>
                             </div>
@@ -618,16 +621,7 @@
                 }
             }
         }
-	
-        function formatTime(sec) {
-	
-            const m = String(Math.floor(sec / 60)).padStart(2, '0');
-	
-            const s = String(sec % 60).padStart(2, '0');
-	
-            return `${m}:${s}`;
-	
-        }		
+
         function showWinModal() {
             const title = document.getElementById('win-title');
             const subtitle = document.getElementById('win-subtitle');
@@ -698,6 +692,7 @@
             });
 
             initGame();
+			//randomizePokemonSet();
         });
     </script>
 </body>

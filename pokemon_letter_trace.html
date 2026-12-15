@@ -1,0 +1,426 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Pokémon Buchstaben-Nachspuren – Schreiben üben</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
+    <script src="nav.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&family=Fredoka:wght@700&display=swap" rel="stylesheet">
+
+    <link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png">
+    <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32x32.png">
+    <link rel="shortcut icon" href="icons/favicon.ico" type="image/x-icon">
+
+    <style>
+        body { font-family: 'Inter', sans-serif; background-color: #f1f5f9; }
+        #trace-canvas {
+            touch-action: none;
+            display: block;
+            width: 100%;
+            height: 100%;
+        }
+    </style>
+</head>
+<body class="text-slate-800 min-h-screen flex flex-col">
+
+    <!-- Kopfzeile -->
+    <header class="bg-white border-b border-slate-200 sticky top-0 z-30 shadow-sm">
+        <div class="max-w-5xl mx-auto px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-sky-500 to-blue-600 flex items-center justify-center shadow-md text-white font-extrabold text-lg">
+                    ✏️
+                </div>
+                <div>
+                    <h1 class="text-lg sm:text-xl font-bold text-slate-900 leading-tight">Buchstaben nachzeichnen</h1>
+                    <p class="text-xs text-slate-500 hidden sm:block">Fahre den Buchstaben mit dem Finger nach, um das Pokémon aufzudecken!</p>
+                </div>
+            </div>
+
+            <div class="flex items-center gap-2">
+                <select id="letter-select" aria-label="Buchstabe wählen" class="bg-slate-50 border border-slate-300 text-slate-800 text-sm font-bold rounded-xl px-3 py-2 cursor-pointer"></select>
+                <button id="btn-clear" type="button" class="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-xs sm:text-sm border border-slate-300 cursor-pointer">
+                    Nochmal
+                </button>
+                <button id="btn-next" type="button" class="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-semibold text-xs sm:text-sm shadow-sm cursor-pointer">
+                    Weiter →
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Hauptbereich -->
+    <main class="flex-1 max-w-5xl w-full mx-auto px-4 sm:px-6 py-5 grid grid-cols-1 md:grid-cols-12 gap-5 items-center">
+
+        <!-- Linke Zeichenfläche (7 Spalten) -->
+        <div class="md:col-span-7 bg-white rounded-3xl p-4 shadow-md border-2 border-slate-200 flex flex-col items-center">
+            <div class="w-full flex items-center justify-between mb-2 px-1">
+                <span class="text-xs font-bold uppercase tracking-wider text-slate-500">
+                    Spure den Buchstaben aus:
+                </span>
+                <span id="progress-badge" class="text-xs font-extrabold px-2.5 py-1 rounded-full bg-sky-100 text-sky-800">
+                    0 % ausgemalt
+                </span>
+            </div>
+
+            <div id="canvas-box" class="w-full aspect-square max-w-[420px] rounded-2xl bg-sky-50/70 border-2 border-dashed border-sky-300 relative overflow-hidden">
+                <canvas id="trace-canvas"></canvas>
+            </div>
+        </div>
+
+        <!-- Rechte Belohnungs-Karte mit Pokémon (5 Spalten) -->
+        <div class="md:col-span-5 bg-white rounded-3xl p-6 shadow-md border-2 border-slate-200 flex flex-col items-center text-center">
+            <span id="reward-status" class="px-3 py-1 rounded-full bg-amber-100 text-amber-800 text-xs font-bold uppercase tracking-wider mb-3">
+                Verstecktes Pokémon
+            </span>
+
+            <div class="w-44 h-44 sm:w-52 sm:h-52 rounded-2xl bg-gradient-to-b from-slate-50 to-slate-100 border border-slate-200 flex items-center justify-center p-3 mb-4 relative overflow-hidden">
+                <img id="reward-img" src="" alt="Pokémon" class="max-w-full max-h-full object-contain transition-all duration-500 brightness-0 opacity-20 scale-90">
+            </div>
+
+            <h2 id="reward-title" class="text-2xl font-extrabold text-slate-900 mb-1">
+                Schreibe das „A“!
+            </h2>
+            <p id="reward-sub" class="text-sm text-slate-500 mb-4">
+                Fahre den Buchstaben links mit dem Finger oder der Maus nach.
+            </p>
+
+            <button id="btn-reward-next" type="button" class="hidden w-full py-3.5 px-5 rounded-2xl bg-gradient-to-r from-emerald-500 to-teal-600 hover:from-emerald-600 hover:to-teal-700 text-white font-extrabold text-base shadow-md cursor-pointer">
+                Nächster Buchstabe →
+            </button>
+        </div>
+
+    </main>
+
+    <script>
+        const TRACE_DATA = [
+            { letter: 'A', poke: 'Abra', id: 63 },
+            { letter: 'B', poke: 'Bisasam', id: 1 },
+            { letter: 'C', poke: 'Celebi', id: 251 },
+            { letter: 'D', poke: 'Dragonir', id: 148 },
+            { letter: 'E', poke: 'Evoli', id: 133 },
+            { letter: 'F', poke: 'Fukano', id: 58 },
+            { letter: 'G', poke: 'Glumanda', id: 4 },
+            { letter: 'H', poke: 'Habitak', id: 21 },
+            { letter: 'I', poke: 'Ibitak', id: 22 },
+            { letter: 'J', poke: 'Jugong', id: 87 },
+            { letter: 'K', poke: 'Karpador', id: 129 },
+            { letter: 'L', poke: 'Lapras', id: 131 },
+            { letter: 'M', poke: 'Mauzi', id: 52 },
+            { letter: 'N', poke: 'Nebulak', id: 92 },
+            { letter: 'O', poke: 'Onix', id: 95 },
+            { letter: 'P', poke: 'Pikachu', id: 25 },
+            { letter: 'Q', poke: 'Quapsel', id: 60 },
+            { letter: 'R', poke: 'Relaxo', id: 143 },
+            { letter: 'S', poke: 'Schiggy', id: 7 },
+            { letter: 'T', poke: 'Tragosso', id: 104 },
+            { letter: 'U', poke: 'Ursaring', id: 217 },
+            { letter: 'V', poke: 'Vulpix', id: 37 },
+            { letter: 'W', poke: 'Wuffels', id: 744 },
+            { letter: 'X', poke: 'Xatu', id: 178 },
+            { letter: 'Y', poke: 'Yveltal', id: 717 },
+            { letter: 'Z', poke: 'Zubat', id: 41 }
+        ];
+
+        const state = {
+            index: 0,
+            isDrawing: false,
+            completed: false,
+            targetPixels: [],
+            userStrokes: [],
+            currentStroke: []
+        };
+
+        const canvas = document.getElementById('trace-canvas');
+        const ctx = canvas.getContext('2d');
+
+        function getArtworkUrl(id) {
+            return `https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/${id}.png`;
+        }
+
+        function playCelebration() {
+            if (typeof Tone === 'undefined') return;
+            try {
+                if (Tone.context.state !== 'running') Tone.start();
+                const synth = new Tone.Synth().toDestination();
+                const now = Tone.now();
+                synth.triggerAttackRelease('C5', '16n', now);
+                synth.triggerAttackRelease('E5', '16n', now + 0.08);
+                synth.triggerAttackRelease('G5', '16n', now + 0.16);
+                synth.triggerAttackRelease('C6', '8n', now + 0.24);
+            } catch (e) {}
+        }
+
+        function resizeCanvas() {
+            const box = document.getElementById('canvas-box');
+            const rect = box.getBoundingClientRect();
+            const size = Math.max(260, Math.floor(rect.width));
+            canvas.width = size;
+            canvas.height = size;
+            computeTargetPixels();
+            redrawCanvas();
+        }
+
+        /**
+         * Berechnet die Pixel des Zielbuchstabens, um den Ausmal-Fortschritt zu messen
+         */
+        function computeTargetPixels() {
+            const off = document.createElement('canvas');
+            off.width = canvas.width;
+            off.height = canvas.height;
+            const octx = off.getContext('2d');
+            const letter = TRACE_DATA[state.index].letter;
+
+            octx.fillStyle = '#000';
+            octx.textAlign = 'center';
+            octx.textBaseline = 'middle';
+            octx.font = `700 ${Math.round(off.width * 0.72)}px "Fredoka", "Arial Black", sans-serif`;
+            octx.fillText(letter, off.width / 2, off.height * 0.53);
+
+            const imgData = octx.getImageData(0, 0, off.width, off.height).data;
+            const pts = [];
+            const step = 6; // Raster-Abtastung für schnelle Prüfung
+            for (let y = 0; y < off.height; y += step) {
+                for (let x = 0; x < off.width; x += step) {
+                    const alpha = imgData[(y * off.width + x) * 4 + 3];
+                    if (alpha > 128) pts.push({ x, y });
+                }
+            }
+            state.targetPixels = pts;
+        }
+
+        function redrawCanvas() {
+            const W = canvas.width;
+            const H = canvas.height;
+            const letter = TRACE_DATA[state.index].letter;
+
+            ctx.clearRect(0, 0, W, H);
+
+            // Hilfslinien (Grundschule)
+            ctx.save();
+            ctx.strokeStyle = '#bae6fd';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.moveTo(0, H * 0.2); ctx.lineTo(W, H * 0.2);
+            ctx.moveTo(0, H * 0.8); ctx.lineTo(W, H * 0.8);
+            ctx.stroke();
+            ctx.setLineDash([8, 8]);
+            ctx.beginPath();
+            ctx.moveTo(0, H * 0.5); ctx.lineTo(W, H * 0.5);
+            ctx.stroke();
+            ctx.restore();
+
+            // 1. Grauer Hintergrund-Buchstabe als Spur
+            ctx.save();
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.font = `700 ${Math.round(W * 0.72)}px "Fredoka", "Arial Black", sans-serif`;
+            ctx.fillStyle = '#e2e8f0';
+            ctx.fillText(letter, W / 2, H * 0.53);
+
+            // Gestrichelte Umrandung
+            ctx.setLineDash([10, 8]);
+            ctx.lineWidth = 3;
+            ctx.strokeStyle = '#94a3b8';
+            ctx.strokeText(letter, W / 2, H * 0.53);
+            ctx.restore();
+
+            // 2. Gezeichnete Striche nur innerhalb der Buchstaben-Form clippen
+            ctx.save();
+            ctx.beginPath();
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.font = `700 ${Math.round(W * 0.72)}px "Fredoka", "Arial Black", sans-serif`;
+            // Clipping über Offscreen-Maske
+            const maskCanvas = document.createElement('canvas');
+            maskCanvas.width = W;
+            maskCanvas.height = H;
+            const mctx = maskCanvas.getContext('2d');
+            mctx.textAlign = 'center';
+            mctx.textBaseline = 'middle';
+            mctx.font = `700 ${Math.round(W * 0.72)}px "Fredoka", "Arial Black", sans-serif`;
+            mctx.fillStyle = '#000';
+            mctx.fillText(letter, W / 2, H * 0.53);
+
+            mctx.globalCompositeOperation = 'source-in';
+            mctx.lineCap = 'round';
+            mctx.lineJoin = 'round';
+            mctx.lineWidth = Math.max(26, W * 0.11);
+            mctx.strokeStyle = state.completed ? '#10b981' : '#2563eb';
+
+            const allStrokes = [...state.userStrokes, state.currentStroke];
+            allStrokes.forEach(stroke => {
+                if (stroke.length === 0) return;
+                mctx.beginPath();
+                mctx.moveTo(stroke[0].x, stroke[0].y);
+                for (let i = 1; i < stroke.length; i++) {
+                    mctx.lineTo(stroke[i].x, stroke[i].y);
+                }
+                if (stroke.length === 1) mctx.lineTo(stroke[0].x + 0.1, stroke[0].y);
+                mctx.stroke();
+            });
+
+            ctx.drawImage(maskCanvas, 0, 0);
+            ctx.restore();
+
+            // Kleiner Pokéball an der aktuellen Fingerspitze zeichnen
+            const activePt = state.currentStroke[state.currentStroke.length - 1];
+            if (activePt && !state.completed) {
+                drawMiniPokeball(activePt.x, activePt.y, 14);
+            }
+        }
+
+        function drawMiniPokeball(x, y, r) {
+            ctx.save();
+            ctx.beginPath();
+            ctx.arc(x, y, r, 0, Math.PI * 2);
+            ctx.fillStyle = '#fff';
+            ctx.fill();
+            ctx.clip();
+            ctx.fillStyle = '#ef4444';
+            ctx.fillRect(x - r, y - r, r * 2, r);
+            ctx.restore();
+
+            ctx.save();
+            ctx.strokeStyle = '#0f172a';
+            ctx.lineWidth = 2.5;
+            ctx.beginPath();
+            ctx.arc(x, y, r, 0, Math.PI * 2);
+            ctx.moveTo(x - r, y); ctx.lineTo(x + r, y);
+            ctx.stroke();
+            ctx.fillStyle = '#fff';
+            ctx.beginPath();
+            ctx.arc(x, y, r * 0.35, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.stroke();
+            ctx.restore();
+        }
+
+        function evaluateProgress() {
+            if (state.completed || state.targetPixels.length === 0) return;
+            const brushRadiusSq = Math.pow(Math.max(24, canvas.width * 0.085), 2);
+            const allPoints = state.userStrokes.flat().concat(state.currentStroke);
+
+            let covered = 0;
+            for (const tp of state.targetPixels) {
+                for (let i = 0; i < allPoints.length; i += 2) {
+                    const dx = tp.x - allPoints[i].x;
+                    const dy = tp.y - allPoints[i].y;
+                    if (dx * dx + dy * dy <= brushRadiusSq) {
+                        covered++;
+                        break;
+                    }
+                }
+            }
+
+            const pct = Math.min(100, Math.round((covered / state.targetPixels.length) * 100));
+            document.getElementById('progress-badge').textContent = `${pct} % ausgemalt`;
+
+            if (pct >= 78 && !state.completed) {
+                state.completed = true;
+                redrawCanvas();
+                playCelebration();
+
+                const item = TRACE_DATA[state.index];
+                const img = document.getElementById('reward-img');
+                img.classList.remove('brightness-0', 'opacity-20', 'scale-90');
+                img.classList.add('scale-105');
+
+                document.getElementById('reward-status').textContent = 'Geschafft! 🎉';
+                document.getElementById('reward-status').className = 'px-3 py-1 rounded-full bg-emerald-100 text-emerald-800 text-xs font-bold uppercase tracking-wider mb-3';
+                document.getElementById('reward-title').innerHTML = `<span class="text-emerald-600">${item.letter}</span> wie ${item.poke}!`;
+                document.getElementById('reward-sub').textContent = `Super geschrieben! Du hast ${item.poke} befreit.`;
+
+                const nextBtn = document.getElementById('btn-reward-next');
+                nextBtn.classList.remove('hidden');
+            }
+        }
+
+        function loadLetter(idx) {
+            state.index = (idx + TRACE_DATA.length) % TRACE_DATA.length;
+            state.userStrokes = [];
+            state.currentStroke = [];
+            state.completed = false;
+
+            const item = TRACE_DATA[state.index];
+            document.getElementById('letter-select').value = String(state.index);
+            document.getElementById('progress-badge').textContent = '0 % ausgemalt';
+
+            const img = document.getElementById('reward-img');
+            img.src = getArtworkUrl(item.id);
+            img.className = 'max-w-full max-h-full object-contain transition-all duration-500 brightness-0 opacity-20 scale-90';
+
+            document.getElementById('reward-status').textContent = 'Verstecktes Pokémon';
+            document.getElementById('reward-status').className = 'px-3 py-1 rounded-full bg-amber-100 text-amber-800 text-xs font-bold uppercase tracking-wider mb-3';
+            document.getElementById('reward-title').textContent = `Schreibe das „${item.letter}“!`;
+            document.getElementById('reward-sub').textContent = 'Fahre den Buchstaben links mit dem Finger nach.';
+            document.getElementById('btn-reward-next').classList.add('hidden');
+
+            resizeCanvas();
+        }
+
+        function getCanvasCoords(e) {
+            const rect = canvas.getBoundingClientRect();
+            const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+            const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+            return {
+                x: ((clientX - rect.left) / rect.width) * canvas.width,
+                y: ((clientY - rect.top) / rect.height) * canvas.height
+            };
+        }
+
+        window.addEventListener('DOMContentLoaded', () => {
+            const sel = document.getElementById('letter-select');
+            TRACE_DATA.forEach((item, i) => {
+                const opt = document.createElement('option');
+                opt.value = String(i);
+                opt.textContent = `${item.letter} – ${item.poke}`;
+                sel.appendChild(opt);
+            });
+
+            sel.addEventListener('change', (e) => loadLetter(parseInt(e.target.value, 10)));
+            document.getElementById('btn-clear').addEventListener('click', () => loadLetter(state.index));
+            document.getElementById('btn-next').addEventListener('click', () => loadLetter(state.index + 1));
+            document.getElementById('btn-reward-next').addEventListener('click', () => loadLetter(state.index + 1));
+
+            const startDraw = (e) => {
+                e.preventDefault();
+                state.isDrawing = true;
+                state.currentStroke = [getCanvasCoords(e)];
+                redrawCanvas();
+                evaluateProgress();
+            };
+            const moveDraw = (e) => {
+                if (!state.isDrawing) return;
+                e.preventDefault();
+                state.currentStroke.push(getCanvasCoords(e));
+                redrawCanvas();
+                evaluateProgress();
+            };
+            const endDraw = () => {
+                if (!state.isDrawing) return;
+                state.isDrawing = false;
+                if (state.currentStroke.length > 0) {
+                    state.userStrokes.push(state.currentStroke);
+                    state.currentStroke = [];
+                }
+                redrawCanvas();
+            };
+
+            canvas.addEventListener('mousedown', startDraw);
+            canvas.addEventListener('mousemove', moveDraw);
+            window.addEventListener('mouseup', endDraw);
+
+            canvas.addEventListener('touchstart', startDraw, { passive: false });
+            canvas.addEventListener('touchmove', moveDraw, { passive: false });
+            window.addEventListener('touchend', endDraw);
+            window.addEventListener('resize', resizeCanvas);
+
+            loadLetter(0);
+        });
+    </script>
+</body>
+</html>
