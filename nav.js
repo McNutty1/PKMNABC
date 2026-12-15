@@ -47,8 +47,8 @@ const POKEMON_APPS = [
     },
     {
         id: 'pokeball-catch',
-        title: 'Pokémon-fangen',
-        shortTitle: 'Pokémon-fangen',
+        title: 'Pokémon fangen',
+        shortTitle: 'Pokémon fangen',
         description: 'Fange das Pokémon mit seinem Anfangsbuchstaben.',
         image: 'images/preview-pokeball-catch.png',
         href: 'pokemon_pokeball_catch.html',
