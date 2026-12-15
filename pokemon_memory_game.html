@@ -1014,13 +1014,15 @@ const gameState = {
                 renderFilterChips();
                 initGame();
             });
-
             // Reagiert auf den globalen Pool-Schalter in nav.js ("Bekannte 200" <-> "Alle 1.025")
             window.addEventListener('pokemonPoolChanged', async (e) => {
                 await loadActivePokemonPool(true);
                 renderFilterChips();
-                const label = e.detail.mode === 'all' ? 'Alle 1.025 Pokémon' : 'Bekannte 200 Pokémon';
-                document.getElementById('source-badge').textContent = `Aktiver Pool: ${label}`;
+                const badge = document.getElementById('source-badge');
+                if (badge) {
+                    const label = e.detail.mode === 'all' ? 'Alle 1.025 Pokémon' : 'Bekannte 200 Pokémon';
+                    badge.textContent = `Aktiver Pool: ${label}`;
+                }
                 initGame();
             });
 
@@ -1029,6 +1031,38 @@ const gameState = {
                 gameState.previousVariantBeforeSound = e.target.value;
                 initGame();
             });
+
+            document.getElementById('game-pairs').addEventListener('change', (e) => {
+                gameState.pairsCount = parseInt(e.target.value, 10);
+                initGame();
+            });
+
+            document.getElementById('game-players').addEventListener('change', (e) => {
+                gameState.players = parseInt(e.target.value, 10);
+                initGame();
+            });
+
+            document.getElementById('toggle-names').addEventListener('change', (e) => {
+                gameState.showNames = e.target.checked;
+                document.querySelectorAll('.memory-card').forEach((cardEl, idx) => {
+                    const front = cardEl.querySelector('.memory-front');
+                    if (front && gameState.deck[idx]) {
+                        front.innerHTML = renderCardFrontContent(gameState.deck[idx]);
+                    }
+                });
+            });
+
+            document.getElementById('btn-random-pokemon').addEventListener('click', randomizePokemonSet);
+            document.getElementById('btn-restart').addEventListener('click', initGame);
+            document.getElementById('btn-play-again').addEventListener('click', initGame);
+            document.getElementById('btn-close-win-modal').addEventListener('click', hideWinModal);
+            document.getElementById('btn-dismiss-win').addEventListener('click', hideWinModal);
+            document.getElementById('win-modal').addEventListener('click', (e) => {
+                if (e.target.id === 'win-modal') hideWinModal();
+            });
+
+            initGame();
+        });
     </script>
 </body>
 </html>
