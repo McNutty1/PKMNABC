@@ -98,6 +98,77 @@ const POKEMON_APPS = [
         accentBg: 'bg-amber-50 border-amber-200'
     }
 ];
+/**
+ * Zentrale Daten-Verwaltung: "curated" (Bekannte 200 mit Lautschrift) vs. "all" (Alle 1.025 Pokémon)
+ */
+window.PokemonPoolStore = {
+    STORAGE_KEY: 'poke_pool_mode',
+    getMode() {
+        return localStorage.getItem(this.STORAGE_KEY) || 'curated'; // Default: Bekannte 200
+    },
+    setMode(mode) {
+        localStorage.setItem(this.STORAGE_KEY, mode);
+        window.dispatchEvent(new CustomEvent('pokemonPoolChanged', { detail: { mode } }));
+    },
+    async ensureCuratedLoaded() {
+        if (Array.isArray(window.POKEMON_CURATED_200) && window.POKEMON_CURATED_200.length > 0) {
+            return window.POKEMON_CURATED_200;
+        }
+        return new Promise((resolve) => {
+            const script = document.createElement('script');
+            script.src = 'data/pokemon_data.js';
+            script.onload = () => resolve(window.POKEMON_CURATED_200 || []);
+            script.onerror = () => resolve([]);
+            document.head.appendChild(script);
+        });
+    },
+    async getPokemonList() {
+        const mode = this.getMode();
+        const curated = await this.ensureCuratedLoaded();
+        if (mode === 'curated' && curated.length > 0) {
+            return curated;
+        }
+        // "all": Lädt alle 1.025 Pokémon und reichert sie mit den Lauten aus der kuratierten Liste an
+        const soundById = new Map(curated.map(p => [p.id, p.sound]));
+        try {
+            const csvUrl = 'https://raw.githubusercontent.com/PokeAPI/pokeapi/master/data/v2/csv/pokemon_species_names.csv';
+            const res = await fetch(csvUrl);
+            if (!res.ok) throw new Error('CSV Fehler');
+            const text = await res.text();
+            const lines = text.split(/\r?\n/);
+            const map = new Map();
+            for (let i = 1; i < lines.length; i++) {
+                const line = lines[i];
+                if (!line) continue;
+                const c1 = line.indexOf(',');
+                const c2 = line.indexOf(',', c1 + 1);
+                if (c1 === -1 || c2 === -1) continue;
+                const id = parseInt(line.slice(0, c1), 10);
+                const langId = parseInt(line.slice(c1 + 1, c2), 10);
+                if ((langId === 6 || langId === 9) && id >= 1 && id <= 1025) {
+                    const rest = line.slice(c2 + 1);
+                    const name = rest.startsWith('"')
+                        ? rest.slice(1, rest.indexOf('"', 1))
+                        : (rest.indexOf(',') === -1 ? rest : rest.slice(0, rest.indexOf(',')));
+                    if (!map.has(id)) map.set(id, { id, de: '', en: '', sound: soundById.get(id) || '' });
+                    if (langId === 6) map.get(id).de = name;
+                    if (langId === 9) map.get(id).en = name;
+                }
+            }
+            return Array.from(map.values()).map(p => ({
+                ...p,
+                de: p.de || p.en,
+                en: p.en || p.de
+            }));
+        } catch (e) {
+            return curated;
+        }
+    }
+};
+
+// Lädt data/pokemon_data.js direkt vorab
+window.PokemonPoolStore.ensureCuratedLoaded();
+
 (function initSharedPokemonHeader() {
     // Ermittelt die aktuell geöffnete Datei (z.B. "pokemon_memory_game.html")
     const currentPath = window.location.pathname.split('/').pop() || 'index.html';
@@ -129,6 +200,8 @@ const POKEMON_APPS = [
             `;
         }).join('');
 
+        const currentPoolMode = window.PokemonPoolStore.getMode();
+
         nav.innerHTML = `
             <div class="max-w-7xl mx-auto px-4 sm:px-6 py-2 flex items-center justify-between gap-3 overflow-x-auto">
                 <a href="index.html" class="flex items-center gap-2 font-bold text-amber-400 hover:text-amber-300 transition whitespace-nowrap shrink-0">
@@ -138,10 +211,24 @@ const POKEMON_APPS = [
                 <div class="flex items-center gap-1.5">
                     ${appLinksHtml}
                 </div>
+                <div class="flex items-center gap-1.5 shrink-0 pl-2 border-l border-slate-700">
+                    <label for="global-pool-select" class="text-[11px] text-slate-400 hidden md:inline">Pokémon-Pool:</label>
+                    <select id="global-pool-select" title="Pokémon-Auswahl für alle Seiten umschalten" class="bg-slate-800 text-amber-300 border border-slate-700 rounded-lg px-2 py-1 text-xs font-semibold cursor-pointer focus:outline-none focus:ring-1 focus:ring-amber-400">
+                        <option value="curated" ${currentPoolMode === 'curated' ? 'selected' : ''}>⭐ Bekannte 200</option>
+                        <option value="all" ${currentPoolMode === 'all' ? 'selected' : ''}>🌐 Alle 1.025</option>
+                    </select>
+                </div>
             </div>
         `;
 
         document.body.insertBefore(nav, document.body.firstChild);
+
+        const poolSelect = document.getElementById('global-pool-select');
+        if (poolSelect) {
+            poolSelect.addEventListener('change', (e) => {
+                window.PokemonPoolStore.setMode(e.target.value);
+            });
+        }
     }
 
     if (document.readyState === 'loading') {
