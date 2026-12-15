@@ -5,6 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Pokémon Alphabet Memory</title>
     <script src="https://cdn.tailwindcss.com"></script>
+	<script src="data/pokemon_data.js"></script>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Questrial&display=swap" rel="stylesheet">
@@ -111,10 +112,13 @@
             <!-- Spielvariante -->
             <div>
                 <label for="game-variant" class="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1">Spielvariante</label>
-                <select id="game-variant" class="w-full bg-slate-50 border border-slate-300 text-slate-800 text-sm rounded-xl px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500 cursor-pointer">
+                <select id="game-variant" class="w-full bg-slate-50 border border-slate-300 text-slate-800 text-sm rounded-xl px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500 cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed">
                     <option value="letter-pokemon">Lern-Memory (Aa ↔ Pokémon)</option>
                     <option value="identical">2× Identische Pokémon</option>
                 </select>
+                <p id="variant-lock-hint" class="hidden text-[11px] text-amber-700 font-medium mt-1">
+                    Im Laut-Modus sind nur 2× Bildkarten aktiv.
+                </p>
             </div>
 
             <!-- Anzahl der Paare -->
@@ -125,10 +129,9 @@
                     <option value="9" selected>9 Paare (18 Karten • Mittel)</option>
                     <option value="12">12 Paare (24 Karten • Groß)</option>
                     <option value="18">18 Paare (36 Karten • Profi)</option>
-                    <option value="26">Alle 26 Paare A–Z (52 Karten)</option>
+                    <option value="26">Alle verfügbaren (bis 26 Paare)</option>
                 </select>
             </div>
-
             <!-- Spieler-Modus -->
             <div>
                 <label for="game-players" class="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1">Spieler</label>
@@ -138,7 +141,7 @@
                 </select>
             </div>
 
-            <!-- Pokémon-Namen ein-/ausblenden -->
+           <!-- Pokémon-Namen ein-/ausblenden -->
             <div class="flex items-center h-[38px] px-3 rounded-xl bg-slate-50 border border-slate-200">
                 <label class="flex items-center justify-between w-full cursor-pointer select-none">
                     <span class="text-sm font-medium text-slate-700">Namen anzeigen</span>
@@ -147,6 +150,35 @@
             </div>
         </div>
 
+        <!-- Filter-Box: Mehrfachauswahl nach Buchstaben (A-Z) oder Anlaut-Lauten [z], [ʃ], [f]... -->
+        <div class="mt-3 bg-white rounded-2xl p-4 shadow-sm border border-slate-200">
+            <div class="flex flex-wrap items-center justify-between gap-3 mb-3">
+                <div class="flex flex-wrap items-center gap-2">
+                    <span class="text-xs font-bold uppercase tracking-wider text-slate-500">Auswahl nach:</span>
+					  <div class="inline-flex rounded-xl bg-slate-100 p-1 border border-slate-200">
+                        <button id="filter-mode-letters" type="button" class="px-3 py-1 rounded-lg text-xs font-bold bg-white text-blue-700 shadow-xs transition cursor-pointer">
+                            🔤 Buchstaben (A–Z)
+                        </button>
+                        <button id="filter-mode-sounds" type="button" class="px-3 py-1 rounded-lg text-xs font-bold text-slate-600 hover:text-slate-900 transition cursor-pointer">
+                            🗣️ Anlaut-Laute [z], [ʃ], [f]…
+                        </button>
+                    </div>
+                </div>
+               <div class="flex items-center gap-2 text-xs">
+                    <span id="filter-selection-info" class="text-slate-500 font-medium">Alle aktiv</span>
+                    <button id="btn-filter-all" type="button" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold border border-slate-300 cursor-pointer">
+                        Alle
+                    </button>
+                    <button id="btn-filter-none" type="button" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold border border-slate-300 cursor-pointer">
+                        Keine
+                    </button>
+                </div>
+            </div>
+			           <!-- Mehrfachauswahl-Chips -->
+            <div id="filter-chips-container" class="flex flex-wrap gap-1.5">
+                <!-- Wird dynamisch mit Buchstaben oder IPA-Lauten befüllt -->
+            </div>
+        </div>
         <!-- Scoreboard -->
         <div class="mt-4 flex flex-wrap items-center justify-between gap-3 bg-white rounded-2xl px-5 py-3 shadow-sm border border-slate-200">
             <!-- Solo-Stats -->
@@ -212,43 +244,81 @@
         </div>
     </div>
 
-    <script>
+   <script>
         const ALPHABET = "ABCDEFGHIJKLMNOPQRSTUVWXYZ".split("");
 
-        // Standard-Pokémon (falls Seite direkt ohne Generator-Parameter geöffnet wird)
+        // Kurze Erklärungen für die IPA-Anlaute im Tooltip
+        const SOUND_HINTS = {
+            "[a]": "A wie Abra",
+            "[b]": "B wie Bisasam",
+            "[d]": "D wie Dragonir",
+            "[e]": "E (lang) wie Evoli",
+            "[ɛ]": "E (kurz) wie Enton",
+            "[f]": "F / V wie Fukano, Vulpix",
+            "[g]": "G wie Glumanda",
+            "[h]": "H wie Habitak",
+            "[i]": "I wie Iscalar",
+            "[j]": "J / Y wie Jugong, Yveltal",
+            "[k]": "K / C wie Karpador",
+			"[kv]": "Qu / Kw wie Quapsel, Kwaks",
+            "[ks]": "X wie Xatu",
+            "[l]": "L wie Lapras",
+            "[m]": "M wie Mauzi",
+            "[n]": "N wie Nebulak",
+            "[o]": "O (lang) wie Onix",
+            "[ɔ]": "O (kurz) wie Ottaro",
+            "[p]": "P wie Pikachu",
+            "[r]": "R wie Rattfratz",
+            "[s]": "S (stimmlos) wie Skaraborn",
+            "[z]": "S (stimmhaft wie in Sonne) wie Sandan, Seeper",
+            "[ʃ]": "Sch / St / Sp wie Schiggy, Smettbo, Starmie",
+            "[t]": "T wie Tragosso",
+            "[ts]": "Z / C wie Zubat, Celebi",
+            "[ʊ]": "U wie Ursaring",
+            "[v]": "W wie Wuffels, Woingenau"
+        };
+	   
+
         const DEFAULT_POKEMON = {
-            A: { id: 63, de: "Abra", en: "Abra" },
-            B: { id: 1, de: "Bisasam", en: "Bulbasaur" },
-            C: { id: 251, de: "Celebi", en: "Celebi" },
-            D: { id: 248, de: "Despotar", en: "Dragonair" },
-            E: { id: 133, de: "Evoli", en: "Eevee" },
-            F: { id: 58, de: "Fukano", en: "Flareon" },
-            G: { id: 130, de: "Garados", en: "Gyarados" },
-            H: { id: 21, de: "Habitak", en: "Horsea" },
-            I: { id: 686, de: "Iscalar", en: "Inkay" },
-            J: { id: 87, de: "Jugong", en: "Jigglypuff" },
-            K: { id: 129, de: "Karpador", en: "Koffing" },
-            L: { id: 131, de: "Lapras", en: "Lapras" },
-            M: { id: 68, de: "Machomei", en: "Machamp" },
-            N: { id: 92, de: "Nebulak", en: "Nidoran♂" },
-            O: { id: 95, de: "Onix", en: "Onix" },
-            P: { id: 25, de: "Pikachu", en: "Pikachu" },
-            Q: { id: 60, de: "Quapsel", en: "Quaxly" },
-            R: { id: 19, de: "Rattfratz", en: "Rattata" },
-            S: { id: 7, de: "Schiggy", en: "Squirtle" },
-            T: { id: 104, de: "Tragosso", en: "Tentacool" },
-            U: { id: 217, de: "Ursaring", en: "Umbreon" },
-            V: { id: 37, de: "Vulpix", en: "Vulpix" },
-            W: { id: 744, de: "Wuffels", en: "Wartortle" },
-            X: { id: 178, de: "Xatu", en: "Xatu" },
-            Y: { id: 717, de: "Yveltal", en: "Yveltal" },
-            Z: { id: 41, de: "Zubat", en: "Zubat" }
+            A: { id: 63, de: "Abra", en: "Abra", sound: "[a]" },
+            B: { id: 1, de: "Bisasam", en: "Bulbasaur", sound: "[b]" },
+            C: { id: 251, de: "Celebi", en: "Celebi", sound: "[ts]" },
+            D: { id: 248, de: "Despotar", en: "Dragonair", sound: "[d]" },
+            E: { id: 133, de: "Evoli", en: "Eevee", sound: "[e]" },
+            F: { id: 58, de: "Fukano", en: "Flareon", sound: "[f]" },
+            G: { id: 130, de: "Garados", en: "Gyarados", sound: "[g]" },
+            H: { id: 21, de: "Habitak", en: "Horsea", sound: "[h]" },
+            I: { id: 686, de: "Iscalar", en: "Inkay", sound: "[i]" },
+            J: { id: 87, de: "Jugong", en: "Jigglypuff", sound: "[j]" },
+            K: { id: 129, de: "Karpador", en: "Koffing", sound: "[k]" },
+            L: { id: 131, de: "Lapras", en: "Lapras", sound: "[l]" },
+            M: { id: 68, de: "Machomei", en: "Machamp", sound: "[m]" },
+            N: { id: 92, de: "Nebulak", en: "Nidoran♂", sound: "[n]" },
+            O: { id: 95, de: "Onix", en: "Onix", sound: "[o]" },
+            P: { id: 25, de: "Pikachu", en: "Pikachu", sound: "[p]" },
+            Q: { id: 60, de: "Quapsel", en: "Quaxly", sound: "[kv]" },
+            R: { id: 19, de: "Rattfratz", en: "Rattata", sound: "[r]" },
+            S: { id: 7, de: "Schiggy", en: "Squirtle", sound: "[ʃ]" },
+            T: { id: 104, de: "Tragosso", en: "Tentacool", sound: "[t]" },
+            U: { id: 217, de: "Ursaring", en: "Umbreon", sound: "[ʊ]" },
+            V: { id: 37, de: "Vulpix", en: "Vulpix", sound: "[f]" },
+            W: { id: 744, de: "Wuffels", en: "Wartortle", sound: "[v]" },
+            X: { id: 178, de: "Xatu", en: "Xatu", sound: "[ks]" },
+            Y: { id: 717, de: "Yveltal", en: "Yveltal", sound: "[j]" },
+            Z: { id: 41, de: "Zubat", en: "Zubat", sound: "[ts]" }
         };
 
-        const gameState = {
+
+const gameState = {
             lang: 'de',
             variant: 'letter-pokemon', // 'letter-pokemon' oder 'identical'
+            previousVariantBeforeSound: 'letter-pokemon',
+            filterMode: 'letters', // 'letters' oder 'sounds'
+            selectedLetters: new Set(ALPHABET),
+            selectedSounds: new Set(),
+            availableSounds: [],
             pairsCount: 9,
+            effectivePairsCount: 9,
             showNames: false,
             players: 1,
             currentPlayer: 1,
@@ -261,6 +331,7 @@
             lockBoard: false,
             flippedCards: [],
             pokemonMap: { ...DEFAULT_POKEMON },
+            activePoolList: [],
             allByLetter: null,
             deck: []
         };
@@ -273,7 +344,194 @@
             if (!name) return "";
             return name.trim().normalize("NFD").replace(/[\u0300-\u036f]/g, "").charAt(0).toUpperCase();
         }
+        /**
+         * Leitet für Pokémon ohne manuellen Eintrag in der 200er-Tabelle den deutschen Anlaut ab
+         */
+        function inferGermanSound(name) {
+            if (!name) return "";
+            const clean = name.trim();
+            const lower = clean.toLowerCase();
+            if (lower.startsWith('sch')) return '[ʃ]';
+            if (lower.startsWith('st') || lower.startsWith('sp')) return '[ʃ]';
+            if (lower.startsWith('qu')) return '[kv]';
+            if (lower.startsWith('ch')) return '[ʃ]';
+            const first = getFirstLetter(clean);
+            const fallbackMap = {
+                A: '[a]', B: '[b]', C: '[ts]', D: '[d]', E: '[e]', F: '[f]',
+                G: '[g]', H: '[h]', I: '[i]', J: '[j]', K: '[k]', L: '[l]',
+                M: '[m]', N: '[n]', O: '[o]', P: '[p]', Q: '[kv]', R: '[r]',
+                S: '[z]', T: '[t]', U: '[ʊ]', V: '[f]', W: '[v]', X: '[ks]',
+                Y: '[j]', Z: '[ts]'
+            };
+            return fallbackMap[first] || '';
+        }
+        /**
+         * Lädt den aktuell gewählten Pokémon-Pool (Default: "Bekannte 200" aus data/pokemon_data.js)
+         */
+        async function loadActivePokemonPool(forceReload = false) {
+            if (!forceReload && gameState.allByLetter && gameState.activePoolList.length > 0) {
+                return gameState.allByLetter;
+            }
 
+            let rawList = [];
+            if (window.PokemonPoolStore) {
+                rawList = await window.PokemonPoolStore.getPokemonList();
+            } else if (Array.isArray(window.POKEMON_CURATED_200)) {
+                rawList = window.POKEMON_CURATED_200;
+            } else {
+                rawList = Object.values(DEFAULT_POKEMON);
+            }
+	            const enrichedList = rawList.map(p => ({
+                id: p.id,
+                de: p.de || p.en,
+                en: p.en || p.de,
+                sound: p.sound || inferGermanSound(p.de || p.en)
+            }));
+
+            const grouped = { de: {}, en: {} };
+            ALPHABET.forEach(l => {
+                grouped.de[l] = [];
+                grouped.en[l] = [];
+            });
+           const soundSet = new Set();
+            enrichedList.forEach(item => {
+                const lDe = getFirstLetter(item.de);
+                const lEn = getFirstLetter(item.en);
+                if (ALPHABET.includes(lDe)) grouped.de[lDe].push(item);
+                if (ALPHABET.includes(lEn)) grouped.en[lEn].push(item);
+                if (item.sound) soundSet.add(item.sound);
+            });
+
+            gameState.activePoolList = enrichedList;
+            gameState.allByLetter = grouped;
+            gameState.availableSounds = Array.from(soundSet).sort((a, b) => a.localeCompare(b, 'de'));
+
+            if (gameState.selectedSounds.size === 0) {
+                gameState.availableSounds.forEach(s => gameState.selectedSounds.add(s));
+            }
+	           // pokemonMap mit zufälligen Vertretern aus dem aktiven Pool füllen
+            ALPHABET.forEach(letter => {
+                const candidates = grouped[gameState.lang][letter] || [];
+                if (candidates.length > 0) {
+                    gameState.pokemonMap[letter] = candidates[Math.floor(Math.random() * candidates.length)];
+                }
+            });
+
+            return grouped;
+        }
+	       async function randomizePokemonSet() {
+            const btn = document.getElementById('btn-random-pokemon');
+            const origText = btn.textContent;
+            btn.disabled = true;
+            btn.textContent = 'Würfle...';
+
+            try {
+                const pool = await loadActivePokemonPool(false);
+                ALPHABET.forEach(letter => {
+                    const candidates = pool[gameState.lang][letter] || [];
+                    if (candidates.length > 0) {
+                        gameState.pokemonMap[letter] = candidates[Math.floor(Math.random() * candidates.length)];
+                    }
+                });
+	                const modeLabel = (window.PokemonPoolStore && window.PokemonPoolStore.getMode() === 'all')
+                    ? 'Alle 1.025 Pokémon'
+                    : 'Bekannte 200 Pokémon';
+                document.getElementById('source-badge').textContent = `Zufälliges Set aus: ${modeLabel}`;
+                initGame();
+            } finally {
+                btn.disabled = false;
+                btn.textContent = origText;
+            }
+        }
+	       /**
+         * Schaltet zwischen Buchstaben-Filter und Anlaut-Laut-Filter um
+         */
+        function setFilterMode(mode) {
+            if (gameState.filterMode === mode) return;
+            gameState.filterMode = mode;
+
+            const btnLetters = document.getElementById('filter-mode-letters');
+            const btnSounds = document.getElementById('filter-mode-sounds');
+            const variantSelect = document.getElementById('game-variant');
+            const lockHint = document.getElementById('variant-lock-hint');
+
+            if (mode === 'sounds') {
+                btnSounds.className = 'px-3 py-1 rounded-lg text-xs font-bold bg-white text-blue-700 shadow-xs transition cursor-pointer';
+                btnLetters.className = 'px-3 py-1 rounded-lg text-xs font-bold text-slate-600 hover:text-slate-900 transition cursor-pointer';
+               // Im Laut-Modus ausschließlich 2x Identische Bildkarten erlauben
+                gameState.previousVariantBeforeSound = gameState.variant;
+                gameState.variant = 'identical';
+                variantSelect.value = 'identical';
+                variantSelect.disabled = true;
+                lockHint.classList.remove('hidden');
+            } else {
+                btnLetters.className = 'px-3 py-1 rounded-lg text-xs font-bold bg-white text-blue-700 shadow-xs transition cursor-pointer';
+                btnSounds.className = 'px-3 py-1 rounded-lg text-xs font-bold text-slate-600 hover:text-slate-900 transition cursor-pointer';
+                variantSelect.disabled = false;
+                lockHint.classList.add('hidden');
+                gameState.variant = gameState.previousVariantBeforeSound || 'letter-pokemon';
+                variantSelect.value = gameState.variant;
+            }
+
+            renderFilterChips();
+            initGame();
+        }
+	          /**
+         * Rendert die Mehrfachauswahl-Chips (entweder A-Z oder IPA-Laute [z], [ʃ]...)
+         */
+        function renderFilterChips() {
+            const container = document.getElementById('filter-chips-container');
+            const infoEl = document.getElementById('filter-selection-info');
+            container.innerHTML = '';
+
+            if (gameState.filterMode === 'letters') {
+                infoEl.textContent = `${gameState.selectedLetters.size} von ${ALPHABET.length} Buchstaben aktiv`;
+                ALPHABET.forEach(letter => {
+                    const isSelected = gameState.selectedLetters.has(letter);
+                    const btn = document.createElement('button');
+                    btn.type = 'button';
+                    btn.textContent = `${letter}${letter.toLowerCase()}`;
+                    btn.className = isSelected ? 'px-2.5 py-1.5 rounded-xl text-xs font-bold bg-blue-600 text-white border border-blue-700 shadow-xs transition cursor-pointer'
+                        : 'px-2.5 py-1.5 rounded-xl text-xs font-semibold bg-slate-50 text-slate-500 border border-slate-200 hover:bg-slate-100 transition cursor-pointer';
+
+                    btn.addEventListener('click', () => {
+                        if (gameState.selectedLetters.has(letter)) {
+                            gameState.selectedLetters.delete(letter);
+                        } else {
+                            gameState.selectedLetters.add(letter);
+                        }
+                        renderFilterChips();
+                        initGame();
+                    });
+                    container.appendChild(btn);
+                });
+				           } else {
+                infoEl.textContent = `${gameState.selectedSounds.size} von ${gameState.availableSounds.length} Lauten aktiv`;
+                gameState.availableSounds.forEach(sound => {
+                    const isSelected = gameState.selectedSounds.has(sound);
+                    const count = gameState.activePoolList.filter(p => p.sound === sound).length;
+                    const btn = document.createElement('button');
+                    btn.type = 'button';
+                    btn.title = SOUND_HINTS[sound] || `Anlaut ${sound}`;
+                    btn.className = isSelected
+					                      ? 'px-3 py-1.5 rounded-xl text-xs font-bold bg-emerald-600 text-white border border-emerald-700 shadow-xs transition cursor-pointer flex items-center gap-1'
+                        : 'px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-50 text-slate-600 border border-slate-200 hover:bg-slate-100 transition cursor-pointer flex items-center gap-1';
+
+                    btn.innerHTML = `<span>${sound}</span><span class="text-[10px] opacity-80">(${count})</span>`;
+                   btn.addEventListener('click', () => {
+                        if (gameState.selectedSounds.has(sound)) {
+                            gameState.selectedSounds.delete(sound);
+                        } else {
+                            gameState.selectedSounds.add(sound);
+                        }
+                        renderFilterChips();
+                        initGame();
+                    });
+                    container.appendChild(btn);
+                });
+            }
+        }
+	   
         /**
          * Lädt alle Pokémon-Namen aus der PokéAPI-CSV, um zufällige Sets von A bis Z würfeln zu können
          */
@@ -370,7 +628,10 @@
                 if (match && match[1]) {
                     const parsed = JSON.parse(decodeURIComponent(match[1]));
                     if (parsed.lang === 'de' || parsed.lang === 'en') gameState.lang = parsed.lang;
-                    if (parsed.variant === 'letter-pokemon' || parsed.variant === 'identical') gameState.variant = parsed.variant;
+                    if (parsed.variant === 'letter-pokemon' || parsed.variant === 'identical') {
+                        gameState.variant = parsed.variant;
+                        gameState.previousVariantBeforeSound = parsed.variant;
+                    }
                     if (parsed.pairs && [6, 9, 12, 18, 26].includes(Number(parsed.pairs))) {
                         gameState.pairsCount = Number(parsed.pairs);
                     }
@@ -378,7 +639,11 @@
                     if (parsed.selected && typeof parsed.selected === 'object') {
                         ALPHABET.forEach(letter => {
                             if (parsed.selected[letter] && parsed.selected[letter].id) {
-                                gameState.pokemonMap[letter] = parsed.selected[letter];
+                                const item = parsed.selected[letter];
+                                gameState.pokemonMap[letter] = {
+                                    ...item,
+                                    sound: item.sound || inferGermanSound(item.de || item.en)
+                                };
                             }
                         });
                     }
@@ -401,12 +666,26 @@
             }
             return array;
         }
+
+        function shuffleArray(array) {
+            for (let i = array.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [array[i], array[j]] = [array[j], array[i]];
+            }
+            return array;
+        }
         function resetTimer() {
             clearInterval(gameState.timerInterval);
             gameState.timerInterval = null;
             gameState.timerRunning = false;
             gameState.seconds = 0;
             document.getElementById('stat-time').textContent = '00:00';
+        }
+
+        function formatTime(sec) {
+            const m = String(Math.floor(sec / 60)).padStart(2, '0');
+            const s = String(sec % 60).padStart(2, '0');
+            return `${m}:${s}`;
         }
 
         function startTimerIfNotRunning() {
@@ -419,7 +698,7 @@
         }
 
         function updateScoreboard() {
-            document.getElementById('stat-pairs').textContent = `${gameState.matchedPairs} / ${gameState.pairsCount}`;
+            document.getElementById('stat-pairs').textContent = `${gameState.matchedPairs} / ${gameState.effectivePairsCount}`;
             document.getElementById('stat-moves').textContent = String(gameState.moves);
 
             const soloStats = document.getElementById('solo-stats');
@@ -459,7 +738,7 @@
         /**
          * Initialisiert eine neue Spielrunde mit gemischtem Kartendeck
          */
-        function initGame() {
+       function initGame() {
             hideWinModal();
 
             gameState.moves = 0;
@@ -469,24 +748,41 @@
             gameState.flippedCards = [];
             gameState.lockBoard = false;
 
-            // Wähle die gewünschte Anzahl an Buchstaben (bei < 26 zufällig aus A-Z)
-            const pool = gameState.pairsCount === 26
-                ? [...ALPHABET]
-                : shuffleArray([...ALPHABET]).slice(0, gameState.pairsCount);
-
             const cards = [];
-            pool.forEach(letter => {
-                const poke = gameState.pokemonMap[letter] || DEFAULT_POKEMON[letter];
-                if (gameState.variant === 'letter-pokemon') {
-                    cards.push({ pairKey: letter, type: 'letter', letter, poke });
-                    cards.push({ pairKey: letter, type: 'pokemon', letter, poke });
-                } else {
-                    cards.push({ pairKey: letter, type: 'combined', letter, poke });
-                    cards.push({ pairKey: letter, type: 'combined', letter, poke });
-                }
-            });
 
-            gameState.deck = shuffleArray(cards);
+            if (gameState.filterMode === 'letters') {
+                const chosenLetters = ALPHABET.filter(l => gameState.selectedLetters.has(l));
+                const pool = gameState.pairsCount === 26
+                    ? shuffleArray([...chosenLetters])
+                    : shuffleArray([...chosenLetters]).slice(0, gameState.pairsCount);
+
+                gameState.effectivePairsCount = pool.length;
+
+                pool.forEach(letter => {
+                    const poke = gameState.pokemonMap[letter] || DEFAULT_POKEMON[letter];
+                    if (gameState.variant === 'letter-pokemon') {
+                        cards.push({ pairKey: `L_${letter}`, type: 'letter', letter, poke });
+                        cards.push({ pairKey: `L_${letter}`, type: 'pokemon', letter, poke });
+                    } else {
+                        cards.push({ pairKey: `L_${letter}`, type: 'combined', letter, poke });
+                        cards.push({ pairKey: `L_${letter}`, type: 'combined', letter, poke });
+                    }
+                });
+				            } else {
+                // Laut-Modus: Filtert Pokémon nach den gewählten Anlaut-Lauten (z.B. [z], [ʃ], [f])
+                // und spielt ausschließlich mit 2× identischen Bildkarten
+                const matchingPokemon = gameState.activePoolList.filter(p => gameState.selectedSounds.has(p.sound));
+                const picked = shuffleArray([...matchingPokemon]).slice(0, gameState.pairsCount);
+
+                gameState.effectivePairsCount = picked.length;
+
+                picked.forEach(poke => {
+                    const letter = getFirstLetter(poke[gameState.lang] || poke.de);
+                    cards.push({ pairKey: `P_${poke.id}`, type: 'combined', letter, sound: poke.sound, poke });
+                    cards.push({ pairKey: `P_${poke.id}`, type: 'combined', letter, sound: poke.sound, poke });
+                });
+            }
+		     gameState.deck = shuffleArray(cards);
             renderBoard();
             updateScoreboard();
             resetTimer();
@@ -495,6 +791,9 @@
         function renderCardFrontContent(card) {
             const pokeName = card.poke[gameState.lang] || card.poke.de;
             const spriteUrl = getArtworkUrl(card.poke.id);
+            const badgeText = gameState.filterMode === 'sounds' && (card.sound || card.poke.sound)
+                ? (card.sound || card.poke.sound)
+                : `${card.letter}${card.letter.toLowerCase()}`;
 
             if (card.type === 'letter') {
                 return `
@@ -520,11 +819,11 @@
                 `;
             }
 
-            // Kombinierte Karte (2x Identisch): Großer Sprite, Buchstabe oben links, optional Name oben rechts
+            // Kombinierte Karte (2x Identisch): Großer Sprite, Buchstabe bzw. Laut [z] oben links, optional Name oben rechts
             return `
                 <div class="w-full h-full flex flex-col justify-between p-2 sm:p-2.5">
                     <div class="w-full flex items-center justify-between gap-1 shrink-0">
-                        <span class="poster-font font-bold text-blue-800 text-sm sm:text-lg leading-none">${card.letter}${card.letter.toLowerCase()}</span>
+                        <span class="poster-font font-bold ${gameState.filterMode === 'sounds' ? 'text-emerald-700' : 'text-blue-800'} text-sm sm:text-lg leading-none">${badgeText}</span>
                         ${gameState.showNames ? `<span class="poster-font text-[11px] sm:text-xs font-semibold text-slate-800 truncate max-w-[68%] text-right">${pokeName}</span>` : ''}
                     </div>
                     <div class="w-full flex-1 flex items-center justify-center overflow-hidden">
@@ -537,6 +836,31 @@
         function renderBoard() {
             const board = document.getElementById('board-grid');
             board.innerHTML = '';
+
+            if (gameState.deck.length === 0) {
+                board.className = 'w-full max-w-xl';
+                board.innerHTML = `
+                    <div class="bg-white rounded-2xl p-6 text-center border border-slate-200 shadow-xs">
+                        <p class="text-sm font-semibold text-slate-700 mb-2">Bitte wähle oben mindestens einen Buchstaben oder Laut aus!</p>
+                        <button type="button" id="btn-reset-empty-filter" class="px-4 py-2 rounded-xl bg-blue-600 text-white text-xs font-bold cursor-pointer">
+                            Alle auswählen
+                        </button>
+                    </div>
+                `;
+                const resetBtn = document.getElementById('btn-reset-empty-filter');
+                if (resetBtn) {
+                    resetBtn.addEventListener('click', () => {
+                        if (gameState.filterMode === 'letters') {
+                            gameState.selectedLetters = new Set(ALPHABET);
+                        } else {
+                            gameState.selectedSounds = new Set(gameState.availableSounds);
+                        }
+                        renderFilterChips();
+                        initGame();
+                    });
+                }
+                return;
+            }
 
             // Optimale Spaltenanzahl je nach Kartenanzahl
             const totalCards = gameState.deck.length;
@@ -601,7 +925,7 @@
                     gameState.flippedCards = [];
                     updateScoreboard();
 
-                    if (gameState.matchedPairs === gameState.pairsCount) {
+                    if (gameState.matchedPairs === gameState.effectivePairsCount) {
                         clearInterval(gameState.timerInterval);
                         setTimeout(showWinModal, 450);
                     }
@@ -638,7 +962,7 @@
 
             if (gameState.players === 1) {
                 title.textContent = 'Super gemacht!';
-                subtitle.textContent = `Alle ${gameState.pairsCount} Paare in ${gameState.moves} Zügen und ${formatTime(gameState.seconds)} gefunden!`;
+                subtitle.textContent = `Alle ${gameState.effectivePairsCount} Paare in ${gameState.moves} Zügen und ${formatTime(gameState.seconds)} gefunden!`;
             } else {
                 const s1 = gameState.scores[1];
                 const s2 = gameState.scores[2];
@@ -663,46 +987,48 @@
             modal.classList.remove('flex');
         }
 
-        window.addEventListener('DOMContentLoaded', () => {
+        window.addEventListener('DOMContentLoaded', async () => {
+            await loadActivePokemonPool(false);
             parseIncomingParameters();
+            renderFilterChips();
+
+            document.getElementById('filter-mode-letters').addEventListener('click', () => setFilterMode('letters'));
+            document.getElementById('filter-mode-sounds').addEventListener('click', () => setFilterMode('sounds'));
+
+            document.getElementById('btn-filter-all').addEventListener('click', () => {
+                if (gameState.filterMode === 'letters') {
+                    gameState.selectedLetters = new Set(ALPHABET);
+                } else {
+                    gameState.selectedSounds = new Set(gameState.availableSounds);
+                }
+                renderFilterChips();
+                initGame();
+            });
+
+            document.getElementById('btn-filter-none').addEventListener('click', () => {
+                if (gameState.filterMode === 'letters') {
+                    gameState.selectedLetters.clear();
+                } else {
+                    gameState.selectedSounds.clear();
+                }
+                renderFilterChips();
+                initGame();
+            });
+
+            // Reagiert auf den globalen Pool-Schalter in nav.js ("Bekannte 200" <-> "Alle 1.025")
+            window.addEventListener('pokemonPoolChanged', async (e) => {
+                await loadActivePokemonPool(true);
+                renderFilterChips();
+                const label = e.detail.mode === 'all' ? 'Alle 1.025 Pokémon' : 'Bekannte 200 Pokémon';
+                document.getElementById('source-badge').textContent = `Aktiver Pool: ${label}`;
+                initGame();
+            });
 
             document.getElementById('game-variant').addEventListener('change', (e) => {
                 gameState.variant = e.target.value;
+                gameState.previousVariantBeforeSound = e.target.value;
                 initGame();
             });
-
-            document.getElementById('game-pairs').addEventListener('change', (e) => {
-                gameState.pairsCount = parseInt(e.target.value, 10);
-                initGame();
-            });
-
-            document.getElementById('game-players').addEventListener('change', (e) => {
-                gameState.players = parseInt(e.target.value, 10);
-                initGame();
-            });
-
-            document.getElementById('toggle-names').addEventListener('change', (e) => {
-                gameState.showNames = e.target.checked;
-                // Aktualisiert laufende Karten direkt ohne Neustart
-                document.querySelectorAll('.memory-card').forEach((cardEl, idx) => {
-                    const front = cardEl.querySelector('.memory-front');
-                    if (front && gameState.deck[idx]) {
-                        front.innerHTML = renderCardFrontContent(gameState.deck[idx]);
-                    }
-                });
-            });
-
-            document.getElementById('btn-random-pokemon').addEventListener('click', randomizePokemonSet);
-            document.getElementById('btn-restart').addEventListener('click', initGame);
-            document.getElementById('btn-play-again').addEventListener('click', initGame);
-            document.getElementById('btn-close-win-modal').addEventListener('click', hideWinModal);
-            document.getElementById('btn-dismiss-win').addEventListener('click', hideWinModal);
-            document.getElementById('win-modal').addEventListener('click', (e) => {
-                if (e.target.id === 'win-modal') hideWinModal();
-            });
-
-            initGame();
-        });
     </script>
 </body>
 </html>
