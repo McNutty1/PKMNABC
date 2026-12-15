@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Pokémon Alphabet Memory – Online Spielen</title>
+    <title>Pokémon Alphabet Memory</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -23,8 +23,6 @@
 <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32x32.png">
 <link rel="icon" type="image/png" sizes="16x16" href="icons/favicon-16x16.png">
 <link rel="shortcut icon" href="icons/favicon.ico" type="image/x-icon">
-<script src="nav.js"></script>
-
     <style>
         body {
             font-family: 'Inter', sans-serif;
@@ -75,7 +73,9 @@
         }
         .memory-card.matched .memory-front {
             border-color: #10b981;
-		}
+            background: linear-gradient(to bottom, #ffffff, #ecfdf5);
+            box-shadow: 0 0 0 2px rgba(16, 185, 129, 0.25);
+        }
     </style>
 </head>
 <body class="text-slate-800 min-h-screen flex flex-col">
@@ -89,10 +89,14 @@
                 </div>
                 <div>
                     <h1 class="text-lg sm:text-xl font-bold text-slate-900 leading-tight">Pokémon Alphabet Memory</h1>
-					</div>
+                    <p id="source-badge" class="text-xs text-slate-500">Finde alle zusammengehörenden Paare!</p>
+                </div>
             </div>
 
             <div class="flex items-center gap-2">
+                <a href="pokemon_alphabet_generator.html" class="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-xs sm:text-sm transition border border-slate-300">
+                    ← Zum Generator
+                </a>
                 <button id="btn-random-pokemon" type="button" class="px-3.5 py-2 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-900 font-semibold text-xs sm:text-sm transition border border-amber-300 shadow-xs cursor-pointer">
                     🎲 Zufällige Pokémon
                 </button>
@@ -175,6 +179,9 @@
                 </div>
             </div>
 
+            <div class="text-xs text-slate-500 hidden sm:block">
+                Tipp: Du kannst oben jederzeit die Variante oder die Namen umschalten.
+            </div>
         </div>
     </section>
 
@@ -219,7 +226,7 @@
             E: { id: 133, de: "Evoli", en: "Eevee" },
             F: { id: 58, de: "Fukano", en: "Flareon" },
             G: { id: 130, de: "Garados", en: "Gyarados" },
-            H: { id: 813, de: "Hopplo", en: "Horsea" },
+            H: { id: 21, de: "Habitak", en: "Horsea" },
             I: { id: 686, de: "Iscalar", en: "Inkay" },
             J: { id: 87, de: "Jugong", en: "Jigglypuff" },
             K: { id: 129, de: "Karpador", en: "Koffing" },
@@ -347,6 +354,7 @@
                         gameState.pokemonMap[letter] = candidates[Math.floor(Math.random() * candidates.length)];
                     }
                 });
+                document.getElementById('source-badge').textContent = 'Zufälliges Pokémon-Set (A–Z) aktiv!';
                 initGame();
             } finally {
                 btn.disabled = false;
@@ -376,6 +384,7 @@
                             }
                         });
                     }
+                    document.getElementById('source-badge').textContent = 'Deine Auswahl aus dem Poster-Generator wurde geladen!';
                 }
             } catch (err) {
                 console.warn('Konnte URL-Parameter nicht lesen, nutze Standard-Pokémon:', err);
@@ -401,12 +410,6 @@
             gameState.seconds = 0;
             document.getElementById('stat-time').textContent = '00:00';
         }
-
-        function formatTime(sec) {
-            const m = String(Math.floor(sec / 60)).padStart(2, '0');
-            const s = String(sec % 60).padStart(2, '0');
-            return `${m}:${s}`;
-        }		
 
         function startTimerIfNotRunning() {
             if (gameState.timerRunning) return;
@@ -556,10 +559,10 @@
                 cardEl.innerHTML = `
                     <div class="memory-card-inner w-full h-full">
                         <!-- Kartenrückseite (Pokéball) -->
-                        <div class="memory-face rounded-2xl border-2 border-blue-950 bg-gradient-to-br from-blue-700 via-blue-800 to-indigo-950 shadow-md group-hover:shadow-lg flex items-center justify-center p-3">
+                        <div class="memory-face memory-back rounded-2xl border-2 border-blue-950 bg-gradient-to-br from-blue-700 via-blue-800 to-indigo-950 shadow-md group-hover:shadow-lg flex items-center justify-center p-3">
                             <div class="w-[54%] aspect-square rounded-full bg-white border-[3px] border-slate-900 relative overflow-hidden shadow flex items-center justify-center">
                                 <div class="absolute top-0 left-0 right-0 h-1/2 bg-red-500 border-b-[3px] border-slate-900"></div>
-                                <div class="w-[34%] aspect-square rounded-full bg-white border-[3px] border-slate-900 z-10 flex items-center justify-center">
+                                <div class="w-[34%] aspect-square rounded-full bg-white border-[3px] border-slate-900 relative flex items-center justify-center">
                                     <div class="w-[45%] aspect-square rounded-full bg-slate-200"></div>
                                 </div>
                             </div>
@@ -621,7 +624,16 @@
                 }
             }
         }
-
+	
+        function formatTime(sec) {
+	
+            const m = String(Math.floor(sec / 60)).padStart(2, '0');
+	
+            const s = String(sec % 60).padStart(2, '0');
+	
+            return `${m}:${s}`;
+	
+        }		
         function showWinModal() {
             const title = document.getElementById('win-title');
             const subtitle = document.getElementById('win-subtitle');
@@ -692,7 +704,6 @@
             });
 
             initGame();
-			//randomizePokemonSet();
         });
     </script>
 </body>
