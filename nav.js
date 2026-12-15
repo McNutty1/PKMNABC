@@ -74,7 +74,7 @@ const POKEMON_APPS = [
     {
         id: 'letter-trace',
         title: 'Buchstaben nachzeichnen',
-        shortTitle: 'Nachspuren',
+        shortTitle: 'Nachzeichnen',
         description: 'Fahre den Buchstaben mit dem Finger nach.',
         image: 'images/preview-letter-trace.png',
         href: 'pokemon_letter_trace.html',
