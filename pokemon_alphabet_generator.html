@@ -2363,14 +2363,16 @@
 
                     activeSounds.forEach(snd => {
                         const pairs = getSoundPairsForSound(snd);
-                        soundPairsMap[snd] = [];
+                        soundPairsMap[snd] = pairs.map(([firstPoke, secondPoke]) => ([
+                            { id: firstPoke.id, de: firstPoke.de, en: firstPoke.en, sound: snd },
+                            { id: secondPoke.id, de: secondPoke.de, en: secondPoke.en, sound: snd }
+                        ]));
 
                         pairs.forEach(([firstPoke, secondPoke], idx) => {
                             const pairData = [
                                 { id: firstPoke.id, de: firstPoke.de, en: firstPoke.en, sound: snd },
                                 { id: secondPoke.id, de: secondPoke.de, en: secondPoke.en, sound: snd }
                             ];
-                            soundPairsMap[snd].push(...pairData);
                             allPairs.push({ sound: snd, pairIndex: idx, pokemon: pairData });
 
                             const slotKey = pairs.length > 1 ? `${snd}_${idx + 1}` : snd;
