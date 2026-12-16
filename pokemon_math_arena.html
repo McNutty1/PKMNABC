@@ -1,0 +1,1113 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Pokémon Mathe-Arena</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Fredoka (Zahlen) & Inter (UI) -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600;700&family=Inter:wght@500;600;700;800&display=swap" rel="stylesheet">
+    <!-- Zentrale Navigation & Datenverwaltung -->
+    <script src="nav.js"></script>
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f4f6f9;
+            user-select: none;
+            -webkit-tap-highlight-color: transparent;
+            touch-action: manipulation;
+        }
+        .font-math {
+            font-family: 'Fredoka', sans-serif;
+        }
+        /* Ruhige, organische Bewegung für das Pokémon */
+        @keyframes idleBob {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-6px); }
+        }
+        @keyframes hitRecoil {
+            0%, 100% { transform: translateX(0); filter: brightness(1); }
+            25% { transform: translateX(-10px); filter: brightness(1.4); }
+            60% { transform: translateX(8px); filter: brightness(1); }
+        }
+        @keyframes ballCatch {
+            0%, 100% { transform: rotate(0deg) scale(1); }
+            25% { transform: rotate(-18deg) scale(1.06); }
+            55% { transform: rotate(18deg) scale(1.06); }
+            80% { transform: rotate(-8deg) scale(1.02); }
+        }
+        .poke-idle {
+            animation: idleBob 3.4s ease-in-out infinite;
+        }
+        .poke-hit {
+            animation: hitRecoil 0.4s ease-out;
+        }
+        .ball-catch {
+            animation: ballCatch 0.85s ease-in-out;
+        }
+        /* Taktiler Druckpunkt für Tablet-Buttons */
+        .tactile-btn {
+            box-shadow: 0 4px 0 #cbd5e1;
+            transition: transform 0.08s ease, box-shadow 0.08s ease, background-color 0.15s ease;
+        }
+        .tactile-btn:active:not(:disabled) {
+            transform: translateY(4px);
+            box-shadow: 0 0 0 #cbd5e1;
+        }
+        .tactile-btn-correct {
+            box-shadow: 0 4px 0 #047857;
+        }
+        .tactile-btn-wrong {
+            box-shadow: 0 2px 0 #fda4af;
+            transform: translateY(2px);
+        }
+        /* Slide-over Drawer von rechts */
+        #side-drawer {
+            transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+        #drawer-backdrop {
+            transition: opacity 0.25s ease;
+        }
+    </style>
+</head>
+<body class="min-h-[100dvh] flex flex-col text-slate-900 overflow-x-hidden">
+
+    <!-- Kompakte Statusleiste oben: Fokus auf Spielfortschritt & Menü-Trigger -->
+    <header class="w-full max-w-6xl mx-auto px-4 sm:px-6 pt-3 pb-2 flex items-center justify-between gap-3">
+        <div class="flex items-center gap-2.5">
+            <span class="w-3.5 h-3.5 rounded-full bg-rose-500 ring-4 ring-rose-500/20"></span>
+            <h1 class="text-base sm:text-lg font-extrabold tracking-tight text-slate-800">Mathe-Arena</h1>
+            <span id="active-mode-pill" class="hidden sm:inline-block text-xs font-bold px-2.5 py-0.5 rounded-md bg-slate-200/80 text-slate-700">
+                Klasse 1 · Mix
+            </span>
+        </div>
+
+        <div class="flex items-center gap-2 sm:gap-3">
+            <!-- Serie -->
+            <div class="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white border border-slate-200/90 text-xs sm:text-sm font-bold text-slate-700">
+                <span class="text-amber-500">★</span>
+                <span id="streak-display" class="font-math text-base text-slate-900">0</span>
+            </div>
+
+            <!-- Gefangene Pokémon (öffnet Direkt-Pokédex) -->
+            <button id="open-dex-btn" type="button" class="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-white hover:bg-slate-50 border border-slate-200/90 text-xs sm:text-sm font-bold text-slate-800 cursor-pointer transition">
+                <span class="w-4 h-4 rounded-full border-2 border-slate-800 bg-gradient-to-b from-rose-500 from-45% via-slate-800 via-50% to-white to-55%"></span>
+                <span id="caught-count-display" class="font-math text-base">0</span>
+            </button>
+
+            <!-- Einstellungen Flyover Button -->
+            <button id="open-drawer-btn" type="button" aria-label="Einstellungen öffnen" class="flex items-center gap-2 px-3.5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs sm:text-sm font-bold cursor-pointer transition">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M10.5 6h9.75M10.5 6a1.5 1.5 0 11-3 0m3 0a1.5 1.5 0 10-3 0M3.75 6H7.5m3 12h9.75m-9.75 0a1.5 1.5 0 01-3 0m3 0a1.5 1.5 0 00-3 0m-3.75 0H7.5m9-6h3.75m-3.75 0a1.5 1.5 0 01-3 0m3 0a1.5 1.5 0 00-3 0m-9.75 0h9.75" />
+                </svg>
+                <span>Einstellungen</span>
+            </button>
+        </div>
+    </header>
+
+    <!-- HAUPT-SPIELFLÄCHE: Vollflächig für Tablet (Quer- & Hochformat) -->
+    <main class="flex-1 w-full max-w-6xl mx-auto px-4 sm:px-6 pb-4 sm:pb-6 pt-1 flex flex-col">
+        <div class="flex-1 grid grid-cols-1 md:grid-cols-12 gap-4 sm:gap-6 items-stretch">
+
+            <!-- LINKE SEITE: Pokémon-Szene (5 Spalten auf Tablet/Desktop) -->
+            <section class="md:col-span-5 bg-white rounded-3xl border border-slate-200/90 p-5 sm:p-6 flex flex-col justify-between relative overflow-hidden">
+                <!-- Dezenter Arena-Hintergrund -->
+                <div class="absolute inset-x-0 bottom-0 h-2/5 bg-emerald-50/80 border-t border-emerald-100/80 pointer-events-none"></div>
+
+                <!-- Pokémon Name & Fang-Punkte -->
+                <div class="relative z-10 flex items-start justify-between gap-2">
+                    <div>
+                        <div class="flex items-center gap-2">
+                            <span id="pokemon-number" class="text-xs font-bold text-slate-400">#001</span>
+                            <span id="evo-badge" class="hidden text-[11px] font-bold px-2 py-0.5 rounded bg-indigo-50 text-indigo-700">
+                                Entwicklung
+                            </span>
+                        </div>
+                        <h2 id="pokemon-name" class="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight mt-0.5">
+                            Lade...
+                        </h2>
+                        <p id="pokemon-evo-hint" class="text-xs text-slate-500 mt-0.5 hidden"></p>
+                    </div>
+
+                    <!-- 3 Pokéball-Slots für den Fang -->
+                    <div id="catch-progress-balls" class="flex items-center gap-1.5 pt-1" title="3 richtige Aufgaben zum Fangen">
+                        <!-- Per JS gefüllt -->
+                    </div>
+                </div>
+
+                <!-- Pokémon Artwork -->
+                <div class="relative z-10 flex-1 flex items-center justify-center my-4 min-h-[190px] sm:min-h-[240px]">
+                    <div class="w-44 h-44 sm:w-56 sm:h-56 flex items-center justify-center relative">
+                        <div class="absolute bottom-3 w-32 h-5 bg-slate-900/10 rounded-full"></div>
+                        <img id="pokemon-img" src="" alt="Wildes Pokémon" class="w-40 h-40 sm:w-52 sm:h-52 object-contain poke-idle select-none pointer-events-none">
+                        <div id="pokeball-throw" class="hidden absolute inset-0 flex items-center justify-center">
+                            <div class="w-20 h-20 rounded-full border-4 border-slate-900 bg-gradient-to-b from-rose-500 from-46% via-slate-900 via-50% to-white to-54% shadow-lg flex items-center justify-center ball-catch">
+                                <div class="w-6 h-6 rounded-full bg-white border-4 border-slate-900"></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Ruhige Statuszeile unten -->
+                <div class="relative z-10 flex items-center justify-between gap-2 pt-2">
+                    <p id="battle-status" class="text-xs sm:text-sm font-semibold text-slate-600">
+                        Löse 3 Aufgaben für den Pokéball.
+                    </p>
+                    <button id="skip-pokemon-btn" type="button" class="text-xs font-bold text-slate-500 hover:text-slate-800 px-2.5 py-1.5 rounded-lg hover:bg-white/80 transition cursor-pointer shrink-0">
+                        Überspringen
+                    </button>
+                </div>
+            </section>
+
+            <!-- RECHTE SEITE: Mathe-Aufgabe & Große Tablet-Antwortfelder (7 Spalten) -->
+            <section class="md:col-span-7 bg-white rounded-3xl border border-slate-200/90 p-5 sm:p-7 flex flex-col justify-between gap-4">
+                
+                <!-- Aufgaben-Typ & Dezenter Hilfe-Button -->
+                <div class="flex items-center justify-between gap-2">
+                    <span id="task-category-label" class="text-xs font-bold uppercase tracking-wider text-slate-400">
+                        Plus bis 20
+                    </span>
+                    <button id="toggle-hint-btn" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold text-slate-600 hover:text-slate-900 bg-slate-100 hover:bg-slate-200/80 transition cursor-pointer">
+                        <span>Rechenhilfe</span>
+                    </button>
+                </div>
+
+                <!-- Zentrale Rechenaufgabe -->
+                <div class="flex-1 flex flex-col items-center justify-center bg-slate-50/90 rounded-2xl border border-slate-200/70 px-4 py-6 sm:py-8 text-center">
+                    <div id="math-question" class="font-math text-5xl sm:text-6xl lg:text-7xl font-bold text-slate-900 tracking-wide">
+                        4 + 3 = ?
+                    </div>
+
+                    <!-- Ausklappbare Rechenhilfe -->
+                    <div id="visual-hint-box" class="hidden mt-5 pt-4 border-t border-slate-200 w-full max-w-md">
+                        <p id="hint-explanation" class="text-xs font-semibold text-slate-600 mb-2.5"></p>
+                        <div id="visual-dots-container" class="flex flex-wrap items-center justify-center gap-1.5"></div>
+                    </div>
+                </div>
+
+                <!-- Rückmeldung -->
+                <div id="feedback-banner" class="h-10 rounded-xl px-4 flex items-center justify-center text-center text-sm font-bold text-slate-500 bg-slate-50 transition-colors">
+                    Tippe auf die richtige Lösung
+                </div>
+
+                <!-- 4 Große Tablet-Buttons (2x2 Raster) -->
+                <div id="answers-grid" class="grid grid-cols-2 gap-3.5 sm:gap-4">
+                    <button type="button" class="answer-btn tactile-btn font-math text-3xl sm:text-4xl font-bold py-5 sm:py-6 rounded-2xl bg-white hover:bg-slate-50 text-slate-900 border-2 border-slate-200 cursor-pointer">7</button>
+                    <button type="button" class="answer-btn tactile-btn font-math text-3xl sm:text-4xl font-bold py-5 sm:py-6 rounded-2xl bg-white hover:bg-slate-50 text-slate-900 border-2 border-slate-200 cursor-pointer">8</button>
+                    <button type="button" class="answer-btn tactile-btn font-math text-3xl sm:text-4xl font-bold py-5 sm:py-6 rounded-2xl bg-white hover:bg-slate-50 text-slate-900 border-2 border-slate-200 cursor-pointer">6</button>
+                    <button type="button" class="answer-btn tactile-btn font-math text-3xl sm:text-4xl font-bold py-5 sm:py-6 rounded-2xl bg-white hover:bg-slate-50 text-slate-900 border-2 border-slate-200 cursor-pointer">9</button>
+                </div>
+
+            </section>
+        </div>
+    </main>
+
+    <!-- FLYOVER / SLIDE-OVER MENÜ VON RECHTS (Einstellungen & Sammlung) -->
+    <div id="drawer-backdrop" class="hidden fixed inset-0 z-50 bg-slate-900/40 backdrop-blur-[1px] opacity-0"></div>
+
+    <aside id="side-drawer" aria-label="Einstellungen" class="fixed top-0 right-0 bottom-0 z-50 w-full max-w-md bg-white shadow-2xl border-l border-slate-200 translate-x-full flex flex-col">
+        <!-- Drawer Header -->
+        <div class="px-6 py-4 border-b border-slate-200 flex items-center justify-between">
+            <h2 class="text-lg font-extrabold text-slate-900">Einstellungen &amp; Pokédex</h2>
+            <button id="close-drawer-btn" type="button" aria-label="Schließen" class="w-9 h-9 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold flex items-center justify-center cursor-pointer">
+                ✕
+            </button>
+        </div>
+
+        <!-- Drawer Inhalt (scrollbar bei Bedarf) -->
+        <div class="flex-1 overflow-y-auto p-6 space-y-6">
+            
+            <!-- 1. Altersstufe / Klassenstufe -->
+            <div>
+                <label class="block text-xs font-extrabold uppercase tracking-wider text-slate-400 mb-2.5">
+                    Altersstufe &amp; Zahlenraum
+                </label>
+                <div class="space-y-2">
+                    <button type="button" data-level="1" class="level-btn w-full text-left px-4 py-3 rounded-xl border-2 font-bold text-sm transition cursor-pointer flex items-center justify-between">
+                        <div>
+                            <div>6–7 Jahre · 1. Klasse</div>
+                            <div class="text-xs font-medium opacity-75">Plus &amp; Minus bis 20, Verdoppeln</div>
+                        </div>
+                        <span class="level-check text-base">●</span>
+                    </button>
+
+                    <button type="button" data-level="2" class="level-btn w-full text-left px-4 py-3 rounded-xl border-2 font-bold text-sm transition cursor-pointer flex items-center justify-between">
+                        <div>
+                            <div>7–8 Jahre · 2. Klasse</div>
+                            <div class="text-xs font-medium opacity-75">Bis 100 &amp; Kernreihen (2er, 5er, 10er)</div>
+                        </div>
+                        <span class="level-check text-base">○</span>
+                    </button>
+
+                    <button type="button" data-level="3" class="level-btn w-full text-left px-4 py-3 rounded-xl border-2 font-bold text-sm transition cursor-pointer flex items-center justify-between">
+                        <div>
+                            <div>8–10 Jahre · 3. &amp; 4. Klasse</div>
+                            <div class="text-xs font-medium opacity-75">Kleines 1×1, Geteilt &amp; bis 1000</div>
+                        </div>
+                        <span class="level-check text-base">○</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- 2. Rechenart -->
+            <div>
+                <label class="block text-xs font-extrabold uppercase tracking-wider text-slate-400 mb-2.5">
+                    Rechenart
+                </label>
+                <div class="grid grid-cols-2 gap-2">
+                    <button type="button" data-topic="mixed" class="topic-btn px-3.5 py-2.5 rounded-xl border-2 text-xs sm:text-sm font-bold text-left transition cursor-pointer">
+                        Bunter Mix
+                    </button>
+                    <button type="button" data-topic="add_sub" class="topic-btn px-3.5 py-2.5 rounded-xl border-2 text-xs sm:text-sm font-bold text-left transition cursor-pointer">
+                        Plus &amp; Minus
+                    </button>
+                    <button type="button" data-topic="mul_div" class="topic-btn px-3.5 py-2.5 rounded-xl border-2 text-xs sm:text-sm font-bold text-left transition cursor-pointer">
+                        Mal &amp; Geteilt
+                    </button>
+                    <button type="button" data-topic="missing" class="topic-btn px-3.5 py-2.5 rounded-xl border-2 text-xs sm:text-sm font-bold text-left transition cursor-pointer">
+                        Zahlen-Rätsel
+                    </button>
+                </div>
+            </div>
+
+            <!-- 3. Pokémon-Auswahl (synchron mit nav.js / PokemonPoolStore) -->
+            <div>
+                <label class="block text-xs font-extrabold uppercase tracking-wider text-slate-400 mb-2.5">
+                    Pokémon-Auswahl
+                </label>
+                <div class="grid grid-cols-2 gap-2">
+                    <button type="button" data-pool="top250" class="pool-btn px-3.5 py-2.5 rounded-xl border-2 text-xs sm:text-sm font-bold text-left transition cursor-pointer">
+                        <div>⭐ Top 250</div>
+                        <div class="text-[11px] font-medium opacity-75">Bekannte Pokémon</div>
+                    </button>
+                    <button type="button" data-pool="all" class="pool-btn px-3.5 py-2.5 rounded-xl border-2 text-xs sm:text-sm font-bold text-left transition cursor-pointer">
+                        <div>🌐 Alle Pokémon</div>
+                        <div id="all-pool-count-label" class="text-[11px] font-medium opacity-75">Komplette Liste</div>
+                    </button>
+                </div>
+            </div>
+
+            <!-- 4. Gefangene Pokémon (Kompakt-Übersicht im Drawer) -->
+            <div class="pt-2 border-t border-slate-200">
+                <div class="flex items-center justify-between mb-3">
+                    <span class="text-xs font-extrabold uppercase tracking-wider text-slate-400">
+                        Gefangene Pokémon (<span id="drawer-caught-count">0</span>)
+                    </span>
+                    <button id="reset-progress-btn" type="button" class="text-xs font-bold text-rose-600 hover:text-rose-800 cursor-pointer">
+                        Zurücksetzen
+                    </button>
+                </div>
+
+                <!-- Sicherheitsabfrage inline statt Browser-Confirm -->
+                <div id="reset-confirm-box" class="hidden mb-3 p-3 rounded-xl bg-rose-50 border border-rose-200 flex items-center justify-between gap-2">
+                    <span class="text-xs font-bold text-rose-900">Sammlung wirklich löschen?</span>
+                    <div class="flex gap-1.5">
+                        <button id="cancel-reset-btn" type="button" class="px-2.5 py-1 rounded-lg bg-white text-xs font-bold text-slate-700 border border-slate-200 cursor-pointer">Nein</button>
+                        <button id="confirm-reset-btn" type="button" class="px-2.5 py-1 rounded-lg bg-rose-600 text-xs font-bold text-white cursor-pointer">Ja</button>
+                    </div>
+                </div>
+
+                <div id="drawer-pokedex-grid" class="grid grid-cols-3 gap-2.5">
+                    <!-- Gefangene Pokémon erscheinen hier -->
+                </div>
+            </div>
+
+        </div>
+
+        <!-- Drawer Footer -->
+        <div class="p-4 border-t border-slate-200 bg-slate-50">
+            <button id="done-drawer-btn" type="button" class="w-full py-3 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-sm cursor-pointer transition">
+                Zurück zum Spiel
+            </button>
+        </div>
+    </aside>
+
+    <script>
+        /**
+         * POKÉMON MATHE-ARENA (Tablet-Fokus & Slide-Over Einstellungen)
+         */
+
+        const FALLBACK_POKEMON = [
+            { id: 1, de: "Bisasam", en: "Bulbasaur", top250: true, preevolutionId: null },
+            { id: 2, de: "Bisaknosp", en: "Ivysaur", top250: true, preevolutionId: 1 },
+            { id: 3, de: "Bisaflor", en: "Venusaur", top250: true, preevolutionId: 2 },
+            { id: 4, de: "Glumanda", en: "Charmander", top250: true, preevolutionId: null },
+            { id: 5, de: "Glutexo", en: "Charmeleon", top250: true, preevolutionId: 4 },
+            { id: 6, de: "Glurak", en: "Charizard", top250: true, preevolutionId: 5 },
+            { id: 7, de: "Schiggy", en: "Squirtle", top250: true, preevolutionId: null },
+            { id: 8, de: "Schillok", en: "Wartortle", top250: true, preevolutionId: 7 },
+            { id: 9, de: "Turtok", en: "Blastoise", top250: true, preevolutionId: 8 },
+            { id: 25, de: "Pikachu", en: "Pikachu", top250: true, preevolutionId: 172 },
+            { id: 26, de: "Raichu", en: "Raichu", top250: true, preevolutionId: 25 },
+            { id: 133, de: "Evoli", en: "Eevee", top250: true, preevolutionId: null },
+            { id: 387, de: "Chelast", en: "Turtwig", top250: true, preevolutionId: null },
+            { id: 388, de: "Chelcarain", en: "Grotle", top250: null, preevolutionId: 387 },
+            { id: 389, de: "Chelterrar", en: "Torterra", top250: true, preevolutionId: 388 },
+            { id: 390, de: "Panflam", en: "Chimchar", top250: true, preevolutionId: null },
+            { id: 391, de: "Panpyro", en: "Monferno", top250: true, preevolutionId: 390 },
+            { id: 392, de: "Panferno", en: "Infernape", top250: true, preevolutionId: 391 }
+        ];
+
+        const state = {
+            allRawPokemon: [],
+            activePool: [],
+            pokemonMap: new Map(),
+            poolMode: 'top250',
+            level: 1, // 1: 6-7 J., 2: 7-8 J., 3: 8-10 J.
+            topic: 'mixed',
+            currentPokemon: null,
+            hitsOnCurrent: 0,
+            hitsNeeded: 3,
+            currentTask: null,
+            streak: 0,
+            caughtIds: [],
+            showHint: false,
+            isLocked: false
+        };
+
+        const STORAGE_CAUGHT_KEY = 'poke_math_caught_ids_v1';
+        const STORAGE_LEVEL_KEY = 'poke_math_level_v1';
+        const STORAGE_TOPIC_KEY = 'poke_math_topic_v1';
+
+        // Dezente Soundeffekte ohne externe Audiodateien
+        const SoundFX = {
+            ctx: null,
+            play(type) {
+                try {
+                    if (!this.ctx) {
+                        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+                        if (AudioCtx) this.ctx = new AudioCtx();
+                    }
+                    if (!this.ctx) return;
+                    if (this.ctx.state === 'suspended') this.ctx.resume();
+
+                    const now = this.ctx.currentTime;
+                    const osc = this.ctx.createOscillator();
+                    const gain = this.ctx.createGain();
+                    osc.connect(gain);
+                    gain.connect(this.ctx.destination);
+
+                    if (type === 'hit') {
+                        osc.type = 'triangle';
+                        osc.frequency.setValueAtTime(523.25, now);
+                        osc.frequency.exponentialRampToValueAtTime(783.99, now + 0.12);
+                        gain.gain.setValueAtTime(0.15, now);
+                        gain.gain.exponentialRampToValueAtTime(0.01, now + 0.2);
+                        osc.start(now);
+                        osc.stop(now + 0.2);
+                    } else if (type === 'catch') {
+                        osc.type = 'sine';
+                        [523.25, 659.25, 783.99, 1046.5].forEach((freq, i) => {
+                            osc.frequency.setValueAtTime(freq, now + i * 0.085);
+                        });
+                        gain.gain.setValueAtTime(0.18, now);
+                        gain.gain.exponentialRampToValueAtTime(0.01, now + 0.42);
+                        osc.start(now);
+                        osc.stop(now + 0.42);
+                    } else if (type === 'wrong') {
+                        osc.type = 'sine';
+                        osc.frequency.setValueAtTime(220, now);
+                        osc.frequency.linearRampToValueAtTime(165, now + 0.2);
+                        gain.gain.setValueAtTime(0.12, now);
+                        gain.gain.exponentialRampToValueAtTime(0.01, now + 0.22);
+                        osc.start(now);
+                        osc.stop(now + 0.22);
+                    }
+                } catch (e) {}
+            }
+        };
+
+        function getPokemonImageUrl(id) {
+            return `https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/${id}.png`;
+        }
+
+        function getPokemonSpriteFallbackUrl(id) {
+            return `https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/${id}.png`;
+        }
+
+        // Lädt Pokémon über PokemonPoolStore (nav.js) mit Berücksichtigung von top250 vs. all
+        async function loadPokemonPool() {
+            let rawList = [];
+            let mode = 'top250';
+
+            if (window.PokemonPoolStore) {
+                mode = window.PokemonPoolStore.getMode();
+                try {
+                    rawList = await window.PokemonPoolStore.ensureDataLoaded();
+                } catch (err) {
+                    console.warn('Fallback auf lokale Beispieldaten:', err);
+                }
+            } else {
+                const saved = localStorage.getItem('poke_pool_mode');
+                mode = saved === 'all' ? 'all' : 'top250';
+            }
+
+            if (!Array.isArray(rawList) || rawList.length === 0) {
+                rawList = FALLBACK_POKEMON;
+            }
+
+            state.poolMode = mode;
+            state.allRawPokemon = rawList.map(p => ({
+                id: Number(p.id),
+                de: p.de || p.en || `Pokémon #${p.id}`,
+                en: p.en || p.de || '',
+                sound: p.sound || '',
+                top250: p.top250 === true,
+                popularityRank: typeof p.popularityRank === 'number' ? p.popularityRank : null,
+                preevolutionId: p.preevolutionId ? Number(p.preevolutionId) : null
+            }));
+
+            state.pokemonMap.clear();
+            state.allRawPokemon.forEach(p => state.pokemonMap.set(p.id, p));
+
+            if (mode === 'top250') {
+                const filtered = state.allRawPokemon.filter(p => p.top250 === true);
+                state.activePool = filtered.length > 0 ? filtered : state.allRawPokemon;
+            } else {
+                state.activePool = state.allRawPokemon;
+            }
+
+            const countEl = document.getElementById('all-pool-count-label');
+            if (countEl) {
+                countEl.textContent = `${state.allRawPokemon.length} Pokémon`;
+            }
+
+            updateSettingsUI();
+        }
+
+        function randInt(min, max) {
+            return Math.floor(Math.random() * (max - min + 1)) + min;
+        }
+
+        function spawnNewPokemon() {
+            if (state.activePool.length === 0) return;
+
+            const uncaught = state.activePool.filter(p => !state.caughtIds.includes(p.id));
+            const readyToEvolve = uncaught.filter(p => p.preevolutionId && state.caughtIds.includes(p.preevolutionId));
+
+            let chosen = null;
+            if (readyToEvolve.length > 0 && Math.random() < 0.35) {
+                chosen = readyToEvolve[randInt(0, readyToEvolve.length - 1)];
+            } else if (uncaught.length > 0) {
+                chosen = uncaught[randInt(0, uncaught.length - 1)];
+            } else {
+                chosen = state.activePool[randInt(0, state.activePool.length - 1)];
+            }
+
+            state.currentPokemon = chosen;
+            state.hitsOnCurrent = 0;
+            renderPokemonCard();
+        }
+
+        function renderPokemonCard() {
+            const p = state.currentPokemon;
+            if (!p) return;
+
+            document.getElementById('pokemon-number').textContent = `#${String(p.id).padStart(3, '0')}`;
+            document.getElementById('pokemon-name').textContent = p.de;
+
+            const evoBadge = document.getElementById('evo-badge');
+            const evoHint = document.getElementById('pokemon-evo-hint');
+
+            if (p.preevolutionId && state.pokemonMap.has(p.preevolutionId)) {
+                const pre = state.pokemonMap.get(p.preevolutionId);
+                evoBadge.classList.remove('hidden');
+                evoHint.classList.remove('hidden');
+                const hasPre = state.caughtIds.includes(pre.id);
+                evoHint.textContent = hasPre
+                    ? `Entwicklung von ${pre.de} (im Pokédex)`
+                    : `Entwickelt sich aus ${pre.de}`;
+            } else {
+                evoBadge.classList.add('hidden');
+                evoHint.classList.add('hidden');
+            }
+
+            const img = document.getElementById('pokemon-img');
+            img.classList.remove('hidden');
+            img.src = getPokemonImageUrl(p.id);
+            img.onerror = function () {
+                this.onerror = null;
+                this.src = getPokemonSpriteFallbackUrl(p.id);
+            };
+
+            document.getElementById('pokeball-throw').classList.add('hidden');
+            renderCatchBalls();
+        }
+
+        function renderCatchBalls() {
+            const container = document.getElementById('catch-progress-balls');
+            container.innerHTML = '';
+            for (let i = 0; i < state.hitsNeeded; i++) {
+                const filled = i < state.hitsOnCurrent;
+                const ball = document.createElement('span');
+                ball.className = filled
+                    ? 'w-5 h-5 rounded-full border-2 border-slate-900 bg-gradient-to-b from-rose-500 from-45% via-slate-900 via-50% to-white to-55% scale-105 transition-transform'
+                    : 'w-5 h-5 rounded-full border-2 border-slate-300 bg-slate-100 transition-transform';
+                container.appendChild(ball);
+            }
+        }
+
+        // Didaktischer Aufgaben-Generator (6–10 Jahre)
+        function generateMathTask() {
+            const lvl = state.level;
+            let topic = state.topic;
+
+            if (topic === 'mixed') {
+                if (lvl === 1) {
+                    topic = Math.random() < 0.8 ? 'add_sub' : 'missing';
+                } else if (lvl === 2) {
+                    const r = Math.random();
+                    topic = r < 0.5 ? 'add_sub' : (r < 0.85 ? 'mul_div' : 'missing');
+                } else {
+                    const r = Math.random();
+                    topic = r < 0.35 ? 'add_sub' : (r < 0.8 ? 'mul_div' : 'missing');
+                }
+            }
+
+            let questionText = '';
+            let answer = 0;
+            let categoryLabel = '';
+            let visualHint = null;
+
+            // 6–7 Jahre (1. Klasse)
+            if (lvl === 1) {
+                if (topic === 'mul_div') {
+                    if (Math.random() < 0.6) {
+                        const a = randInt(1, 10);
+                        questionText = `Verdopple ${a}`;
+                        answer = a * 2;
+                        categoryLabel = 'Verdoppeln';
+                        visualHint = { type: 'add', a, b: a, text: `${a} + ${a} zusammenzählen` };
+                    } else {
+                        const half = randInt(1, 10);
+                        const total = half * 2;
+                        questionText = `Hälfte von ${total}`;
+                        answer = half;
+                        categoryLabel = 'Halbieren';
+                        visualHint = { type: 'sub', a: total, b: half, text: `${total} gerecht teilen` };
+                    }
+                } else if (topic === 'missing') {
+                    const a = randInt(2, 12);
+                    const b = randInt(1, 20 - a);
+                    questionText = `${a} + ? = ${a + b}`;
+                    answer = b;
+                    categoryLabel = 'Zahlen-Rätsel';
+                    visualHint = { type: 'add', a, b, text: `Wie viele fehlen von ${a} bis ${a + b}?` };
+                } else {
+                    if (Math.random() < 0.55) {
+                        const a = randInt(1, 14);
+                        const b = randInt(1, 20 - a);
+                        questionText = `${a} + ${b} = ?`;
+                        answer = a + b;
+                        categoryLabel = 'Plus bis 20';
+                        visualHint = { type: 'add', a, b, text: `${a} und ${b} zusammenzählen` };
+                    } else {
+                        const a = randInt(5, 20);
+                        const b = randInt(1, a - 1);
+                        questionText = `${a} − ${b} = ?`;
+                        answer = a - b;
+                        categoryLabel = 'Minus bis 20';
+                        visualHint = { type: 'sub', a, b, text: `Von ${a} werden ${b} weggenommen` };
+                    }
+                }
+            }
+            // 7–8 Jahre (2. Klasse)
+            else if (lvl === 2) {
+                if (topic === 'mul_div') {
+                    const tables = [2, 3, 4, 5, 10];
+                    const factorA = tables[randInt(0, tables.length - 1)];
+                    const factorB = randInt(1, 10);
+                    if (Math.random() < 0.75) {
+                        questionText = `${factorB} · ${factorA} = ?`;
+                        answer = factorB * factorA;
+                        categoryLabel = `${factorA}er-Reihe`;
+                        visualHint = { type: 'groups', groups: factorB, perGroup: factorA, text: `${factorB} Gruppen mit je ${factorA}` };
+                    } else {
+                        const product = factorA * factorB;
+                        questionText = `${product} : ${factorA} = ?`;
+                        answer = factorB;
+                        categoryLabel = `Geteilt (${factorA}er-Reihe)`;
+                        visualHint = { type: 'groups', groups: factorB, perGroup: factorA, text: `Wie oft passt ${factorA} in ${product}?` };
+                    }
+                } else if (topic === 'missing') {
+                    if (Math.random() < 0.5) {
+                        const a = randInt(10, 65);
+                        const b = randInt(5, 30);
+                        questionText = `${a} + ? = ${a + b}`;
+                        answer = b;
+                        categoryLabel = 'Zahlen-Rätsel';
+                        visualHint = { type: 'text', text: `Rechne rückwärts: ${a + b} − ${a}` };
+                    } else {
+                        const a = randInt(30, 90);
+                        const b = randInt(5, 25);
+                        questionText = `${a} − ? = ${a - b}`;
+                        answer = b;
+                        categoryLabel = 'Zahlen-Rätsel';
+                        visualHint = { type: 'text', text: `Unterschied zwischen ${a} und ${a - b}` };
+                    }
+                } else {
+                    if (Math.random() < 0.5) {
+                        const a = randInt(12, 68);
+                        const b = randInt(4, 29);
+                        questionText = `${a} + ${b} = ?`;
+                        answer = a + b;
+                        categoryLabel = 'Plus bis 100';
+                        const tens = Math.floor(b / 10) * 10;
+                        const ones = b % 10;
+                        visualHint = {
+                            type: 'text',
+                            text: tens > 0 ? `Erst ${a} + ${tens} = ${a + tens}, dann + ${ones}` : `Erst zum nächsten Zehner ergänzen`
+                        };
+                    } else {
+                        const a = randInt(25, 95);
+                        const b = randInt(4, 24);
+                        questionText = `${a} − ${b} = ?`;
+                        answer = a - b;
+                        categoryLabel = 'Minus bis 100';
+                        const tens = Math.floor(b / 10) * 10;
+                        const ones = b % 10;
+                        visualHint = {
+                            type: 'text',
+                            text: tens > 0 ? `Erst ${a} − ${tens} = ${a - tens}, dann − ${ones}` : `Erst zurück bis zum glatten Zehner`
+                        };
+                    }
+                }
+            }
+            // 8–10 Jahre (3./4. Klasse)
+            else {
+                if (topic === 'mul_div') {
+                    const a = randInt(3, 12);
+                    const b = randInt(3, 10);
+                    if (Math.random() < 0.55) {
+                        questionText = `${a} · ${b} = ?`;
+                        answer = a * b;
+                        categoryLabel = 'Kleines & Großes 1×1';
+                        visualHint = {
+                            type: 'text',
+                            text: a > 10 ? `Zerlege: 10 · ${b} + ${a - 10} · ${b}` : `Nachbaraufgabe: ${a - 1} · ${b} + ${b}`
+                        };
+                    } else {
+                        const prod = a * b;
+                        questionText = `${prod} : ${a} = ?`;
+                        answer = b;
+                        categoryLabel = 'Division';
+                        visualHint = { type: 'text', text: `Umkehraufgabe: ? · ${a} = ${prod}` };
+                    }
+                } else if (topic === 'missing') {
+                    const a = randInt(4, 9);
+                    const b = randInt(3, 9);
+                    const c = randInt(5, 25);
+                    questionText = `${a} · ? + ${c} = ${a * b + c}`;
+                    answer = b;
+                    categoryLabel = 'Profi-Gleichung';
+                    visualHint = { type: 'text', text: `Erst ${a * b + c} − ${c} = ${a * b}, dann durch ${a} teilen` };
+                } else {
+                    if (Math.random() < 0.5) {
+                        const a = randInt(120, 650);
+                        const b = randInt(35, 280);
+                        questionText = `${a} + ${b} = ?`;
+                        answer = a + b;
+                        categoryLabel = 'Plus bis 1000';
+                        visualHint = { type: 'text', text: `Schrittweise: Hunderter, Zehner, Einer addieren` };
+                    } else {
+                        const a = randInt(250, 950);
+                        const b = randInt(45, 230);
+                        questionText = `${a} − ${b} = ?`;
+                        answer = a - b;
+                        categoryLabel = 'Minus bis 1000';
+                        visualHint = { type: 'text', text: `Schrittweise von ${a} abziehen` };
+                    }
+                }
+            }
+
+            const optionsSet = new Set([answer]);
+            const deltas = [-10, -2, -1, 1, 2, 3, 10];
+            let safety = 0;
+            while (optionsSet.size < 4 && safety < 50) {
+                safety++;
+                const candidate = answer + deltas[randInt(0, deltas.length - 1)];
+                if (candidate >= 0 && candidate !== answer) {
+                    optionsSet.add(candidate);
+                }
+            }
+            while (optionsSet.size < 4) {
+                optionsSet.add(answer + optionsSet.size + 1);
+            }
+
+            state.currentTask = {
+                questionText,
+                answer,
+                options: Array.from(optionsSet).sort(() => Math.random() - 0.5),
+                categoryLabel,
+                visualHint
+            };
+
+            renderTask();
+        }
+
+        function renderTask() {
+            const task = state.currentTask;
+            if (!task) return;
+
+            document.getElementById('task-category-label').textContent = task.categoryLabel;
+            document.getElementById('math-question').textContent = task.questionText;
+            renderVisualHint();
+
+            const buttons = document.querySelectorAll('.answer-btn');
+            buttons.forEach((btn, idx) => {
+                const val = task.options[idx];
+                btn.textContent = val;
+                btn.dataset.value = val;
+                btn.disabled = false;
+                btn.className = 'answer-btn tactile-btn font-math text-3xl sm:text-4xl font-bold py-5 sm:py-6 rounded-2xl bg-white hover:bg-slate-50 text-slate-900 border-2 border-slate-200 cursor-pointer';
+            });
+
+            const banner = document.getElementById('feedback-banner');
+            banner.className = 'h-10 rounded-xl px-4 flex items-center justify-center text-center text-sm font-bold text-slate-500 bg-slate-50 transition-colors';
+            banner.textContent = 'Tippe auf die richtige Lösung';
+        }
+
+        function renderVisualHint() {
+            const box = document.getElementById('visual-hint-box');
+            const explanation = document.getElementById('hint-explanation');
+            const dotsContainer = document.getElementById('visual-dots-container');
+
+            if (!state.showHint || !state.currentTask || !state.currentTask.visualHint) {
+                box.classList.add('hidden');
+                return;
+            }
+
+            box.classList.remove('hidden');
+            const hint = state.currentTask.visualHint;
+            explanation.textContent = hint.text;
+            dotsContainer.innerHTML = '';
+
+            if (hint.type === 'add') {
+                for (let i = 0; i < hint.a; i++) {
+                    const dot = document.createElement('span');
+                    dot.className = 'w-3.5 h-3.5 rounded-full bg-rose-500 inline-block';
+                    dotsContainer.appendChild(dot);
+                }
+                const plus = document.createElement('span');
+                plus.className = 'font-bold text-slate-400 mx-1 text-xs';
+                plus.textContent = '+';
+                dotsContainer.appendChild(plus);
+                for (let i = 0; i < hint.b; i++) {
+                    const dot = document.createElement('span');
+                    dot.className = 'w-3.5 h-3.5 rounded-full bg-sky-500 inline-block';
+                    dotsContainer.appendChild(dot);
+                }
+            } else if (hint.type === 'sub') {
+                for (let i = 0; i < hint.a; i++) {
+                    const dot = document.createElement('span');
+                    const isRemoved = i >= (hint.a - hint.b);
+                    dot.className = isRemoved
+                        ? 'w-3.5 h-3.5 rounded-full bg-slate-200 inline-flex items-center justify-center text-[9px] font-bold text-slate-500'
+                        : 'w-3.5 h-3.5 rounded-full bg-emerald-500 inline-block';
+                    if (isRemoved) dot.textContent = '✕';
+                    dotsContainer.appendChild(dot);
+                }
+            } else if (hint.type === 'groups') {
+                for (let g = 0; g < hint.groups; g++) {
+                    const groupBox = document.createElement('div');
+                    groupBox.className = 'flex items-center gap-1 bg-white px-2 py-1 rounded-lg border border-slate-200';
+                    for (let d = 0; d < hint.perGroup; d++) {
+                        const dot = document.createElement('span');
+                        dot.className = 'w-2.5 h-2.5 rounded-full bg-amber-500 inline-block';
+                        groupBox.appendChild(dot);
+                    }
+                    dotsContainer.appendChild(groupBox);
+                }
+            }
+        }
+
+        function handleAnswerClick(btn) {
+            if (state.isLocked || !state.currentTask) return;
+
+            const chosen = Number(btn.dataset.value);
+            const correct = state.currentTask.answer;
+            const banner = document.getElementById('feedback-banner');
+            const img = document.getElementById('pokemon-img');
+            const statusText = document.getElementById('battle-status');
+
+            if (chosen === correct) {
+                state.isLocked = true;
+                state.streak++;
+                state.hitsOnCurrent++;
+                document.getElementById('streak-display').textContent = state.streak;
+
+                btn.className = 'answer-btn tactile-btn-correct font-math text-3xl sm:text-4xl font-bold py-5 sm:py-6 rounded-2xl bg-emerald-600 text-white border-2 border-emerald-700';
+                renderCatchBalls();
+
+                if (state.hitsOnCurrent >= state.hitsNeeded) {
+                    SoundFX.play('catch');
+                    banner.className = 'h-10 rounded-xl px-4 flex items-center justify-center text-center text-sm font-extrabold text-amber-900 bg-amber-100';
+                    banner.textContent = `Gefangen! ${state.currentPokemon.de} gehört jetzt dir.`;
+                    statusText.textContent = `${state.currentPokemon.de} wurde dem Pokédex hinzugefügt.`;
+
+                    img.classList.add('hidden');
+                    document.getElementById('pokeball-throw').classList.remove('hidden');
+
+                    saveCaughtPokemon(state.currentPokemon.id);
+
+                    setTimeout(() => {
+                        state.isLocked = false;
+                        spawnNewPokemon();
+                        generateMathTask();
+                        statusText.textContent = 'Löse 3 Aufgaben für den Pokéball.';
+                    }, 1450);
+                } else {
+                    SoundFX.play('hit');
+                    const remaining = state.hitsNeeded - state.hitsOnCurrent;
+                    banner.className = 'h-10 rounded-xl px-4 flex items-center justify-center text-center text-sm font-extrabold text-emerald-900 bg-emerald-100';
+                    banner.textContent = `Richtig! Noch ${remaining} ${remaining === 1 ? 'Aufgabe' : 'Aufgaben'}.`;
+                    statusText.textContent = `${state.currentPokemon.de} ist fast bereit für den Ball.`;
+
+                    img.classList.remove('poke-idle');
+                    img.classList.add('poke-hit');
+                    setTimeout(() => {
+                        img.classList.remove('poke-hit');
+                        img.classList.add('poke-idle');
+                    }, 420);
+
+                    setTimeout(() => {
+                        state.isLocked = false;
+                        generateMathTask();
+                    }, 750);
+                }
+            } else {
+                SoundFX.play('wrong');
+                state.streak = 0;
+                document.getElementById('streak-display').textContent = '0';
+
+                btn.disabled = true;
+                btn.className = 'answer-btn tactile-btn-wrong font-math text-3xl sm:text-4xl font-bold py-5 sm:py-6 rounded-2xl bg-rose-50 text-rose-400 border-2 border-rose-200 cursor-not-allowed';
+
+                banner.className = 'h-10 rounded-xl px-4 flex items-center justify-center text-center text-sm font-bold text-rose-800 bg-rose-50';
+                banner.textContent = `${chosen} stimmt noch nicht – versuch es nochmal.`;
+
+                if (!state.showHint) {
+                    state.showHint = true;
+                    renderVisualHint();
+                }
+            }
+        }
+
+        function loadSavedProgress() {
+            try {
+                const rawCaught = localStorage.getItem(STORAGE_CAUGHT_KEY);
+                if (rawCaught) {
+                    const parsed = JSON.parse(rawCaught);
+                    if (Array.isArray(parsed)) state.caughtIds = parsed.map(Number);
+                }
+                const savedLvl = Number(localStorage.getItem(STORAGE_LEVEL_KEY));
+                if ([1, 2, 3].includes(savedLvl)) state.level = savedLvl;
+
+                const savedTopic = localStorage.getItem(STORAGE_TOPIC_KEY);
+                if (['mixed', 'add_sub', 'mul_div', 'missing'].includes(savedTopic)) state.topic = savedTopic;
+            } catch (e) {}
+
+            updateCaughtUI();
+            updateSettingsUI();
+        }
+
+        function saveCaughtPokemon(id) {
+            if (!state.caughtIds.includes(id)) {
+                state.caughtIds.push(id);
+                try {
+                    localStorage.setItem(STORAGE_CAUGHT_KEY, JSON.stringify(state.caughtIds));
+                } catch (e) {}
+            }
+            updateCaughtUI();
+        }
+
+        function updateCaughtUI() {
+            document.getElementById('caught-count-display').textContent = state.caughtIds.length;
+            document.getElementById('drawer-caught-count').textContent = state.caughtIds.length;
+            renderDrawerPokedex();
+        }
+
+        function renderDrawerPokedex() {
+            const grid = document.getElementById('drawer-pokedex-grid');
+            if (!grid) return;
+
+            if (state.caughtIds.length === 0) {
+                grid.innerHTML = `<p class="col-span-3 text-xs text-slate-400 py-4 text-center">Noch keine Pokémon gefangen.</p>`;
+                return;
+            }
+
+            const sortedIds = [...state.caughtIds].sort((a, b) => a - b);
+            grid.innerHTML = sortedIds.map(id => {
+                const p = state.pokemonMap.get(id) || { id, de: `#${id}` };
+                return `
+                    <div class="bg-slate-50 rounded-xl border border-slate-200/80 p-2 flex flex-col items-center text-center">
+                        <img src="${getPokemonImageUrl(p.id)}" onerror="this.src='${getPokemonSpriteFallbackUrl(p.id)}'" alt="${p.de}" class="w-14 h-14 object-contain">
+                        <span class="text-[11px] font-bold text-slate-800 truncate w-full mt-1">${p.de}</span>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        // Aktualisiert alle Buttons im Slide-Over-Menü sowie die kompakte Info-Pill oben
+        function updateSettingsUI() {
+            const levelNames = { 1: 'Klasse 1', 2: 'Klasse 2', 3: 'Klasse 3/4' };
+            const topicNames = { mixed: 'Mix', add_sub: '+ / −', mul_div: '· / :', missing: 'Rätsel' };
+            const pill = document.getElementById('active-mode-pill');
+            if (pill) {
+                pill.textContent = `${levelNames[state.level]} · ${topicNames[state.topic]} · ${state.poolMode === 'top250' ? 'Top 250' : 'Alle'}`;
+            }
+
+            document.querySelectorAll('.level-btn').forEach(btn => {
+                const isSelected = Number(btn.dataset.level) === state.level;
+                const check = btn.querySelector('.level-check');
+                if (isSelected) {
+                    btn.className = 'level-btn w-full text-left px-4 py-3 rounded-xl border-2 border-slate-900 bg-slate-900 text-white font-bold text-sm transition cursor-pointer flex items-center justify-between';
+                    if (check) check.textContent = '●';
+                } else {
+                    btn.className = 'level-btn w-full text-left px-4 py-3 rounded-xl border-2 border-slate-200 bg-white hover:bg-slate-50 text-slate-800 font-bold text-sm transition cursor-pointer flex items-center justify-between';
+                    if (check) check.textContent = '○';
+                }
+            });
+
+            document.querySelectorAll('.topic-btn').forEach(btn => {
+                const isSelected = btn.dataset.topic === state.topic;
+                btn.className = isSelected
+                    ? 'topic-btn px-3.5 py-2.5 rounded-xl border-2 border-slate-900 bg-slate-900 text-white text-xs sm:text-sm font-bold text-left transition cursor-pointer'
+                    : 'topic-btn px-3.5 py-2.5 rounded-xl border-2 border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs sm:text-sm font-bold text-left transition cursor-pointer';
+            });
+
+            document.querySelectorAll('.pool-btn').forEach(btn => {
+                const isSelected = btn.dataset.pool === state.poolMode;
+                btn.className = isSelected
+                    ? 'pool-btn px-3.5 py-2.5 rounded-xl border-2 border-slate-900 bg-slate-900 text-white text-xs sm:text-sm font-bold text-left transition cursor-pointer'
+                    : 'pool-btn px-3.5 py-2.5 rounded-xl border-2 border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs sm:text-sm font-bold text-left transition cursor-pointer';
+            });
+        }
+
+        // Slide-Over Drawer Steuerung
+        function openDrawer() {
+            renderDrawerPokedex();
+            const backdrop = document.getElementById('drawer-backdrop');
+            const drawer = document.getElementById('side-drawer');
+            backdrop.classList.remove('hidden');
+            requestAnimationFrame(() => {
+                backdrop.classList.remove('opacity-0');
+                drawer.classList.remove('translate-x-full');
+            });
+        }
+
+        function closeDrawer() {
+            const backdrop = document.getElementById('drawer-backdrop');
+            const drawer = document.getElementById('side-drawer');
+            backdrop.classList.add('opacity-0');
+            drawer.classList.add('translate-x-full');
+            document.getElementById('reset-confirm-box').classList.add('hidden');
+            setTimeout(() => {
+                backdrop.classList.add('hidden');
+            }, 260);
+        }
+
+        function initEvents() {
+            // Drawer öffnen & schließen
+            document.getElementById('open-drawer-btn').addEventListener('click', openDrawer);
+            document.getElementById('open-dex-btn').addEventListener('click', openDrawer);
+            document.getElementById('close-drawer-btn').addEventListener('click', closeDrawer);
+            document.getElementById('done-drawer-btn').addEventListener('click', closeDrawer);
+            document.getElementById('drawer-backdrop').addEventListener('click', closeDrawer);
+
+            document.addEventListener('keydown', (e) => {
+                if (e.key === 'Escape') closeDrawer();
+            });
+
+            // Altersstufe im Drawer
+            document.querySelectorAll('.level-btn').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    state.level = Number(btn.dataset.level);
+                    try { localStorage.setItem(STORAGE_LEVEL_KEY, String(state.level)); } catch (e) {}
+                    updateSettingsUI();
+                    generateMathTask();
+                });
+            });
+
+            // Rechenart im Drawer
+            document.querySelectorAll('.topic-btn').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    state.topic = btn.dataset.topic;
+                    try { localStorage.setItem(STORAGE_TOPIC_KEY, state.topic); } catch (e) {}
+                    updateSettingsUI();
+                    generateMathTask();
+                });
+            });
+
+            // Pokémon-Pool im Drawer (synchron mit PokemonPoolStore in nav.js)
+            document.querySelectorAll('.pool-btn').forEach(btn => {
+                btn.addEventListener('click', async () => {
+                    const targetMode = btn.dataset.pool === 'all' ? 'all' : 'top250';
+                    if (window.PokemonPoolStore) {
+                        window.PokemonPoolStore.setMode(targetMode);
+                    } else {
+                        localStorage.setItem('poke_pool_mode', targetMode);
+                        await loadPokemonPool();
+                        if (state.currentPokemon && !state.activePool.some(p => p.id === state.currentPokemon.id)) {
+                            spawnNewPokemon();
+                        }
+                    }
+                });
+            });
+
+            // Antwort-Buttons
+            document.querySelectorAll('.answer-btn').forEach(btn => {
+                btn.addEventListener('click', () => handleAnswerClick(btn));
+            });
+
+            // Rechenhilfe ein-/ausblenden
+            document.getElementById('toggle-hint-btn').addEventListener('click', () => {
+                state.showHint = !state.showHint;
+                renderVisualHint();
+            });
+
+            // Pokémon überspringen
+            document.getElementById('skip-pokemon-btn').addEventListener('click', () => {
+                if (state.isLocked) return;
+                spawnNewPokemon();
+                document.getElementById('battle-status').textContent = 'Neues Pokémon erschienen.';
+            });
+
+            // Sammlung zurücksetzen
+            document.getElementById('reset-progress-btn').addEventListener('click', () => {
+                document.getElementById('reset-confirm-box').classList.remove('hidden');
+            });
+            document.getElementById('cancel-reset-btn').addEventListener('click', () => {
+                document.getElementById('reset-confirm-box').classList.add('hidden');
+            });
+            document.getElementById('confirm-reset-btn').addEventListener('click', () => {
+                state.caughtIds = [];
+                try { localStorage.removeItem(STORAGE_CAUGHT_KEY); } catch (e) {}
+                updateCaughtUI();
+                document.getElementById('reset-confirm-box').classList.add('hidden');
+            });
+
+            // Reagiert sowohl auf den Umschalter in nav.js als auch auf den Umschalter im Drawer
+            window.addEventListener('pokemonPoolChanged', async () => {
+                await loadPokemonPool();
+                if (state.currentPokemon && !state.activePool.some(p => p.id === state.currentPokemon.id)) {
+                    spawnNewPokemon();
+                } else {
+                    renderPokemonCard();
+                }
+            });
+        }
+
+        window.addEventListener('DOMContentLoaded', async () => {
+            loadSavedProgress();
+            initEvents();
+            await loadPokemonPool();
+            spawnNewPokemon();
+            generateMathTask();
+        });
+    </script>
+</body>
+</html>
