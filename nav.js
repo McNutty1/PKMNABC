@@ -26,7 +26,7 @@ const POKEMON_APPS = [
         description: 'Karten umdrehen und passende Paare finden.',
         image: 'images/preview-memory.png',
         href: 'pokemon_memory_game.html',
-        category: 'Lernspiel',
+        category: 'Buchstaben & Laute',
         badge: '🃏',
         gradient: 'from-emerald-500 to-teal-600',
         accentText: 'text-emerald-700',
@@ -39,7 +39,7 @@ const POKEMON_APPS = [
         description: 'Alle Pokémon zum gezeigten Buchstaben antippen.',
         image: 'images/preview-letter-hunt.png',
         href: 'pokemon_letter_hunt.html',
-        category: 'Lernspiel',
+        category: 'Buchstaben & Laute',
         badge: '🔍',
         gradient: 'from-blue-600 to-indigo-700',
         accentText: 'text-blue-700',
@@ -52,7 +52,7 @@ const POKEMON_APPS = [
         description: 'Fange das Pokémon mit seinem Anfangsbuchstaben.',
         image: 'images/preview-pokeball-catch.png',
         href: 'pokemon_pokeball_catch.html',
-        category: 'Lernspiel',
+        category: 'Buchstaben',
         badge: '⚪',
         gradient: 'from-rose-500 to-red-600',
         accentText: 'text-rose-700',
@@ -65,7 +65,7 @@ const POKEMON_APPS = [
         description: 'Finde den passenden kleinen Buchstaben zum großen.',
         image: 'images/preview-case-match.png',
         href: 'pokemon_case_match.html',
-        category: 'Lernspiel',
+        category: 'Buchstaben',
         badge: '🔤',
         gradient: 'from-purple-500 to-pink-600',
         accentText: 'text-purple-700',
@@ -78,7 +78,7 @@ const POKEMON_APPS = [
         description: 'Fahre den Buchstaben mit dem Finger nach.',
         image: 'images/preview-letter-trace.png',
         href: 'pokemon_letter_trace.html',
-        category: 'Lernspiel',
+        category: 'Buchstaben',
         badge: '✏️',
         gradient: 'from-sky-500 to-blue-600',
         accentText: 'text-sky-700',
@@ -91,112 +91,26 @@ const POKEMON_APPS = [
         description: 'Finde das Pokémon mit dem anderen Buchstaben.',
         image: 'images/preview-odd-one-out.png',
         href: 'pokemon_odd_one_out.html',
-        category: 'Lernspiel',
+        category: 'Buchstaben & Laute',
         badge: '🥚',
         gradient: 'from-amber-500 to-orange-600',
         accentText: 'text-amber-700',
         accentBg: 'bg-amber-50 border-amber-200'
-    }
+    },
+	{
+    id: 'math-arena',
+    title: 'Pokémon Mathe-Arena',
+    shortTitle: 'Mathe-Arena',
+    description: 'Rechnen üben (6–10 Jahre) und Pokémon fangen.',
+    image: 'images/preview-math.png',
+    href: 'pokemon_math_arena.html',
+    category: 'Mathe',
+    badge: '🧮',
+    gradient: 'from-rose-500 to-amber-500',
+    accentText: 'text-rose-700',
+    accentBg: 'bg-rose-50 border-rose-200'
+	}	
 ];
-
-/**
- * Zentrale Daten-Verwaltung (ausschließlich über lokale pokemon_data.js):
- * - "top100": Beliebteste 100 Pokémon (popularityRank <= 100 oder erste 100 mit top250: true)
- * - "top250": Alle bekannten Pokémon (top250 === true)
- * - "all": Alle 1.025 Pokémon aus pokemon_data.js
- */
-window.PokemonPoolStore = {
-    STORAGE_KEY: 'poke_pool_mode',
-    getMode() {
-        const saved = localStorage.getItem(this.STORAGE_KEY);
-        if (saved === 'curated') return 'top250'; // Abwärtskompatibilität
-        return saved || 'top250';
-    },
-    setMode(mode) {
-        localStorage.setItem(this.STORAGE_KEY, mode);
-        window.dispatchEvent(new CustomEvent('pokemonPoolChanged', { detail: { mode } }));
-    },
-    _extractDataset() {
-        // Unterstützt verschiedene mögliche Variablennamen in pokemon_data.js
-        const candidates = [
-            window.POKEMON_DATA,
-            window.POKEMON_CURATED_200,
-            window.pokemonData,
-            window.POKEMON_LIST
-        ];
-        for (const list of candidates) {
-            if (Array.isArray(list) && list.length > 0) {
-                return list;
-            }
-        }
-        return [];
-    },
-    async ensureDataLoaded() {
-        const existing = this._extractDataset();
-        if (existing.length > 0) {
-            return existing;
-        }
-        return new Promise((resolve) => {
-            const tryPaths = ['data/pokemon_data.js', 'pokemon_data.js'];
-            let idx = 0;
-
-            const loadNext = () => {
-                const found = this._extractDataset();
-                if (found.length > 0) {
-                    return resolve(found);
-                }
-                if (idx >= tryPaths.length) {
-                    return resolve([]);
-                }
-                const script = document.createElement('script');
-                script.src = tryPaths[idx++];
-                script.onload = () => {
-                    const loaded = this._extractDataset();
-                    if (loaded.length > 0) {
-                        resolve(loaded);
-                    } else {
-                        loadNext();
-                    }
-                };
-                script.onerror = loadNext;
-                document.head.appendChild(script);
-            };
-
-            loadNext();
-        });
-    },
-    async getPokemonList() {
-        const mode = this.getMode();
-        const rawList = await this.ensureDataLoaded();
-
-        const normalized = rawList.map(p => ({
-            id: p.id,
-            de: p.de || p.en || '',
-            en: p.en || p.de || '',
-            sound: p.sound || '',
-            top250: Boolean(p.top250),
-            popularityRank: typeof p.popularityRank === 'number' ? p.popularityRank : null
-        }));
-
-        if (mode === 'top100') {
-            const ranked = normalized
-                .filter(p => p.popularityRank !== null && p.popularityRank <= 100)
-                .sort((a, b) => a.popularityRank - b.popularityRank);
-            if (ranked.length > 0) return ranked;
-            return normalized.filter(p => p.top250).slice(0, 100);
-        }
-
-        if (mode === 'top250') {
-            const known = normalized.filter(p => p.top250 === true);
-            if (known.length > 0) {
-                return known.sort((a, b) => (a.popularityRank ?? 9999) - (b.popularityRank ?? 9999));
-            }
-        }
-
-        return normalized;
-    }
-};
-
 /**
  * Zentrale Daten-Verwaltung (ausschließlich über lokale pokemon_data.js):
  * - "top250": Nur Pokémon mit top250 === true ("Bekannte Pokémon")
