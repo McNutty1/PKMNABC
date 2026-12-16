@@ -3077,7 +3077,7 @@ window.POKEMON_DATA = [
     "de": "Jirachi",
     "en": "Jirachi",
     "sound": "[​ʒ]",
-    "top250": true,
+    "top250": false,
     "popularityRank": null
   },
   {
