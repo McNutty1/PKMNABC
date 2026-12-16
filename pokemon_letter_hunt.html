@@ -62,88 +62,135 @@
 </head>
 <body class="text-slate-800 min-h-screen flex flex-col">
 
-    <!-- Kompakte Steuerungs-, Status- & einklappbare Einstellungsleiste (Tablet-optimiert) -->
+     <!-- Kompakte Steuerungs-, Status- & einklappbare Einstellungsleiste (Tablet-optimiert) -->
     <section class="bg-white border-b border-slate-200 sticky top-0 z-30">
-        <div class="max-w-7xl mx-auto px-4 sm:px-6 py-2.5 space-y-2.5">
-            <!-- Zeile 1: Immer sichtbare Hauptleiste (Titel, Spielstand, Einstellungen ein-/ausklappen, Ton & Neustart) -->
-            <div class="flex flex-wrap items-center justify-between gap-2.5">
-                <div class="flex items-center gap-3 min-w-0">
-                    <span id="header-icon-badge" class="w-9 h-9 rounded-lg bg-slate-900 text-amber-400 font-bold text-base flex items-center justify-center shrink-0 poster-font">
+        <div class="max-w-7xl mx-auto px-3 sm:px-6 py-2.5 space-y-2 lg:space-y-0">
+            <!-- Zeile 1: Immer sichtbare Hauptleiste (Titel, Spielstand, Flyover-Einstellungen, Ton & Neustart) -->
+            <div class="flex items-center justify-between gap-2 sm:gap-3">
+                <div class="flex items-center gap-2.5 sm:gap-3 min-w-0">
+                    <span id="header-icon-badge" class="w-8 h-8 sm:w-9 sm:h-9 rounded-lg bg-slate-900 text-amber-400 font-bold text-sm sm:text-base flex items-center justify-center shrink-0 poster-font">
                         Aa
                     </span>
                     <div class="min-w-0">
-                        <h1 class="text-base sm:text-lg font-bold text-slate-900 leading-tight truncate">Pokémon Buchstaben-Quiz</h1>
-                        <p id="pool-badge" class="text-xs text-slate-500 truncate">Pool: Bekannte Pokémon • Modus: Buchstaben</p>
+                        <h1 class="text-sm sm:text-lg font-bold text-slate-900 leading-tight truncate">Pokémon Buchstaben-Quiz</h1>
+                        <p id="pool-badge" class="text-[11px] sm:text-xs text-slate-500 truncate hidden sm:block">Pool: Bekannte Pokémon • Modus: Buchstaben</p>
                     </div>
                 </div>
 
-                <!-- Kompakter Spielstand -->
-                <div class="flex items-center gap-4 sm:gap-6 order-3 md:order-2 w-full md:w-auto justify-between md:justify-center pt-2 md:pt-0 border-t md:border-t-0 border-slate-100">
+                <!-- Kompakter Spielstand (Desktop ab lg) -->
+                <div class="hidden lg:flex items-center gap-6">
                     <div class="flex items-baseline gap-1.5">
                         <span class="text-xs font-medium text-slate-500">Runde:</span>
-                        <span id="stat-round" class="text-sm sm:text-base font-bold text-slate-900 tabular-nums">1 / 10</span>
+                        <span data-stat="round" class="text-base font-bold text-slate-900 tabular-nums">1 / 10</span>
                     </div>
                     <div class="flex items-baseline gap-1.5">
                         <span class="text-xs font-medium text-slate-500">Treffer:</span>
-                        <span id="stat-found" class="text-sm sm:text-base font-bold text-blue-700 tabular-nums">0 / 0</span>
+                        <span data-stat="found" class="text-base font-bold text-blue-700 tabular-nums">0 / 0</span>
                     </div>
                     <div class="flex items-baseline gap-1.5">
                         <span class="text-xs font-medium text-slate-500">Punkte:</span>
-                        <span id="stat-score" class="text-sm sm:text-base font-bold text-emerald-600 tabular-nums">0</span>
+                        <span data-stat="score" class="text-base font-bold text-emerald-600 tabular-nums">0</span>
                     </div>
                 </div>
 
-                <!-- Aktions-Buttons (inkl. Einklapp-Schalter für alle Einstellungen) -->
-                <div class="flex items-center gap-2 order-2 md:order-3">
-                    <button id="btn-toggle-settings" type="button" aria-expanded="false" aria-controls="settings-drawer" class="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 font-medium text-xs sm:text-sm border border-slate-300 transition flex items-center gap-1.5 cursor-pointer">
-                        <span>Einstellungen</span>
-                        <span id="settings-chevron" class="text-[10px]">▼</span>
+                <!-- Aktions-Buttons (inkl. Flyover-Schalter für alle Einstellungen) -->
+                <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
+                    <button id="btn-toggle-settings" type="button" aria-expanded="false" aria-controls="settings-panel" class="px-2.5 sm:px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 font-semibold text-xs sm:text-sm border border-slate-300 transition flex items-center gap-1.5 cursor-pointer">
+                        <svg class="w-4 h-4 text-slate-700" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M10.5 6h9.75M10.5 6a1.5 1.5 0 11-3 0m3 0a1.5 1.5 0 10-3 0M3.75 6H7.5m3 12h9.75m-9.75 0a1.5 1.5 0 01-3 0m3 0a1.5 1.5 0 00-3 0m-3.75 0H7.5m9-6h3.75m-3.75 0a1.5 1.5 0 01-3 0m3 0a1.5 1.5 0 00-3 0m-9.75 0h9.75"/>
+                        </svg>
+                        <span>Filter &amp; Optionen</span>
                     </button>
-                    <button id="btn-sound" type="button" title="Ton an/aus" class="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 font-medium text-xs sm:text-sm border border-slate-300 transition cursor-pointer">
+                    <button id="btn-sound" type="button" title="Ton an/aus" class="px-2.5 sm:px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 font-medium text-xs sm:text-sm border border-slate-300 transition cursor-pointer">
                         Ton an
                     </button>
-                    <button id="btn-restart" type="button" class="px-3.5 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white font-semibold text-xs sm:text-sm transition cursor-pointer">
-                        Neues Spiel
+                    <button id="btn-restart" type="button" class="px-3 sm:px-3.5 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white font-semibold text-xs sm:text-sm transition cursor-pointer">
+                        Neu
                     </button>
                 </div>
             </div>
 
-            <!-- Einklappbarer Einstellungs- & Auswahlbereich (Standardmäßig eingeklappt für maximale Spielfläche auf Tablets) -->
-            <div id="settings-drawer" class="hidden pt-2.5 border-t border-slate-100 space-y-3 text-xs sm:text-sm">
-                <!-- Zeile A: Spielmodus (Buchstaben vs. Anlaute), Kartenanzahl, Rundenanzahl, Namen zeigen -->
-                <div class="flex flex-wrap items-center justify-between gap-2.5">
-                    <div class="flex flex-wrap items-center gap-2">
-                        <!-- Modus-Umschalter: Buchstaben vs. Anlaute -->
-                        <div class="inline-flex rounded-lg border border-slate-300 bg-slate-100 p-0.5" role="group" aria-label="Spielmodus wählen">
-                            <button id="btn-mode-letter" type="button" class="px-2.5 py-1 rounded-md text-xs font-semibold bg-white text-slate-900 shadow-2xs transition cursor-pointer">
-                                Buchstaben (A–Z)
-                            </button>
-                            <button id="btn-mode-sound" type="button" class="px-2.5 py-1 rounded-md text-xs font-medium text-slate-600 hover:text-slate-900 transition cursor-pointer">
-                                Anlaute ([a], [ʃ]…)
-                            </button>
-                        </div>
+            <!-- Kompakte Statuszeile nur auf Mobil/Tablet (< lg) -->
+            <div class="flex lg:hidden items-center justify-between pt-1.5 border-t border-slate-100 text-xs">
+                <div class="flex items-baseline gap-1">
+                    <span class="text-slate-500">Runde:</span>
+                    <span data-stat="round" class="font-bold text-slate-900 tabular-nums">1 / 10</span>
+                </div>
+                <div class="flex items-baseline gap-1">
+                    <span class="text-slate-500">Treffer:</span>
+                    <span data-stat="found" class="font-bold text-blue-700 tabular-nums">0 / 0</span>
+                </div>
+                <div class="flex items-baseline gap-1">
+                    <span class="text-slate-500">Punkte:</span>
+                    <span data-stat="score" class="font-bold text-emerald-600 tabular-nums">0</span>
+                </div>
+            </div>
+        </div>
+    </section>
 
-                        <!-- Karten pro Runde -->
-                        <select id="opt-cards" aria-label="Pokémon pro Runde" class="bg-white border border-slate-300 text-slate-700 text-xs sm:text-sm rounded-lg px-2.5 py-1.5 focus:outline-none focus:ring-2 focus:ring-blue-500 cursor-pointer">
-                            <option value="6">6 Pokémon (Leicht)</option>
-                            <option value="8" selected>8 Pokémon (Standard)</option>
-                            <option value="12">12 Pokémon (Profi)</option>
-                        </select>
+    <!-- Backdrop für das Seiten-Flyover -->
+    <div id="settings-backdrop" class="fixed inset-0 bg-slate-900/50 backdrop-blur-[1px] z-40 hidden transition-opacity"></div>
 
-                        <!-- Runden pro Spiel -->
-                        <select id="opt-rounds" aria-label="Runden pro Spiel" class="bg-white border border-slate-300 text-slate-700 text-xs sm:text-sm rounded-lg px-2.5 py-1.5 focus:outline-none focus:ring-2 focus:ring-blue-500 cursor-pointer">
-                            <option value="5">5 Runden</option>
-                            <option value="10" selected>10 Runden</option>
-                            <option value="99">Alle gewählten</option>
-                        </select>
+    <!-- Seitliches Flyover-Menü für alle Einstellungen & Buchstaben-/Anlaut-Filter -->
+    <aside id="settings-panel" aria-label="Spieleinstellungen" class="fixed inset-y-0 right-0 z-50 w-[88vw] max-w-md bg-white shadow-2xl border-l border-slate-200 flex flex-col transform translate-x-full transition-transform duration-300 ease-out">
+        <!-- Flyover-Kopfzeile -->
+        <div class="flex items-center justify-between px-4 py-3.5 border-b border-slate-200 bg-slate-50 shrink-0">
+            <div class="flex items-center gap-2">
+                <span class="w-7 h-7 rounded-lg bg-slate-900 text-amber-400 font-bold text-xs flex items-center justify-center poster-font">Aa</span>
+                <h2 class="text-sm font-bold text-slate-900">Filter &amp; Optionen</h2>
+            </div>
+            <button id="btn-close-settings" type="button" aria-label="Einstellungen schließen" class="w-8 h-8 rounded-lg bg-white hover:bg-slate-200 text-slate-700 font-bold border border-slate-300 flex items-center justify-center cursor-pointer">
+                ✕
+            </button>
+        </div>
 
-                        <!-- Namen anzeigen -->
-                        <label class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-700 text-xs font-medium cursor-pointer select-none">
-                            <input id="toggle-names" type="checkbox" class="w-3.5 h-3.5 rounded text-blue-600 focus:ring-blue-500 border-slate-300 cursor-pointer">
-                            <span>Namen anzeigen</span>
-                        </label>
-                    </div>
+        <!-- Scrollbarer Inhalt des Flyovers -->
+        <div class="flex-1 overflow-y-auto p-4 space-y-4 text-xs sm:text-sm">
+            <!-- Lernmodus: Buchstaben vs. Anlaute -->
+            <div class="space-y-1.5">
+                <span class="block text-[11px] font-semibold uppercase tracking-wider text-slate-500">Lernmodus</span>
+                <div class="grid grid-cols-2 rounded-lg border border-slate-300 bg-slate-100 p-0.5" role="group" aria-label="Spielmodus wählen">
+                    <button id="btn-mode-letter" type="button" class="px-2.5 py-1.5 rounded-md text-xs font-semibold bg-white text-slate-900 shadow-2xs transition cursor-pointer">
+                        Buchstaben (A–Z)
+                    </button>
+                    <button id="btn-mode-sound" type="button" class="px-2.5 py-1.5 rounded-md text-xs font-medium text-slate-600 hover:text-slate-900 transition cursor-pointer">
+                        Anlaute ([a], [ʃ]…)
+                    </button>
+                </div>
+            </div>
 
+            <!-- Karten pro Runde -->
+            <div class="space-y-1.5">
+                <label for="opt-cards" class="block text-[11px] font-semibold uppercase tracking-wider text-slate-500">Pokémon pro Runde</label>
+                <select id="opt-cards" aria-label="Pokémon pro Runde" class="w-full bg-white border border-slate-300 text-slate-700 text-xs sm:text-sm rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500 cursor-pointer">
+                    <option value="6">6 Pokémon (Leicht)</option>
+                    <option value="8" selected>8 Pokémon (Standard)</option>
+                    <option value="12">12 Pokémon (Profi)</option>
+                </select>
+            </div>
+
+            <!-- Runden pro Spiel -->
+            <div class="space-y-1.5">
+                <label for="opt-rounds" class="block text-[11px] font-semibold uppercase tracking-wider text-slate-500">Runden pro Spiel</label>
+                <select id="opt-rounds" aria-label="Runden pro Spiel" class="w-full bg-white border border-slate-300 text-slate-700 text-xs sm:text-sm rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500 cursor-pointer">
+                    <option value="5">5 Runden</option>
+                    <option value="10" selected>10 Runden</option>
+                    <option value="99">Alle gewählten</option>
+                </select>
+            </div>
+
+            <!-- Namen anzeigen -->
+            <label class="flex items-center justify-between gap-2 px-3 py-2.5 rounded-lg border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-700 text-xs sm:text-sm font-medium cursor-pointer select-none">
+                <span>Pokémon-Namen anzeigen</span>
+                <input id="toggle-names" type="checkbox" class="w-4 h-4 rounded text-blue-600 focus:ring-blue-500 border-slate-300 cursor-pointer">
+            </label>
+
+            <!-- Auswahl-Chips für Buchstaben oder Anlaute -->
+            <div class="pt-3 border-t border-slate-200 space-y-2.5">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <span id="filter-info-text" class="text-xs font-semibold text-slate-700">
+                        Verfügbare Buchstaben zum Üben
+                    </span>
                     <div class="flex items-center gap-1.5">
                         <button id="btn-items-all" type="button" class="px-2.5 py-1 rounded-md bg-slate-100 hover:bg-slate-200 text-slate-700 font-medium text-xs border border-slate-300 cursor-pointer">
                             Alle aktivieren
@@ -153,21 +200,19 @@
                         </button>
                     </div>
                 </div>
-
-                <!-- Zeile B: Auswahl-Chips für Buchstaben oder Anlaute -->
-                <div class="space-y-1.5">
-                    <div class="flex items-center justify-between">
-                        <span id="filter-info-text" class="text-xs font-medium text-slate-600">
-                            Verfügbare Buchstaben zum Üben
-                        </span>
-                    </div>
-                    <div id="filter-chips-container" class="flex flex-wrap gap-1.5 max-h-32 overflow-y-auto py-0.5">
-                        <!-- Dynamische Chips für Buchstaben oder Anlaute -->
-                    </div>
+                <div id="filter-chips-container" class="flex flex-wrap gap-1.5 max-h-64 overflow-y-auto py-0.5">
+                    <!-- Dynamische Chips für Buchstaben oder Anlaute -->
                 </div>
             </div>
         </div>
-    </section>
+
+        <!-- Flyover-Fußzeile -->
+        <div class="p-3.5 border-t border-slate-200 bg-slate-50 shrink-0">
+            <button id="btn-apply-settings" type="button" class="w-full py-2.5 px-4 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-semibold text-sm shadow-xs transition cursor-pointer">
+                Fertig &amp; Spielen
+            </button>
+        </div>
+    </aside>
 
     <!-- Haupt-Spielbereich -->
     <main class="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 py-4 sm:py-5 flex flex-col items-center gap-4 sm:gap-5">
@@ -480,15 +525,16 @@
             state.availableLetters = letters;
             state.availableSounds = sounds;
 
-            if (!preserveSelection) {
+           if (!preserveSelection) {
                 state.selectedLetters = new Set(letters);
-                state.selectedSounds = new Set(sounds);
+                state.selectedSounds = new Set(); // Anlaute sind standardmäßig deaktiviert
             } else {
                 const validLetters = [...state.selectedLetters].filter(l => letters.includes(l));
                 state.selectedLetters = validLetters.length > 0 ? new Set(validLetters) : new Set(letters);
 
+                // Bei Pool-Wechsel nur gültige bereits gewählte Anlaute behalten (nicht alle wieder aktivieren)
                 const validSounds = [...state.selectedSounds].filter(s => sounds.includes(s));
-                state.selectedSounds = validSounds.length > 0 ? new Set(validSounds) : new Set(sounds);
+                state.selectedSounds = new Set(validSounds);
             }
 
             updateModeUI();
@@ -582,21 +628,24 @@
             }
         }
 
-        function toggleSettingsDrawer() {
-            const drawer = document.getElementById('settings-drawer');
+        function setSettingsOpen(open) {
+            const panel = document.getElementById('settings-panel');
+            const backdrop = document.getElementById('settings-backdrop');
             const btn = document.getElementById('btn-toggle-settings');
-            const chevron = document.getElementById('settings-chevron');
-            if (!drawer || !btn || !chevron) return;
+            if (!panel || !backdrop) return;
 
-            const isHidden = drawer.classList.contains('hidden');
-            if (isHidden) {
-                drawer.classList.remove('hidden');
-                btn.setAttribute('aria-expanded', 'true');
-                chevron.textContent = '▲';
+            if (open) {
+                backdrop.classList.remove('hidden');
+                panel.classList.remove('translate-x-full');
+                panel.classList.add('translate-x-0');
+                if (btn) btn.setAttribute('aria-expanded', 'true');
+                document.body.style.overflow = 'hidden';
             } else {
-                drawer.classList.add('hidden');
-                btn.setAttribute('aria-expanded', 'false');
-                chevron.textContent = '▼';
+                backdrop.classList.add('hidden');
+                panel.classList.remove('translate-x-0');
+                panel.classList.add('translate-x-full');
+                if (btn) btn.setAttribute('aria-expanded', 'false');
+                document.body.style.overflow = '';
             }
         }
 
@@ -631,21 +680,29 @@
         function renderEmptyBoard() {
             const grid = document.getElementById('pokemon-grid');
             const isSound = state.gameMode === 'sound';
-            document.getElementById('stat-round').textContent = '0 / 0';
-            document.getElementById('stat-found').textContent = '0 / 0';
+            document.querySelectorAll('[data-stat="round"]').forEach(el => { el.textContent = '0 / 0'; });
+            document.querySelectorAll('[data-stat="found"]').forEach(el => { el.textContent = '0 / 0'; });
             document.getElementById('target-display').textContent = '–';
             document.getElementById('prompt-heading').textContent = isSound
                 ? 'Keine Anlaute ausgewählt'
                 : 'Keine Buchstaben ausgewählt';
-            document.getElementById('round-hint').textContent =
-                'Aktiviere in den Einstellungen mindestens einen Buchstaben oder Anlaut.';
+            document.getElementById('round-hint').textContent = isSound
+                ? 'Öffne „Filter & Optionen“ und wähle die Anlaute aus, die du üben möchtest.'
+                : 'Öffne „Filter & Optionen“ und wähle mindestens einen Buchstaben aus.';
 
-            grid.className = 'w-full max-w-md mx-auto text-center py-6';
+            grid.className = 'w-full max-w-md mx-auto text-center py-6 flex flex-wrap items-center justify-center gap-2.5';
             grid.innerHTML = `
-                <button type="button" id="btn-reset-filter" class="px-4 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs sm:text-sm font-semibold cursor-pointer">
-                    Alle wieder aktivieren
+                <button type="button" id="btn-open-filter-empty" class="px-4 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs sm:text-sm font-semibold cursor-pointer">
+                    ${isSound ? 'Anlaute auswählen' : 'Buchstaben auswählen'}
+                </button>
+                <button type="button" id="btn-reset-filter" class="px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-300 text-xs sm:text-sm font-semibold cursor-pointer">
+                    Alle aktivieren
                 </button>
             `;
+            const openBtn = document.getElementById('btn-open-filter-empty');
+            if (openBtn) {
+                openBtn.addEventListener('click', () => setSettingsOpen(true));
+            }
             const btn = document.getElementById('btn-reset-filter');
             if (btn) {
                 btn.addEventListener('click', () => {
@@ -707,7 +764,7 @@
             }
         }
 
-        function updateHeaderUI() {
+       function updateHeaderUI() {
             const key = state.targetKey;
             const isSound = state.gameMode === 'sound';
             const displayEl = document.getElementById('target-display');
@@ -721,9 +778,15 @@
                 headingEl.innerHTML = `Tippe alle Pokémon an, die mit <span class="text-blue-600 underline decoration-amber-400 decoration-3">${key}</span> anfangen!`;
             }
 
-            document.getElementById('stat-round').textContent = `${state.currentRound} / ${state.targetQueue.length}`;
-            document.getElementById('stat-found').textContent = `${state.foundTargetsInRound} / ${state.totalTargetsInRound}`;
-            document.getElementById('stat-score').textContent = String(state.score);
+            document.querySelectorAll('[data-stat="round"]').forEach(el => {
+                el.textContent = `${state.currentRound} / ${state.targetQueue.length}`;
+            });
+            document.querySelectorAll('[data-stat="found"]').forEach(el => {
+                el.textContent = `${state.foundTargetsInRound} / ${state.totalTargetsInRound}`;
+            });
+            document.querySelectorAll('[data-stat="score"]').forEach(el => {
+                el.textContent = String(state.score);
+            });
 
             const remaining = state.totalTargetsInRound - state.foundTargetsInRound;
             const hintEl = document.getElementById('round-hint');
@@ -857,7 +920,13 @@
         window.addEventListener('DOMContentLoaded', async () => {
             await loadActivePokemonPool(false);
 
-            document.getElementById('btn-toggle-settings').addEventListener('click', toggleSettingsDrawer);
+            document.getElementById('btn-toggle-settings').addEventListener('click', () => setSettingsOpen(true));
+            document.getElementById('btn-close-settings').addEventListener('click', () => setSettingsOpen(false));
+            document.getElementById('btn-apply-settings').addEventListener('click', () => setSettingsOpen(false));
+            document.getElementById('settings-backdrop').addEventListener('click', () => setSettingsOpen(false));
+            document.addEventListener('keydown', (e) => {
+                if (e.key === 'Escape') setSettingsOpen(false);
+            });
 
             document.getElementById('btn-mode-letter').addEventListener('click', () => {
                 if (state.gameMode === 'letter') return;
