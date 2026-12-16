@@ -2,136 +2,487 @@
 <html lang="de">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Pokémon Buchstaben-schreiben – Schreiben üben</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Pokémon Buchstaben nachzeichnen</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
+    <script src="data/pokemon_data.js"></script>
     <script src="nav.js"></script>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&family=Fredoka:wght@700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Questrial&display=swap" rel="stylesheet">
 
+    <!-- iOS Home-Bildschirm Icons & Favicons -->
     <link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png">
+    <link rel="apple-touch-icon" sizes="167x167" href="icons/apple-touch-icon-167x167.png">
+    <link rel="apple-touch-icon" sizes="152x152" href="icons/apple-touch-icon-152x152.png">
+    <link rel="apple-touch-icon" sizes="120x120" href="icons/apple-touch-icon-120x120.png">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="default">
+    <meta name="apple-mobile-web-app-title" content="Poké Schreiben">
     <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32x32.png">
+    <link rel="icon" type="image/png" sizes="16x16" href="icons/favicon-16x16.png">
     <link rel="shortcut icon" href="icons/favicon.ico" type="image/x-icon">
 
     <style>
-        body { font-family: 'Inter', sans-serif; background-color: #f1f5f9; }
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f8fafc;
+            touch-action: manipulation;
+            -webkit-user-select: none;
+            user-select: none;
+        }
+        .poster-font {
+            font-family: 'Questrial', 'Century Gothic', 'Trebuchet MS', sans-serif;
+        }
         #trace-canvas {
             touch-action: none;
             display: block;
             width: 100%;
             height: 100%;
+            cursor: crosshair;
+        }
+        @keyframes pulseRing {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.04); }
+        }
+        @keyframes shakeBox {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-6px); }
+            75% { transform: translateX(6px); }
+        }
+        .animate-shake-box {
+            animation: shakeBox 0.3s ease-in-out;
         }
     </style>
 </head>
 <body class="text-slate-800 min-h-screen flex flex-col">
 
-    <!-- Kopfzeile -->
-    <header class="bg-white border-b border-slate-200 sticky top-0 z-30 shadow-sm">
-        <div class="max-w-5xl mx-auto px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
-            <div class="flex items-center gap-3">
-                <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-sky-500 to-blue-600 flex items-center justify-center shadow-md text-white font-extrabold text-lg">
-                    ✏️
+    <!-- Kompakte Steuerungs-, Status- & einklappbare Einstellungsleiste (Tablet-optimiert) -->
+    <section class="bg-white border-b border-slate-200 sticky top-0 z-30">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 py-2.5 space-y-2.5">
+            <!-- Zeile 1: Immer sichtbare Hauptleiste -->
+            <div class="flex flex-wrap items-center justify-between gap-2.5">
+                <div class="flex items-center gap-3 min-w-0">
+                    <span class="w-9 h-9 rounded-lg bg-slate-900 text-amber-400 font-bold text-base flex items-center justify-center shrink-0 poster-font">
+                        Aa
+                    </span>
+                    <div class="min-w-0">
+                        <h1 class="text-base sm:text-lg font-bold text-slate-900 leading-tight truncate">Pokémon Buchstaben nachzeichnen</h1>
+                        <p id="pool-badge" class="text-xs text-slate-500 truncate">Bekannte Pokémon • Spur für Spur schreiben</p>
+                    </div>
                 </div>
-                <div>
-                    <h1 class="text-lg sm:text-xl font-bold text-slate-900 leading-tight">Buchstaben nachzeichnen</h1>
-                    <p class="text-xs text-slate-500 hidden sm:block">Fahre den Buchstaben mit dem Finger nach, um das Pokémon aufzudecken!</p>
+
+                <!-- Spielstand -->
+                <div class="flex items-center gap-4 sm:gap-6 order-3 md:order-2 w-full md:w-auto justify-between md:justify-center pt-2 md:pt-0 border-t md:border-t-0 border-slate-100">
+                    <div class="flex items-baseline gap-1.5">
+                        <span class="text-xs font-medium text-slate-500">Buchstabe:</span>
+                        <span id="stat-letter" class="text-sm sm:text-base font-bold text-slate-900 poster-font">A (1 / 26)</span>
+                    </div>
+                    <div class="flex items-baseline gap-1.5">
+                        <span class="text-xs font-medium text-slate-500">Striche:</span>
+                        <span id="stat-strokes" class="text-sm sm:text-base font-bold text-blue-700 tabular-nums">0 / 3</span>
+                    </div>
+                    <div class="flex items-baseline gap-1.5">
+                        <span class="text-xs font-medium text-slate-500">Sterne:</span>
+                        <span id="stat-stars" class="text-sm sm:text-base font-bold text-emerald-600 tabular-nums">0</span>
+                    </div>
+                </div>
+
+                <!-- Hauptaktionen -->
+                <div class="flex items-center gap-2 order-2 md:order-3">
+                    <button id="btn-toggle-settings" type="button" aria-expanded="false" aria-controls="settings-drawer" class="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 font-medium text-xs sm:text-sm border border-slate-300 transition flex items-center gap-1.5 cursor-pointer">
+                        <span>Einstellungen</span>
+                        <span id="settings-chevron" class="text-[10px]">▼</span>
+                    </button>
+                    <button id="btn-sound" type="button" title="Ton an/aus" class="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 font-medium text-xs sm:text-sm border border-slate-300 transition cursor-pointer">
+                        Ton an
+                    </button>
+                    <button id="btn-clear" type="button" class="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 font-medium text-xs sm:text-sm border border-slate-300 transition cursor-pointer">
+                        Neu starten
+                    </button>
+                    <button id="btn-next-top" type="button" class="px-3.5 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white font-semibold text-xs sm:text-sm transition cursor-pointer">
+                        Weiter →
+                    </button>
                 </div>
             </div>
 
-            <div class="flex items-center gap-2">
-                <select id="letter-select" aria-label="Buchstabe wählen" class="bg-slate-50 border border-slate-300 text-slate-800 text-sm font-bold rounded-xl px-3 py-2 cursor-pointer"></select>
-                <button id="btn-clear" type="button" class="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-xs sm:text-sm border border-slate-300 cursor-pointer">
-                    Nochmal
-                </button>
-                <button id="btn-next" type="button" class="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-semibold text-xs sm:text-sm shadow-sm cursor-pointer">
-                    Weiter →
-                </button>
+            <!-- Einklappbare Einstellungen & Buchstaben-Auswahl (Standardmäßig eingeklappt für maximale Zeichenfläche) -->
+            <div id="settings-drawer" class="hidden pt-2.5 border-t border-slate-100 space-y-3 text-xs sm:text-sm">
+                <div class="flex flex-wrap items-center justify-between gap-2.5">
+                    <div class="flex flex-wrap items-center gap-2">
+                        <!-- Schreibweise: Großbuchstaben vs. Kleinbuchstaben -->
+                        <div class="inline-flex rounded-lg border border-slate-300 bg-slate-100 p-0.5" role="group" aria-label="Schreibweise wählen">
+                            <button id="btn-case-upper" type="button" class="px-2.5 py-1 rounded-md text-xs font-semibold bg-white text-slate-900 shadow-2xs transition cursor-pointer">
+                                Großbuchstaben (A–Z)
+                            </button>
+                            <button id="btn-case-lower" type="button" class="px-2.5 py-1 rounded-md text-xs font-medium text-slate-600 hover:text-slate-900 transition cursor-pointer">
+                                Kleinbuchstaben (a–z)
+                            </button>
+                        </div>
+
+                        <!-- Spurbreite / Genauigkeit -->
+                        <select id="opt-tolerance" aria-label="Genauigkeit" class="bg-white border border-slate-300 text-slate-700 text-xs sm:text-sm rounded-lg px-2.5 py-1.5 focus:outline-none focus:ring-2 focus:ring-blue-500 cursor-pointer">
+                            <option value="wide" selected>Breite Spur (Vorschule)</option>
+                            <option value="normal">Normale Spur (Standard)</option>
+                            <option value="strict">Schmale Spur (Profi)</option>
+                        </select>
+                    </div>
+
+                    <span class="text-xs text-slate-500">Direkt zu einem Buchstaben springen:</span>
+                </div>
+
+                <!-- Schnelle Buchstaben-Chips -->
+                <div id="letter-chips-container" class="flex flex-wrap gap-1.5 max-h-32 overflow-y-auto py-0.5">
+                    <!-- Dynamische Buchstaben-Chips -->
+                </div>
             </div>
         </div>
-    </header>
+    </section>
 
     <!-- Hauptbereich -->
-    <main class="flex-1 max-w-5xl w-full mx-auto px-4 sm:px-6 py-5 grid grid-cols-1 md:grid-cols-12 gap-5 items-center">
+    <main class="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 py-4 sm:py-5 grid grid-cols-1 md:grid-cols-12 gap-5 items-stretch">
 
         <!-- Linke Zeichenfläche (7 Spalten) -->
-        <div class="md:col-span-7 bg-white rounded-3xl p-4 shadow-md border-2 border-slate-200 flex flex-col items-center">
-            <div class="w-full flex items-center justify-between mb-2 px-1">
-                <span class="text-xs font-bold uppercase tracking-wider text-slate-500">
-                    Zeichne den Buchstaben nach:
-                </span>
-                <span id="progress-badge" class="text-xs font-extrabold px-2.5 py-1 rounded-full bg-sky-100 text-sky-800">
-                    0 % ausgemalt
+        <div class="md:col-span-7 bg-white rounded-2xl p-4 sm:p-5 shadow-2xs border border-slate-200 flex flex-col justify-between gap-3">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+                <div class="flex items-center gap-2">
+                    <span id="stroke-step-pill" class="px-2.5 py-1 rounded-lg bg-blue-50 text-blue-800 border border-blue-200 text-xs font-semibold">
+                        Strich 1: Starte am Punkt ①
+                    </span>
+                </div>
+                <span id="feedback-pill" class="text-xs font-medium text-slate-500">
+                    Folge der Linie bis zum Zielpunkt
                 </span>
             </div>
 
-            <div id="canvas-box" class="w-full aspect-square max-w-[420px] rounded-2xl bg-sky-50/70 border-2 border-dashed border-sky-300 relative overflow-hidden">
+            <div id="canvas-box" class="w-full aspect-square max-w-[440px] mx-auto rounded-2xl bg-slate-50/80 border-2 border-slate-200 relative overflow-hidden">
                 <canvas id="trace-canvas"></canvas>
+            </div>
+
+            <!-- Fortschrittsbalken der Schreibstriche -->
+            <div class="flex items-center gap-2 pt-1">
+                <span class="text-xs font-medium text-slate-500 shrink-0">Fortschritt:</span>
+                <div id="stroke-progress-bars" class="flex-1 flex gap-1.5 h-2.5">
+                    <!-- Dynamische Segmente pro Strich -->
+                </div>
             </div>
         </div>
 
         <!-- Rechte Belohnungs-Karte mit Pokémon (5 Spalten) -->
-        <div class="md:col-span-5 bg-white rounded-3xl p-6 shadow-md border-2 border-slate-200 flex flex-col items-center text-center">
-            <span id="reward-status" class="px-3 py-1 rounded-full bg-amber-100 text-amber-800 text-xs font-bold uppercase tracking-wider mb-3">
-                Verstecktes Pokémon
-            </span>
-
-            <div class="w-44 h-44 sm:w-52 sm:h-52 rounded-2xl bg-gradient-to-b from-slate-50 to-slate-100 border border-slate-200 flex items-center justify-center p-3 mb-4 relative overflow-hidden">
-                <img id="reward-img" src="" alt="Pokémon" class="max-w-full max-h-full object-contain transition-all duration-500 brightness-0 opacity-20 scale-90">
+        <div class="md:col-span-5 bg-white rounded-2xl p-5 sm:p-6 shadow-2xs border border-slate-200 flex flex-col items-center justify-between text-center gap-4">
+            <div class="w-full flex items-center justify-between">
+                <span id="reward-status" class="px-2.5 py-1 rounded-md bg-amber-50 text-amber-800 border border-amber-200 text-xs font-semibold">
+                    Verstecktes Pokémon
+                </span>
+                <button id="btn-speak" type="button" class="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-300 text-xs font-semibold flex items-center gap-1.5 transition cursor-pointer active:scale-95">
+                    <span>🔊</span>
+                    <span>Anhören</span>
+                </button>
             </div>
 
-            <h2 id="reward-title" class="text-2xl font-extrabold text-slate-900 mb-1">
-                Schreibe das „A“!
-            </h2>
-            <p id="reward-sub" class="text-sm text-slate-500 mb-4">
-                Fahre den Buchstaben links mit dem Finger oder der Maus nach.
-            </p>
+            <div class="w-44 h-44 sm:w-52 sm:h-52 rounded-2xl bg-gradient-to-b from-sky-50/80 via-slate-50 to-emerald-50/60 border border-slate-200 flex items-center justify-center p-4 relative overflow-hidden">
+                <img id="reward-img" src="" alt="Pokémon" class="max-w-full max-h-full object-contain transition-all duration-500 brightness-0 opacity-20 scale-90 pointer-events-none">
+            </div>
 
-            <button id="btn-reward-next" type="button" class="hidden w-full py-3.5 px-5 rounded-2xl bg-gradient-to-r from-emerald-500 to-teal-600 hover:from-emerald-600 hover:to-teal-700 text-white font-extrabold text-base shadow-md cursor-pointer">
-                Nächster Buchstabe →
-            </button>
+            <div class="space-y-1">
+                <h2 id="reward-title" class="poster-font text-2xl sm:text-3xl font-bold text-slate-900">
+                    Schreibe das „A“!
+                </h2>
+                <p id="reward-sub" class="text-xs sm:text-sm text-slate-500">
+                    Zeichne alle Striche in der richtigen Reihenfolge nach, um das Pokémon zu befreien.
+                </p>
+            </div>
+
+            <div class="w-full flex gap-2.5 pt-1">
+                <button id="btn-new-poke" type="button" class="flex-1 py-2.5 px-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-xs sm:text-sm border border-slate-300 transition cursor-pointer">
+                    Anderes Pokémon
+                </button>
+                <button id="btn-reward-next" type="button" class="hidden flex-1 py-2.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs sm:text-sm shadow-sm transition cursor-pointer">
+                    Nächster Buchstabe →
+                </button>
+            </div>
         </div>
 
     </main>
 
     <script>
-        const TRACE_DATA = [
-            { letter: 'A', poke: 'Abra', id: 63 },
-            { letter: 'B', poke: 'Bisasam', id: 1 },
-            { letter: 'C', poke: 'Celebi', id: 251 },
-            { letter: 'D', poke: 'Dragonir', id: 148 },
-            { letter: 'E', poke: 'Evoli', id: 133 },
-            { letter: 'F', poke: 'Fukano', id: 58 },
-            { letter: 'G', poke: 'Glumanda', id: 4 },
-            { letter: 'H', poke: 'Habitak', id: 21 },
-            { letter: 'I', poke: 'Ibitak', id: 22 },
-            { letter: 'J', poke: 'Jugong', id: 87 },
-            { letter: 'K', poke: 'Karpador', id: 129 },
-            { letter: 'L', poke: 'Lapras', id: 131 },
-            { letter: 'M', poke: 'Mauzi', id: 52 },
-            { letter: 'N', poke: 'Nebulak', id: 92 },
-            { letter: 'O', poke: 'Onix', id: 95 },
-            { letter: 'P', poke: 'Pikachu', id: 25 },
-            { letter: 'Q', poke: 'Quapsel', id: 60 },
-            { letter: 'R', poke: 'Relaxo', id: 143 },
-            { letter: 'S', poke: 'Schiggy', id: 7 },
-            { letter: 'T', poke: 'Tragosso', id: 104 },
-            { letter: 'U', poke: 'Ursaring', id: 217 },
-            { letter: 'V', poke: 'Vulpix', id: 37 },
-            { letter: 'W', poke: 'Wuffels', id: 744 },
-            { letter: 'X', poke: 'Xatu', id: 178 },
-            { letter: 'Y', poke: 'Yveltal', id: 717 },
-            { letter: 'Z', poke: 'Zubat', id: 41 }
+        const ALPHABET = "ABCDEFGHIJKLMNOPQRSTUVWXYZ".split("");
+
+        // Fallback-Pokémon für alle Buchstaben A–Z
+        const FALLBACK_POKEMON = [
+            { id: 63, de: "Abra", top250: true },
+            { id: 1, de: "Bisasam", top250: true },
+            { id: 251, de: "Celebi", top250: true },
+            { id: 148, de: "Dragonir", top250: true },
+            { id: 133, de: "Evoli", top250: true },
+            { id: 58, de: "Fukano", top250: true },
+            { id: 4, de: "Glumanda", top250: true },
+            { id: 813, de: "Hopplo", top250: true },
+            { id: 686, de: "Iscalar", top250: true },
+            { id: 87, de: "Jugong", top250: true },
+            { id: 129, de: "Karpador", top250: true },
+            { id: 131, de: "Lapras", top250: true },
+            { id: 52, de: "Mauzi", top250: true },
+            { id: 92, de: "Nebulak", top250: true },
+            { id: 95, de: "Onix", top250: true },
+            { id: 25, de: "Pikachu", top250: true },
+            { id: 60, de: "Quapsel", top250: true },
+            { id: 143, de: "Relaxo", top250: true },
+            { id: 7, de: "Schiggy", top250: true },
+            { id: 104, de: "Tragosso", top250: true },
+            { id: 217, de: "Ursaring", top250: true },
+            { id: 37, de: "Vulpix", top250: true },
+            { id: 831, de: "Wolly", top250: true },
+            { id: 178, de: "Xatu", top250: true },
+            { id: 717, de: "Yveltal", top250: true },
+            { id: 41, de: "Zubat", top250: true }
         ];
 
+        /**
+         * Normierte Schreibpfade (0.0 .. 1.0) in pädagogischer Schreibrichtung (von oben nach unten, links nach rechts)
+         * für alle Großbuchstaben A–Z und Kleinbuchstaben a–z.
+         */
+        const LETTER_STROKES = {
+            // --- GROSSBUCHSTABEN (A-Z) ---
+            A: [
+                [[0.50, 0.18], [0.36, 0.49], [0.22, 0.80]],
+                [[0.50, 0.18], [0.64, 0.49], [0.78, 0.80]],
+                [[0.33, 0.56], [0.50, 0.56], [0.67, 0.56]]
+            ],
+            B: [
+                [[0.30, 0.18], [0.30, 0.49], [0.30, 0.80]],
+                [[0.30, 0.18], [0.54, 0.19], [0.66, 0.28], [0.64, 0.41], [0.48, 0.48], [0.30, 0.48]],
+                [[0.30, 0.48], [0.56, 0.49], [0.69, 0.60], [0.67, 0.74], [0.50, 0.80], [0.30, 0.80]]
+            ],
+            C: [
+                [[0.72, 0.28], [0.56, 0.18], [0.36, 0.23], [0.25, 0.40], [0.25, 0.60], [0.36, 0.76], [0.56, 0.80], [0.72, 0.70]]
+            ],
+            D: [
+                [[0.28, 0.18], [0.28, 0.49], [0.28, 0.80]],
+                [[0.28, 0.18], [0.52, 0.20], [0.69, 0.34], [0.72, 0.50], [0.68, 0.67], [0.50, 0.79], [0.28, 0.80]]
+            ],
+            E: [
+                [[0.30, 0.18], [0.30, 0.49], [0.30, 0.80]],
+                [[0.30, 0.18], [0.51, 0.18], [0.70, 0.18]],
+                [[0.30, 0.49], [0.48, 0.49], [0.64, 0.49]],
+                [[0.30, 0.80], [0.51, 0.80], [0.71, 0.80]]
+            ],
+            F: [
+                [[0.30, 0.18], [0.30, 0.49], [0.30, 0.80]],
+                [[0.30, 0.18], [0.51, 0.18], [0.70, 0.18]],
+                [[0.30, 0.49], [0.48, 0.49], [0.64, 0.49]]
+            ],
+            G: [
+                [[0.72, 0.28], [0.55, 0.18], [0.35, 0.23], [0.24, 0.41], [0.25, 0.61], [0.37, 0.77], [0.57, 0.80], [0.72, 0.68], [0.72, 0.52], [0.52, 0.52]]
+            ],
+            H: [
+                [[0.28, 0.18], [0.28, 0.49], [0.28, 0.80]],
+                [[0.72, 0.18], [0.72, 0.49], [0.72, 0.80]],
+                [[0.28, 0.49], [0.50, 0.49], [0.72, 0.49]]
+            ],
+            I: [
+                [[0.50, 0.18], [0.50, 0.49], [0.50, 0.80]]
+            ],
+            J: [
+                [[0.64, 0.18], [0.64, 0.48], [0.63, 0.69], [0.51, 0.80], [0.36, 0.76], [0.29, 0.64]]
+            ],
+            K: [
+                [[0.30, 0.18], [0.30, 0.49], [0.30, 0.80]],
+                [[0.70, 0.18], [0.50, 0.34], [0.30, 0.50]],
+                [[0.36, 0.46], [0.54, 0.63], [0.72, 0.80]]
+            ],
+            L: [
+                [[0.30, 0.18], [0.30, 0.49], [0.30, 0.80], [0.51, 0.80], [0.70, 0.80]]
+            ],
+            M: [
+                [[0.22, 0.80], [0.22, 0.49], [0.22, 0.18]],
+                [[0.22, 0.18], [0.36, 0.40], [0.50, 0.60]],
+                [[0.50, 0.60], [0.64, 0.40], [0.78, 0.18]],
+                [[0.78, 0.18], [0.78, 0.49], [0.78, 0.80]]
+            ],
+            N: [
+                [[0.26, 0.80], [0.26, 0.49], [0.26, 0.18]],
+                [[0.26, 0.18], [0.50, 0.49], [0.74, 0.80]],
+                [[0.74, 0.80], [0.74, 0.49], [0.74, 0.18]]
+            ],
+            O: [
+                [[0.50, 0.18], [0.31, 0.24], [0.23, 0.44], [0.25, 0.65], [0.40, 0.79], [0.60, 0.79], [0.75, 0.65], [0.77, 0.44], [0.69, 0.24], [0.50, 0.18]]
+            ],
+            P: [
+                [[0.30, 0.18], [0.30, 0.49], [0.30, 0.80]],
+                [[0.30, 0.18], [0.54, 0.19], [0.68, 0.29], [0.67, 0.43], [0.52, 0.51], [0.30, 0.51]]
+            ],
+            Q: [
+                [[0.50, 0.18], [0.31, 0.24], [0.23, 0.44], [0.25, 0.65], [0.40, 0.79], [0.60, 0.79], [0.75, 0.65], [0.77, 0.44], [0.69, 0.24], [0.50, 0.18]],
+                [[0.56, 0.64], [0.68, 0.74], [0.79, 0.83]]
+            ],
+            R: [
+                [[0.30, 0.18], [0.30, 0.49], [0.30, 0.80]],
+                [[0.30, 0.18], [0.54, 0.19], [0.68, 0.28], [0.67, 0.42], [0.52, 0.50], [0.30, 0.50]],
+                [[0.46, 0.50], [0.59, 0.65], [0.71, 0.80]]
+            ],
+            S: [
+                [[0.68, 0.26], [0.52, 0.18], [0.34, 0.22], [0.30, 0.36], [0.44, 0.47], [0.62, 0.54], [0.70, 0.67], [0.61, 0.79], [0.42, 0.80], [0.28, 0.72]]
+            ],
+            T: [
+                [[0.22, 0.18], [0.50, 0.18], [0.78, 0.18]],
+                [[0.50, 0.18], [0.50, 0.49], [0.50, 0.80]]
+            ],
+            U: [
+                [[0.27, 0.18], [0.27, 0.48], [0.30, 0.69], [0.44, 0.80], [0.56, 0.80], [0.70, 0.69], [0.73, 0.48], [0.73, 0.18]]
+            ],
+            V: [
+                [[0.24, 0.18], [0.37, 0.49], [0.50, 0.80]],
+                [[0.50, 0.80], [0.63, 0.49], [0.76, 0.18]]
+            ],
+            W: [
+                [[0.18, 0.18], [0.26, 0.49], [0.34, 0.80]],
+                [[0.34, 0.80], [0.42, 0.56], [0.50, 0.36]],
+                [[0.50, 0.36], [0.58, 0.56], [0.66, 0.80]],
+                [[0.66, 0.80], [0.74, 0.49], [0.82, 0.18]]
+            ],
+            X: [
+                [[0.25, 0.18], [0.50, 0.49], [0.75, 0.80]],
+                [[0.75, 0.18], [0.50, 0.49], [0.25, 0.80]]
+            ],
+            Y: [
+                [[0.24, 0.18], [0.37, 0.34], [0.50, 0.50]],
+                [[0.76, 0.18], [0.63, 0.34], [0.50, 0.50]],
+                [[0.50, 0.50], [0.50, 0.65], [0.50, 0.80]]
+            ],
+            Z: [
+                [[0.24, 0.18], [0.50, 0.18], [0.76, 0.18]],
+                [[0.76, 0.18], [0.50, 0.49], [0.24, 0.80]],
+                [[0.24, 0.80], [0.50, 0.80], [0.76, 0.80]]
+            ],
+
+            // --- KLEINBUCHSTABEN (a-z) ---
+            a: [
+                [[0.64, 0.44], [0.48, 0.38], [0.33, 0.45], [0.29, 0.60], [0.35, 0.75], [0.50, 0.80], [0.64, 0.72]],
+                [[0.65, 0.39], [0.65, 0.60], [0.65, 0.80]]
+            ],
+            b: [
+                [[0.32, 0.18], [0.32, 0.49], [0.32, 0.80]],
+                [[0.32, 0.46], [0.48, 0.38], [0.64, 0.44], [0.69, 0.60], [0.63, 0.75], [0.47, 0.80], [0.32, 0.73]]
+            ],
+            c: [
+                [[0.67, 0.46], [0.52, 0.38], [0.36, 0.43], [0.29, 0.59], [0.36, 0.75], [0.52, 0.80], [0.67, 0.72]]
+            ],
+            d: [
+                [[0.68, 0.46], [0.52, 0.38], [0.36, 0.44], [0.31, 0.60], [0.37, 0.75], [0.53, 0.80], [0.68, 0.73]],
+                [[0.68, 0.18], [0.68, 0.49], [0.68, 0.80]]
+            ],
+            e: [
+                [[0.31, 0.58], [0.50, 0.58], [0.68, 0.58], [0.65, 0.43], [0.50, 0.38], [0.34, 0.45], [0.30, 0.61], [0.38, 0.76], [0.54, 0.80], [0.67, 0.73]]
+            ],
+            f: [
+                [[0.64, 0.23], [0.52, 0.18], [0.43, 0.26], [0.43, 0.53], [0.43, 0.80]],
+                [[0.29, 0.42], [0.45, 0.42], [0.62, 0.42]]
+            ],
+            g: [
+                [[0.66, 0.44], [0.50, 0.38], [0.35, 0.44], [0.31, 0.58], [0.37, 0.71], [0.52, 0.75], [0.66, 0.68]],
+                [[0.67, 0.39], [0.67, 0.65], [0.65, 0.83], [0.52, 0.92], [0.36, 0.89]]
+            ],
+            h: [
+                [[0.31, 0.18], [0.31, 0.49], [0.31, 0.80]],
+                [[0.31, 0.51], [0.44, 0.39], [0.60, 0.40], [0.67, 0.54], [0.67, 0.80]]
+            ],
+            i: [
+                [[0.50, 0.40], [0.50, 0.60], [0.50, 0.80]],
+                [[0.50, 0.23], [0.50, 0.25]]
+            ],
+            j: [
+                [[0.56, 0.40], [0.56, 0.66], [0.53, 0.84], [0.41, 0.92], [0.31, 0.86]],
+                [[0.56, 0.23], [0.56, 0.25]]
+            ],
+            k: [
+                [[0.33, 0.18], [0.33, 0.49], [0.33, 0.80]],
+                [[0.66, 0.39], [0.50, 0.50], [0.33, 0.60]],
+                [[0.43, 0.54], [0.56, 0.67], [0.68, 0.80]]
+            ],
+            l: [
+                [[0.50, 0.18], [0.50, 0.49], [0.50, 0.80]]
+            ],
+            m: [
+                [[0.20, 0.39], [0.20, 0.60], [0.20, 0.80]],
+                [[0.20, 0.48], [0.31, 0.39], [0.44, 0.41], [0.50, 0.53], [0.50, 0.80]],
+                [[0.50, 0.48], [0.61, 0.39], [0.74, 0.41], [0.80, 0.53], [0.80, 0.80]]
+            ],
+            n: [
+                [[0.31, 0.39], [0.31, 0.60], [0.31, 0.80]],
+                [[0.31, 0.50], [0.44, 0.39], [0.60, 0.40], [0.67, 0.54], [0.67, 0.80]]
+            ],
+            o: [
+                [[0.50, 0.38], [0.34, 0.44], [0.29, 0.59], [0.34, 0.74], [0.50, 0.80], [0.66, 0.74], [0.71, 0.59], [0.66, 0.44], [0.50, 0.38]]
+            ],
+            p: [
+                [[0.32, 0.39], [0.32, 0.66], [0.32, 0.92]],
+                [[0.32, 0.46], [0.48, 0.38], [0.64, 0.44], [0.69, 0.60], [0.63, 0.75], [0.47, 0.80], [0.32, 0.73]]
+            ],
+            q: [
+                [[0.68, 0.46], [0.52, 0.38], [0.36, 0.44], [0.31, 0.60], [0.37, 0.75], [0.53, 0.80], [0.68, 0.73]],
+                [[0.68, 0.39], [0.68, 0.66], [0.68, 0.92]]
+            ],
+            r: [
+                [[0.36, 0.39], [0.36, 0.60], [0.36, 0.80]],
+                [[0.36, 0.51], [0.46, 0.40], [0.59, 0.39], [0.67, 0.44]]
+            ],
+            s: [
+                [[0.64, 0.45], [0.50, 0.38], [0.35, 0.42], [0.34, 0.53], [0.50, 0.59], [0.65, 0.65], [0.63, 0.76], [0.48, 0.80], [0.33, 0.74]]
+            ],
+            t: [
+                [[0.48, 0.22], [0.48, 0.51], [0.48, 0.72], [0.55, 0.80], [0.65, 0.78]],
+                [[0.33, 0.40], [0.49, 0.40], [0.64, 0.40]]
+            ],
+            u: [
+                [[0.32, 0.39], [0.32, 0.63], [0.38, 0.77], [0.52, 0.80], [0.66, 0.71]],
+                [[0.67, 0.39], [0.67, 0.60], [0.67, 0.80]]
+            ],
+            v: [
+                [[0.29, 0.39], [0.39, 0.60], [0.50, 0.80]],
+                [[0.50, 0.80], [0.61, 0.60], [0.71, 0.39]]
+            ],
+            w: [
+                [[0.21, 0.39], [0.28, 0.60], [0.35, 0.80]],
+                [[0.35, 0.80], [0.42, 0.62], [0.50, 0.46]],
+                [[0.50, 0.46], [0.58, 0.62], [0.65, 0.80]],
+                [[0.65, 0.80], [0.72, 0.60], [0.79, 0.39]]
+            ],
+            x: [
+                [[0.30, 0.39], [0.50, 0.60], [0.70, 0.80]],
+                [[0.70, 0.39], [0.50, 0.60], [0.30, 0.80]]
+            ],
+            y: [
+                [[0.30, 0.39], [0.40, 0.60], [0.50, 0.78]],
+                [[0.70, 0.39], [0.55, 0.66], [0.40, 0.92]]
+            ],
+            z: [
+                [[0.30, 0.39], [0.50, 0.39], [0.70, 0.39]],
+                [[0.70, 0.39], [0.50, 0.60], [0.30, 0.80]],
+                [[0.30, 0.80], [0.50, 0.80], [0.70, 0.80]]
+            ]
+        };
+
         const state = {
-            index: 0,
+            letterIndex: 0,
+            letterCase: 'upper', // 'upper' | 'lower'
+            toleranceMode: 'normal', // 'wide' | 'normal' | 'strict'
+            soundOn: true,
+            stars: 0,
+
+            // Pool aus pokemon_data.js (gesteuert über nav.js -> window.PokemonPoolStore)
+            poolMode: 'top250',
+            pokemonByLetter: {},
+            currentPokemon: null,
+
+            // Zeichen-Fortschritt (strenge Strich-für-Strich-Verfolgung)
+            strokes: [],            // Array von Pfade: [ [{x, y}, ...], ... ]
+            activeStrokeIdx: 0,     // Welcher Strich gerade dran ist
+            activeWaypointIdx: 0,   // Wie viele Wegpunkte dieses Strichs bereits erreicht wurden
             isDrawing: false,
-            completed: false,
-            targetPixels: [],
-            userStrokes: [],
-            currentStroke: []
+            liveCursor: null,
+            completed: false
         };
 
         const canvas = document.getElementById('trace-canvas');
@@ -141,135 +492,380 @@
             return `https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/${id}.png`;
         }
 
-        function playCelebration() {
-            if (typeof Tone === 'undefined') return;
+        function getFirstLetter(name) {
+            if (!name) return "";
+            return name.trim().normalize("NFD").replace(/[\u0300-\u036f]/g, "").charAt(0).toUpperCase();
+        }
+
+        function getPoolModeLabel(mode) {
+            return mode === 'all' ? 'Alle Pokémon' : 'Bekannte Pokémon';
+        }
+
+        function getToleranceRadius() {
+            const W = canvas.width || 360;
+            if (state.toleranceMode === 'wide') return Math.max(30, W * 0.115);
+            if (state.toleranceMode === 'strict') return Math.max(18, W * 0.068);
+            return Math.max(24, W * 0.09);
+        }
+
+        function speakText(text) {
+            if (!state.soundOn || !('speechSynthesis' in window)) return;
+            try {
+                window.speechSynthesis.cancel();
+                const u = new SpeechSynthesisUtterance(text);
+                u.lang = 'de-DE';
+                u.rate = 0.88;
+                window.speechSynthesis.speak(u);
+            } catch (e) {}
+        }
+
+        function playTone(type) {
+            if (!state.soundOn || typeof Tone === 'undefined') return;
             try {
                 if (Tone.context.state !== 'running') Tone.start();
                 const synth = new Tone.Synth().toDestination();
                 const now = Tone.now();
-                synth.triggerAttackRelease('C5', '16n', now);
-                synth.triggerAttackRelease('E5', '16n', now + 0.08);
-                synth.triggerAttackRelease('G5', '16n', now + 0.16);
-                synth.triggerAttackRelease('C6', '8n', now + 0.24);
+                if (type === 'stroke') {
+                    synth.triggerAttackRelease('G5', '32n', now);
+                } else if (type === 'win') {
+                    synth.triggerAttackRelease('C5', '16n', now);
+                    synth.triggerAttackRelease('E5', '16n', now + 0.08);
+                    synth.triggerAttackRelease('G5', '16n', now + 0.16);
+                    synth.triggerAttackRelease('C6', '8n', now + 0.24);
+                } else if (type === 'slip') {
+                    synth.triggerAttackRelease('E3', '16n', now);
+                }
             } catch (e) {}
+        }
+
+        /**
+         * Lädt den aktiven Pokémon-Pool über window.PokemonPoolStore (nav.js -> data/pokemon_data.js)
+         */
+        async function loadActivePokemonPool() {
+            let rawList = [];
+
+            if (window.PokemonPoolStore && typeof window.PokemonPoolStore.getPokemonList === 'function') {
+                state.poolMode = window.PokemonPoolStore.getMode();
+                rawList = await window.PokemonPoolStore.getPokemonList();
+            } else {
+                const fullSource = Array.isArray(window.POKEMON_DATA) && window.POKEMON_DATA.length > 0
+                    ? window.POKEMON_DATA
+                    : FALLBACK_POKEMON;
+                rawList = state.poolMode === 'all'
+                    ? fullSource
+                    : fullSource.filter(p => p.top250 === true);
+            }
+
+            const byLetter = {};
+            ALPHABET.forEach(l => { byLetter[l] = []; });
+
+            rawList.forEach(p => {
+                if (!p || !p.de) return;
+                const l = getFirstLetter(p.de);
+                if (byLetter[l]) byLetter[l].push(p);
+            });
+
+            // Fallback für eventuell im aktuellen Filter leere Buchstaben (z. B. X/Y bei top250)
+            FALLBACK_POKEMON.forEach(fb => {
+                const l = getFirstLetter(fb.de);
+                if (byLetter[l] && byLetter[l].length === 0) {
+                    byLetter[l].push(fb);
+                }
+            });
+
+            state.pokemonByLetter = byLetter;
+
+            const poolBadge = document.getElementById('pool-badge');
+            if (poolBadge) {
+                poolBadge.textContent = `Pool: ${getPoolModeLabel(state.poolMode)} • Spur für Spur nachzeichnen`;
+            }
+        }
+
+        function pickRandomPokemonForLetter(upperLetter, excludeId = null) {
+            const list = state.pokemonByLetter[upperLetter] || FALLBACK_POKEMON;
+            const filtered = excludeId ? list.filter(p => p.id !== excludeId) : list;
+            const pool = filtered.length > 0 ? filtered : list;
+            return pool[Math.floor(Math.random() * pool.length)];
+        }
+
+        function getActiveChar() {
+            const upper = ALPHABET[state.letterIndex] || 'A';
+            return state.letterCase === 'lower' ? upper.toLowerCase() : upper;
+        }
+
+        /**
+         * Erzeugt fein unterteilte Wegpunkte entlang der Striche des aktuellen Buchstabens
+         */
+        function buildScaledStrokes() {
+            const char = getActiveChar();
+            const rawStrokes = LETTER_STROKES[char] || LETTER_STROKES['A'];
+            const W = canvas.width;
+            const H = canvas.height;
+
+            return rawStrokes.map(normPoints => {
+                const scaled = normPoints.map(([nx, ny]) => ({ x: nx * W, y: ny * H }));
+                // Zwischenpunkte einfügen, damit Kurven und lange Linien lückenlos nachgefahren werden müssen
+                const dense = [];
+                for (let i = 0; i < scaled.length - 1; i++) {
+                    const p0 = scaled[i];
+                    const p1 = scaled[i + 1];
+                    const dist = Math.hypot(p1.x - p0.x, p1.y - p0.y);
+                    const steps = Math.max(2, Math.ceil(dist / (W * 0.045)));
+                    for (let s = 0; s < steps; s++) {
+                        const t = s / steps;
+                        dense.push({
+                            x: p0.x + (p1.x - p0.x) * t,
+                            y: p0.y + (p1.y - p0.y) * t
+                        });
+                    }
+                }
+                dense.push(scaled[scaled.length - 1]);
+                return dense;
+            });
         }
 
         function resizeCanvas() {
             const box = document.getElementById('canvas-box');
+            if (!box) return;
             const rect = box.getBoundingClientRect();
             const size = Math.max(260, Math.floor(rect.width));
             canvas.width = size;
             canvas.height = size;
-            computeTargetPixels();
+            state.strokes = buildScaledStrokes();
             redrawCanvas();
         }
 
-        /**
-         * Berechnet die Pixel des Zielbuchstabens, um den Ausmal-Fortschritt zu messen
-         */
-        function computeTargetPixels() {
-            const off = document.createElement('canvas');
-            off.width = canvas.width;
-            off.height = canvas.height;
-            const octx = off.getContext('2d');
-            const letter = TRACE_DATA[state.index].letter;
+        function renderLetterChips() {
+            const container = document.getElementById('letter-chips-container');
+            if (!container) return;
+            container.innerHTML = '';
 
-            octx.fillStyle = '#000';
-            octx.textAlign = 'center';
-            octx.textBaseline = 'middle';
-            octx.font = `700 ${Math.round(off.width * 0.72)}px "Fredoka", "Arial Black", sans-serif`;
-            octx.fillText(letter, off.width / 2, off.height * 0.53);
+            ALPHABET.forEach((upper, idx) => {
+                const display = state.letterCase === 'lower' ? upper.toLowerCase() : upper;
+                const isCurrent = idx === state.letterIndex;
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.textContent = display;
+                btn.className = isCurrent
+                    ? 'w-8 h-8 rounded-lg text-xs font-bold bg-blue-600 text-white border border-blue-700 transition cursor-pointer poster-font'
+                    : 'w-8 h-8 rounded-lg text-xs font-semibold bg-white text-slate-700 border border-slate-200 hover:bg-slate-100 transition cursor-pointer poster-font';
 
-            const imgData = octx.getImageData(0, 0, off.width, off.height).data;
-            const pts = [];
-            const step = 6; // Raster-Abtastung für schnelle Prüfung
-            for (let y = 0; y < off.height; y += step) {
-                for (let x = 0; x < off.width; x += step) {
-                    const alpha = imgData[(y * off.width + x) * 4 + 3];
-                    if (alpha > 128) pts.push({ x, y });
-                }
+                btn.addEventListener('click', () => loadLetter(idx));
+                container.appendChild(btn);
+            });
+        }
+
+        function updateStatusUI() {
+            const char = getActiveChar();
+            const totalStrokes = state.strokes.length;
+            const doneStrokes = state.completed ? totalStrokes : state.activeStrokeIdx;
+
+            document.getElementById('stat-letter').textContent = `${char} (${state.letterIndex + 1} / 26)`;
+            document.getElementById('stat-strokes').textContent = `${doneStrokes} / ${totalStrokes}`;
+            document.getElementById('stat-stars').textContent = String(state.stars);
+
+            const stepPill = document.getElementById('stroke-step-pill');
+            if (state.completed) {
+                stepPill.className = 'px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-800 border border-emerald-200 text-xs font-semibold';
+                stepPill.textContent = `Fertig! Alle ${totalStrokes} Striche richtig geschrieben`;
+            } else {
+                stepPill.className = 'px-2.5 py-1 rounded-lg bg-blue-50 text-blue-800 border border-blue-200 text-xs font-semibold';
+                stepPill.textContent = `Strich ${state.activeStrokeIdx + 1} von ${totalStrokes}: Starte bei ①`;
             }
-            state.targetPixels = pts;
+
+            // Fortschritts-Segmente aktualisieren
+            const barsContainer = document.getElementById('stroke-progress-bars');
+            barsContainer.innerHTML = '';
+            for (let i = 0; i < totalStrokes; i++) {
+                const seg = document.createElement('div');
+                seg.className = 'flex-1 rounded-full bg-slate-200 overflow-hidden';
+                const fill = document.createElement('div');
+
+                let pct = 0;
+                if (state.completed || i < state.activeStrokeIdx) {
+                    pct = 100;
+                } else if (i === state.activeStrokeIdx) {
+                    const pts = state.strokes[i] || [];
+                    pct = pts.length > 1 ? Math.round((state.activeWaypointIdx / (pts.length - 1)) * 100) : 0;
+                }
+
+                fill.style.width = `${pct}%`;
+                fill.className = pct === 100
+                    ? 'h-full bg-emerald-500 transition-all duration-150'
+                    : 'h-full bg-blue-600 transition-all duration-75';
+
+                seg.appendChild(fill);
+                barsContainer.appendChild(seg);
+            }
+        }
+
+        function setFeedbackText(text, tone = 'neutral') {
+            const el = document.getElementById('feedback-pill');
+            if (!el) return;
+            el.textContent = text;
+            if (tone === 'warn') {
+                el.className = 'text-xs font-semibold text-rose-600';
+            } else if (tone === 'good') {
+                el.className = 'text-xs font-semibold text-emerald-700';
+            } else {
+                el.className = 'text-xs font-medium text-slate-500';
+            }
+        }
+
+        function drawSmoothPolyline(points, strokeStyle, lineWidth, dashed = false) {
+            if (!points || points.length === 0) return;
+            ctx.save();
+            ctx.strokeStyle = strokeStyle;
+            ctx.lineWidth = lineWidth;
+            ctx.lineCap = 'round';
+            ctx.lineJoin = 'round';
+            if (dashed) ctx.setLineDash([10, 10]);
+
+            ctx.beginPath();
+            ctx.moveTo(points[0].x, points[0].y);
+            for (let i = 1; i < points.length; i++) {
+                ctx.lineTo(points[i].x, points[i].y);
+            }
+            if (points.length === 1) {
+                ctx.lineTo(points[0].x + 0.1, points[0].y);
+            }
+            ctx.stroke();
+            ctx.restore();
+        }
+
+        function drawArrowHead(fromPt, toPt, color, size) {
+            const angle = Math.atan2(toPt.y - fromPt.y, toPt.x - fromPt.x);
+            ctx.save();
+            ctx.translate(toPt.x, toPt.y);
+            ctx.rotate(angle);
+            ctx.fillStyle = color;
+            ctx.beginPath();
+            ctx.moveTo(size * 0.65, 0);
+            ctx.lineTo(-size * 0.55, -size * 0.55);
+            ctx.lineTo(-size * 0.3, 0);
+            ctx.lineTo(-size * 0.55, size * 0.55);
+            ctx.closePath();
+            ctx.fill();
+            ctx.restore();
+        }
+
+        function drawNumberBadge(x, y, num, bgColor) {
+            const r = Math.max(13, canvas.width * 0.036);
+            ctx.save();
+            ctx.beginPath();
+            ctx.arc(x, y, r, 0, Math.PI * 2);
+            ctx.fillStyle = bgColor;
+            ctx.fill();
+            ctx.lineWidth = 2.5;
+            ctx.strokeStyle = '#ffffff';
+            ctx.stroke();
+
+            ctx.fillStyle = '#ffffff';
+            ctx.font = `700 ${Math.round(r * 1.1)}px "Inter", sans-serif`;
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText(String(num), x, y + 0.5);
+            ctx.restore();
         }
 
         function redrawCanvas() {
             const W = canvas.width;
             const H = canvas.height;
-            const letter = TRACE_DATA[state.index].letter;
-
             ctx.clearRect(0, 0, W, H);
 
-            // Hilfslinien (Grundschule)
+            // 1. Schreiblineatur (Dachlinie, Mittellinie, Grundlinie, Kellerlinie)
             ctx.save();
-            ctx.strokeStyle = '#bae6fd';
-            ctx.lineWidth = 2;
+            ctx.lineWidth = 1.5;
+            // Dachlinie (Großbuchstaben-Oberkante)
+            ctx.strokeStyle = '#cbd5e1';
             ctx.beginPath();
-            ctx.moveTo(0, H * 0.2); ctx.lineTo(W, H * 0.2);
-            ctx.moveTo(0, H * 0.8); ctx.lineTo(W, H * 0.8);
+            ctx.moveTo(0, H * 0.18); ctx.lineTo(W, H * 0.18);
+            // Grundlinie
+            ctx.moveTo(0, H * 0.80); ctx.lineTo(W, H * 0.80);
             ctx.stroke();
-            ctx.setLineDash([8, 8]);
+
+            // Mittellinie (Kleinbuchstaben-Oberkante, gestrichelt)
+            ctx.setLineDash([7, 7]);
+            ctx.strokeStyle = '#93c5fd';
             ctx.beginPath();
-            ctx.moveTo(0, H * 0.5); ctx.lineTo(W, H * 0.5);
+            ctx.moveTo(0, H * 0.39); ctx.lineTo(W, H * 0.39);
+            // Kellerlinie (für g, j, p, q, y)
+            ctx.moveTo(0, H * 0.92); ctx.lineTo(W, H * 0.92);
             ctx.stroke();
             ctx.restore();
 
-            // 1. Grauer Hintergrund-Buchstabe als Spur
-            ctx.save();
-            ctx.textAlign = 'center';
-            ctx.textBaseline = 'middle';
-            ctx.font = `700 ${Math.round(W * 0.72)}px "Fredoka", "Arial Black", sans-serif`;
-            ctx.fillStyle = '#e2e8f0';
-            ctx.fillText(letter, W / 2, H * 0.53);
+            const trackWidth = Math.max(26, W * 0.085);
 
-            // Gestrichelte Umrandung
-            ctx.setLineDash([10, 8]);
-            ctx.lineWidth = 3;
-            ctx.strokeStyle = '#94a3b8';
-            ctx.strokeText(letter, W / 2, H * 0.53);
-            ctx.restore();
+            // 2. Alle vorgegebenen Strich-Bahnen zeichnen
+            state.strokes.forEach((pts, idx) => {
+                const isDone = state.completed || idx < state.activeStrokeIdx;
+                const isCurrent = !state.completed && idx === state.activeStrokeIdx;
 
-            // 2. Gezeichnete Striche nur innerhalb der Buchstaben-Form clippen
-            ctx.save();
-            ctx.beginPath();
-            ctx.textAlign = 'center';
-            ctx.textBaseline = 'middle';
-            ctx.font = `700 ${Math.round(W * 0.72)}px "Fredoka", "Arial Black", sans-serif`;
-            // Clipping über Offscreen-Maske
-            const maskCanvas = document.createElement('canvas');
-            maskCanvas.width = W;
-            maskCanvas.height = H;
-            const mctx = maskCanvas.getContext('2d');
-            mctx.textAlign = 'center';
-            mctx.textBaseline = 'middle';
-            mctx.font = `700 ${Math.round(W * 0.72)}px "Fredoka", "Arial Black", sans-serif`;
-            mctx.fillStyle = '#000';
-            mctx.fillText(letter, W / 2, H * 0.53);
+                // Helle Hintergrundspur
+                drawSmoothPolyline(pts, isCurrent ? '#dbeafe' : '#e2e8f0', trackWidth, false);
+                // Gestrichelte Mittellinie als Führung
+                drawSmoothPolyline(pts, isCurrent ? '#60a5fa' : '#94a3b8', 3, true);
 
-            mctx.globalCompositeOperation = 'source-in';
-            mctx.lineCap = 'round';
-            mctx.lineJoin = 'round';
-            mctx.lineWidth = Math.max(26, W * 0.11);
-            mctx.strokeStyle = state.completed ? '#10b981' : '#2563eb';
-
-            const allStrokes = [...state.userStrokes, state.currentStroke];
-            allStrokes.forEach(stroke => {
-                if (stroke.length === 0) return;
-                mctx.beginPath();
-                mctx.moveTo(stroke[0].x, stroke[0].y);
-                for (let i = 1; i < stroke.length; i++) {
-                    mctx.lineTo(stroke[i].x, stroke[i].y);
+                // Bereits gezeichnete Abschnitte
+                if (isDone) {
+                    drawSmoothPolyline(pts, '#10b981', trackWidth * 0.78, false);
+                } else if (isCurrent && state.activeWaypointIdx > 0) {
+                    const tracedSlice = pts.slice(0, state.activeWaypointIdx + 1);
+                    drawSmoothPolyline(tracedSlice, '#2563eb', trackWidth * 0.78, false);
                 }
-                if (stroke.length === 1) mctx.lineTo(stroke[0].x + 0.1, stroke[0].y);
-                mctx.stroke();
             });
 
-            ctx.drawImage(maskCanvas, 0, 0);
-            ctx.restore();
+            // 3. Aktiver Strich: Startpunkt ①, Richtungs-Pfeil und Zielpunkt hervorheben
+            if (!state.completed && state.strokes[state.activeStrokeIdx]) {
+                const activePts = state.strokes[state.activeStrokeIdx];
+                const startPt = activePts[0];
+                const endPt = activePts[activePts.length - 1];
+                const currentTargetPt = activePts[Math.min(state.activeWaypointIdx, activePts.length - 1)];
 
-            // Kleiner Pokéball an der aktuellen Fingerspitze zeichnen
-            const activePt = state.currentStroke[state.currentStroke.length - 1];
-            if (activePt && !state.completed) {
-                drawMiniPokeball(activePt.x, activePt.y, 14);
+                // Zielpunkt (kleiner Kreis am Ende des Strichs)
+                if (Math.hypot(endPt.x - startPt.x, endPt.y - startPt.y) > 10) {
+                    ctx.save();
+                    ctx.beginPath();
+                    ctx.arc(endPt.x, endPt.y, Math.max(10, W * 0.028), 0, Math.PI * 2);
+                    ctx.fillStyle = '#ffffff';
+                    ctx.fill();
+                    ctx.lineWidth = 3;
+                    ctx.strokeStyle = '#2563eb';
+                    ctx.stroke();
+                    ctx.restore();
+                }
+
+                // Richtungspfeil vor dem aktuellen Punkt anzeigen
+                const nextArrowIdx = Math.min(state.activeWaypointIdx + 2, activePts.length - 1);
+                if (nextArrowIdx > state.activeWaypointIdx) {
+                    drawArrowHead(
+                        activePts[state.activeWaypointIdx],
+                        activePts[nextArrowIdx],
+                        '#1d4ed8',
+                        Math.max(14, W * 0.038)
+                    );
+                }
+
+                // Pulsierender Ring am aktuellen Einstiegspunkt
+                ctx.save();
+                ctx.beginPath();
+                ctx.arc(currentTargetPt.x, currentTargetPt.y, getToleranceRadius() * 0.62, 0, Math.PI * 2);
+                ctx.fillStyle = state.isDrawing ? 'rgba(37, 99, 235, 0.14)' : 'rgba(245, 158, 11, 0.22)';
+                ctx.fill();
+                ctx.lineWidth = 2.5;
+                ctx.strokeStyle = state.isDrawing ? '#2563eb' : '#f59e0b';
+                ctx.stroke();
+                ctx.restore();
+
+                // Start-Nummer Badge am Beginn des Strichs (solange der Strich noch nicht begonnen wurde)
+                if (state.activeWaypointIdx === 0) {
+                    drawNumberBadge(startPt.x, startPt.y, state.activeStrokeIdx + 1, '#f59e0b');
+                }
+            }
+
+            // 4. Mini-Pokéball an der Fingerspitze während des Zeichnens
+            if (state.isDrawing && state.liveCursor && !state.completed) {
+                drawMiniPokeball(state.liveCursor.x, state.liveCursor.y, 13);
             }
         }
 
@@ -286,80 +882,165 @@
 
             ctx.save();
             ctx.strokeStyle = '#0f172a';
-            ctx.lineWidth = 2.5;
+            ctx.lineWidth = 2;
             ctx.beginPath();
             ctx.arc(x, y, r, 0, Math.PI * 2);
             ctx.moveTo(x - r, y); ctx.lineTo(x + r, y);
             ctx.stroke();
             ctx.fillStyle = '#fff';
             ctx.beginPath();
-            ctx.arc(x, y, r * 0.35, 0, Math.PI * 2);
+            ctx.arc(x, y, r * 0.34, 0, Math.PI * 2);
             ctx.fill();
             ctx.stroke();
             ctx.restore();
         }
 
-        function evaluateProgress() {
-            if (state.completed || state.targetPixels.length === 0) return;
-            const brushRadiusSq = Math.pow(Math.max(24, canvas.width * 0.085), 2);
-            const allPoints = state.userStrokes.flat().concat(state.currentStroke);
+        /**
+         * Prüft, ob der Finger/Stift sauber vom Startpunkt aus entlang der Wegpunkte des aktuellen Strichs fährt.
+         * Wildes Kritzeln oder falsche Richtung wird nicht gezählt; Verlassen der Spur setzt den Strich zurück.
+         */
+        function handlePointerAt(pt, isStart) {
+            if (state.completed) return;
+            const activePts = state.strokes[state.activeStrokeIdx];
+            if (!activePts || activePts.length === 0) return;
 
-            let covered = 0;
-            for (const tp of state.targetPixels) {
-                for (let i = 0; i < allPoints.length; i += 2) {
-                    const dx = tp.x - allPoints[i].x;
-                    const dy = tp.y - allPoints[i].y;
-                    if (dx * dx + dy * dy <= brushRadiusSq) {
-                        covered++;
-                        break;
-                    }
+            const tol = getToleranceRadius();
+
+            if (isStart) {
+                // Beim Aufsetzen muss man nahe am Startpunkt (oder am aktuellen Fortschrittspunkt) starten
+                const anchorPt = activePts[state.activeWaypointIdx];
+                const distToAnchor = Math.hypot(pt.x - anchorPt.x, pt.y - anchorPt.y);
+                if (distToAnchor <= tol * 1.25) {
+                    state.isDrawing = true;
+                    state.liveCursor = pt;
+                    setFeedbackText('Sehr gut – fahre der Linie nach!');
+                } else {
+                    state.isDrawing = false;
+                    const box = document.getElementById('canvas-box');
+                    box.classList.remove('animate-shake-box');
+                    void box.offsetWidth;
+                    box.classList.add('animate-shake-box');
+                    playTone('slip');
+                    setFeedbackText(`Starte genau am leuchtenden Punkt ${state.activeStrokeIdx + 1}!`, 'warn');
+                }
+                redrawCanvas();
+                return;
+            }
+
+            if (!state.isDrawing) return;
+            state.liveCursor = pt;
+
+            // Prüfen, ob der Finger noch innerhalb der Spur des aktuellen Strichs ist
+            let minDistToStroke = Infinity;
+            for (let i = 0; i < activePts.length; i++) {
+                const d = Math.hypot(pt.x - activePts[i].x, pt.y - activePts[i].y);
+                if (d < minDistToStroke) minDistToStroke = d;
+            }
+
+            if (minDistToStroke > tol * 1.45) {
+                // Zu weit von der Linie abgekommen -> aktuellen Strich sauber zurücksetzen
+                state.isDrawing = false;
+                state.liveCursor = null;
+                state.activeWaypointIdx = 0;
+                playTone('slip');
+                setFeedbackText('Von der Spur abgekommen – versuche diesen Strich nochmal!', 'warn');
+                updateStatusUI();
+                redrawCanvas();
+                return;
+            }
+
+            // Nächste Wegpunkte der Reihe nach abhaken (kein Überspringen ganzer Buchstabenteile!)
+            while (state.activeWaypointIdx < activePts.length - 1) {
+                const nextWp = activePts[state.activeWaypointIdx + 1];
+                const distToNext = Math.hypot(pt.x - nextWp.x, pt.y - nextWp.y);
+                if (distToNext <= tol) {
+                    state.activeWaypointIdx++;
+                } else {
+                    break;
                 }
             }
 
-            const pct = Math.min(100, Math.round((covered / state.targetPixels.length) * 100));
-            document.getElementById('progress-badge').textContent = `${pct} % ausgemalt`;
+            updateStatusUI();
+            redrawCanvas();
 
-            if (pct >= 78 && !state.completed) {
-                state.completed = true;
-                redrawCanvas();
-                playCelebration();
+            // Aktueller Strich komplett nachgefahren?
+            if (state.activeWaypointIdx >= activePts.length - 1) {
+                state.isDrawing = false;
+                state.liveCursor = null;
 
-                const item = TRACE_DATA[state.index];
-                const img = document.getElementById('reward-img');
-                img.classList.remove('brightness-0', 'opacity-20', 'scale-90');
-                img.classList.add('scale-105');
-
-                document.getElementById('reward-status').textContent = 'Geschafft! 🎉';
-                document.getElementById('reward-status').className = 'px-3 py-1 rounded-full bg-emerald-100 text-emerald-800 text-xs font-bold uppercase tracking-wider mb-3';
-                document.getElementById('reward-title').innerHTML = `<span class="text-emerald-600">${item.letter}</span> wie ${item.poke}!`;
-                document.getElementById('reward-sub').textContent = `Super geschrieben! Du hast ${item.poke} befreit.`;
-
-                const nextBtn = document.getElementById('btn-reward-next');
-                nextBtn.classList.remove('hidden');
+                if (state.activeStrokeIdx < state.strokes.length - 1) {
+                    state.activeStrokeIdx++;
+                    state.activeWaypointIdx = 0;
+                    playTone('stroke');
+                    setFeedbackText(`Super! Jetzt Strich ${state.activeStrokeIdx + 1} ab Punkt ${state.activeStrokeIdx + 1} nachziehen.`, 'good');
+                    updateStatusUI();
+                    redrawCanvas();
+                } else {
+                    // Alle Striche des Buchstabens erfolgreich geschrieben!
+                    completeCurrentLetter();
+                }
             }
         }
 
-        function loadLetter(idx) {
-            state.index = (idx + TRACE_DATA.length) % TRACE_DATA.length;
-            state.userStrokes = [];
-            state.currentStroke = [];
-            state.completed = false;
+        function completeCurrentLetter() {
+            state.completed = true;
+            state.stars++;
+            playTone('win');
+            updateStatusUI();
+            redrawCanvas();
 
-            const item = TRACE_DATA[state.index];
-            document.getElementById('letter-select').value = String(state.index);
-            document.getElementById('progress-badge').textContent = '0 % ausgemalt';
+            const upper = ALPHABET[state.letterIndex];
+            const char = getActiveChar();
+            const poke = state.currentPokemon;
 
             const img = document.getElementById('reward-img');
-            img.src = getArtworkUrl(item.id);
-            img.className = 'max-w-full max-h-full object-contain transition-all duration-500 brightness-0 opacity-20 scale-90';
+            img.classList.remove('brightness-0', 'opacity-20', 'scale-90');
+            img.classList.add('scale-105');
+
+            document.getElementById('reward-status').textContent = 'Geschafft!';
+            document.getElementById('reward-status').className = 'px-2.5 py-1 rounded-md bg-emerald-50 text-emerald-800 border border-emerald-200 text-xs font-semibold';
+            document.getElementById('reward-title').innerHTML = `<span class="text-emerald-600">${char}</span> wie ${poke.de}!`;
+            document.getElementById('reward-sub').textContent = `Toll geschrieben! Du hast ${poke.de} befreit.`;
+
+            const nextBtn = document.getElementById('btn-reward-next');
+            nextBtn.classList.remove('hidden');
+
+            speakText(`Super! ${upper} wie ${poke.de}!`);
+        }
+
+        function loadLetter(idx, keepSamePokemon = false) {
+            state.letterIndex = (idx + ALPHABET.length) % ALPHABET.length;
+            state.activeStrokeIdx = 0;
+            state.activeWaypointIdx = 0;
+            state.isDrawing = false;
+            state.liveCursor = null;
+            state.completed = false;
+
+            const upper = ALPHABET[state.letterIndex];
+            const char = getActiveChar();
+
+            if (!keepSamePokemon || !state.currentPokemon || getFirstLetter(state.currentPokemon.de) !== upper) {
+                state.currentPokemon = pickRandomPokemonForLetter(
+                    upper,
+                    state.currentPokemon ? state.currentPokemon.id : null
+                );
+            }
+
+            const img = document.getElementById('reward-img');
+            img.src = getArtworkUrl(state.currentPokemon.id);
+            img.alt = state.currentPokemon.de;
+            img.className = 'max-w-full max-h-full object-contain transition-all duration-500 brightness-0 opacity-20 scale-90 pointer-events-none';
 
             document.getElementById('reward-status').textContent = 'Verstecktes Pokémon';
-            document.getElementById('reward-status').className = 'px-3 py-1 rounded-full bg-amber-100 text-amber-800 text-xs font-bold uppercase tracking-wider mb-3';
-            document.getElementById('reward-title').textContent = `Schreibe das „${item.letter}“!`;
-            document.getElementById('reward-sub').textContent = 'Fahre den Buchstaben links mit dem Finger nach.';
+            document.getElementById('reward-status').className = 'px-2.5 py-1 rounded-md bg-amber-50 text-amber-800 border border-amber-200 text-xs font-semibold';
+            document.getElementById('reward-title').textContent = `Schreibe das „${char}“!`;
+            document.getElementById('reward-sub').textContent = 'Zeichne alle Striche in der richtigen Reihenfolge nach.';
             document.getElementById('btn-reward-next').classList.add('hidden');
 
+            setFeedbackText('Setze am Punkt ① an und folge der Linie');
+            renderLetterChips();
             resizeCanvas();
+            updateStatusUI();
         }
 
         function getCanvasCoords(e) {
@@ -372,51 +1053,110 @@
             };
         }
 
-        window.addEventListener('DOMContentLoaded', () => {
-            const sel = document.getElementById('letter-select');
-            TRACE_DATA.forEach((item, i) => {
-                const opt = document.createElement('option');
-                opt.value = String(i);
-                opt.textContent = `${item.letter} – ${item.poke}`;
-                sel.appendChild(opt);
+        function toggleSettingsDrawer() {
+            const drawer = document.getElementById('settings-drawer');
+            const btn = document.getElementById('btn-toggle-settings');
+            const chevron = document.getElementById('settings-chevron');
+            if (!drawer || !btn || !chevron) return;
+
+            const isHidden = drawer.classList.contains('hidden');
+            if (isHidden) {
+                drawer.classList.remove('hidden');
+                btn.setAttribute('aria-expanded', 'true');
+                chevron.textContent = '▲';
+            } else {
+                drawer.classList.add('hidden');
+                btn.setAttribute('aria-expanded', 'false');
+                chevron.textContent = '▼';
+            }
+        }
+
+        function updateCaseToggleUI() {
+            const btnUpper = document.getElementById('btn-case-upper');
+            const btnLower = document.getElementById('btn-case-lower');
+            if (!btnUpper || !btnLower) return;
+
+            if (state.letterCase === 'lower') {
+                btnLower.className = 'px-2.5 py-1 rounded-md text-xs font-semibold bg-white text-slate-900 shadow-2xs transition cursor-pointer';
+                btnUpper.className = 'px-2.5 py-1 rounded-md text-xs font-medium text-slate-600 hover:text-slate-900 transition cursor-pointer';
+            } else {
+                btnUpper.className = 'px-2.5 py-1 rounded-md text-xs font-semibold bg-white text-slate-900 shadow-2xs transition cursor-pointer';
+                btnLower.className = 'px-2.5 py-1 rounded-md text-xs font-medium text-slate-600 hover:text-slate-900 transition cursor-pointer';
+            }
+        }
+
+        window.addEventListener('DOMContentLoaded', async () => {
+            await loadActivePokemonPool();
+
+            document.getElementById('btn-toggle-settings').addEventListener('click', toggleSettingsDrawer);
+
+            document.getElementById('btn-case-upper').addEventListener('click', () => {
+                if (state.letterCase === 'upper') return;
+                state.letterCase = 'upper';
+                updateCaseToggleUI();
+                loadLetter(state.letterIndex, true);
             });
 
-            sel.addEventListener('change', (e) => loadLetter(parseInt(e.target.value, 10)));
-            document.getElementById('btn-clear').addEventListener('click', () => loadLetter(state.index));
-            document.getElementById('btn-next').addEventListener('click', () => loadLetter(state.index + 1));
-            document.getElementById('btn-reward-next').addEventListener('click', () => loadLetter(state.index + 1));
+            document.getElementById('btn-case-lower').addEventListener('click', () => {
+                if (state.letterCase === 'lower') return;
+                state.letterCase = 'lower';
+                updateCaseToggleUI();
+                loadLetter(state.letterIndex, true);
+            });
 
-            const startDraw = (e) => {
-                e.preventDefault();
-                state.isDrawing = true;
-                state.currentStroke = [getCanvasCoords(e)];
+            document.getElementById('opt-tolerance').addEventListener('change', (e) => {
+                state.toleranceMode = e.target.value;
                 redrawCanvas();
-                evaluateProgress();
+            });
+
+            document.getElementById('btn-sound').addEventListener('click', (e) => {
+                state.soundOn = !state.soundOn;
+                e.currentTarget.textContent = state.soundOn ? 'Ton an' : 'Ton aus';
+            });
+
+            document.getElementById('btn-speak').addEventListener('click', () => {
+                const upper = ALPHABET[state.letterIndex];
+                if (state.completed && state.currentPokemon) {
+                    speakText(`${upper} wie ${state.currentPokemon.de}`);
+                } else {
+                    speakText(`Schreibe den Buchstaben ${upper}`);
+                }
+            });
+
+            document.getElementById('btn-clear').addEventListener('click', () => loadLetter(state.letterIndex, true));
+            document.getElementById('btn-new-poke').addEventListener('click', () => loadLetter(state.letterIndex, false));
+            document.getElementById('btn-next-top').addEventListener('click', () => loadLetter(state.letterIndex + 1));
+            document.getElementById('btn-reward-next').addEventListener('click', () => loadLetter(state.letterIndex + 1));
+
+            // Reagiert auf den globalen Pool-Schalter in nav.js (Bekannte Pokémon vs. Alle Pokémon)
+            window.addEventListener('pokemonPoolChanged', async () => {
+                await loadActivePokemonPool();
+                loadLetter(state.letterIndex, false);
+            });
+
+            const onPointerDown = (e) => {
+                e.preventDefault();
+                handlePointerAt(getCanvasCoords(e), true);
             };
-            const moveDraw = (e) => {
+            const onPointerMove = (e) => {
                 if (!state.isDrawing) return;
                 e.preventDefault();
-                state.currentStroke.push(getCanvasCoords(e));
-                redrawCanvas();
-                evaluateProgress();
+                handlePointerAt(getCanvasCoords(e), false);
             };
-            const endDraw = () => {
+            const onPointerUp = () => {
                 if (!state.isDrawing) return;
                 state.isDrawing = false;
-                if (state.currentStroke.length > 0) {
-                    state.userStrokes.push(state.currentStroke);
-                    state.currentStroke = [];
-                }
+                state.liveCursor = null;
                 redrawCanvas();
             };
 
-            canvas.addEventListener('mousedown', startDraw);
-            canvas.addEventListener('mousemove', moveDraw);
-            window.addEventListener('mouseup', endDraw);
+            canvas.addEventListener('mousedown', onPointerDown);
+            canvas.addEventListener('mousemove', onPointerMove);
+            window.addEventListener('mouseup', onPointerUp);
 
-            canvas.addEventListener('touchstart', startDraw, { passive: false });
-            canvas.addEventListener('touchmove', moveDraw, { passive: false });
-            window.addEventListener('touchend', endDraw);
+            canvas.addEventListener('touchstart', onPointerDown, { passive: false });
+            canvas.addEventListener('touchmove', onPointerMove, { passive: false });
+            window.addEventListener('touchend', onPointerUp);
             window.addEventListener('resize', resizeCanvas);
 
             loadLetter(0);
