@@ -3,32 +3,32 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Pokémon Alphabet Poster Generator</title>
+    <title>Pokémon Alphabet Poster</title>
     <!-- Tailwind CSS für modernes, responsives UI -->
     <script src="https://cdn.tailwindcss.com"></script>
-    <!-- Google Fonts: Inter für UI und Century Gothic / Questrial / Nunito für saubere Grundschul-Druckschrift -->
+    <!-- Google Fonts: Inter für UI und Century Gothic / Questrial / Fredoka für saubere Grundschul-Druckschrift -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Fredoka:wght@600;700&family=Questrial&display=swap" rel="stylesheet">
-<!-- iOS Home-Bildschirm Icons (Apple Touch Icons) -->
-<link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png">
-<link rel="apple-touch-icon" sizes="167x167" href="icons/apple-touch-icon-167x167.png">
-<link rel="apple-touch-icon" sizes="152x152" href="icons/apple-touch-icon-152x152.png">
-<link rel="apple-touch-icon" sizes="120x120" href="icons/apple-touch-icon-120x120.png">
-<!-- Web-App Name & Statusleiste unter iOS -->
-<meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="default">
-<meta name="apple-mobile-web-app-title" content="Pokémon Alphabet">
-<script src="nav.js"></script>
+    <!-- iOS Home-Bildschirm Icons (Apple Touch Icons) -->
+    <link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png">
+    <link rel="apple-touch-icon" sizes="167x167" href="icons/apple-touch-icon-167x167.png">
+    <link rel="apple-touch-icon" sizes="152x152" href="icons/apple-touch-icon-152x152.png">
+    <link rel="apple-touch-icon" sizes="120x120" href="icons/apple-touch-icon-120x120.png">
+    <!-- Web-App Name & Statusleiste unter iOS -->
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="default">
+    <meta name="apple-mobile-web-app-title" content="Pokémon Alphabet">
+    <script src="nav.js"></script>
 
-<!-- Standard Favicons -->
-<link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32x32.png">
-<link rel="icon" type="image/png" sizes="16x16" href="icons/favicon-16x16.png">
-<link rel="shortcut icon" href="icons/favicon.ico" type="image/x-icon">
-<style>
+    <!-- Standard Favicons -->
+    <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32x32.png">
+    <link rel="icon" type="image/png" sizes="16x16" href="icons/favicon-16x16.png">
+    <link rel="shortcut icon" href="icons/favicon.ico" type="image/x-icon">
+    <style>
         body {
             font-family: 'Inter', sans-serif;
-            background-color: #f1f5f9;
+            background-color: #f8fafc;
         }
 
         /* Druckschrift-Schriftart für das Poster, ähnlich der Vorlage */
@@ -58,12 +58,7 @@
             background: #94a3b8;
         }
 
-        /* Grundschul-Schreiblinien Hintergrund in der Live-Vorschau */
-        .writing-lines-bg {
-            position: relative;
-        }
-
-        /* Druck-Styles: Versteckt UI und druckt nur das Poster oder die Memory-Bögen auf DIN A4 */
+        /* Druck-Styles: Versteckt UI sowie globale Navigation (#poke-global-nav) und druckt nur das Poster oder die Memory-Bögen auf DIN A4 */
         @page {
             size: A4 portrait;
             margin: 0;
@@ -78,6 +73,8 @@
                 background: #ffffff !important;
                 overflow: visible !important;
             }
+            #poke-global-nav,
+            nav,
             header,
             main > section:first-child,
             #print-meta-bar,
@@ -149,11 +146,12 @@
 
     <!-- Benachrichtigungs-Banner (Toast) statt alert() -->
     <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
-   <!-- iOS / Mobil Bild-Speicher-Modal (falls Safari direkten Blob-Download blockiert) -->
+
+    <!-- iOS / Mobil Bild-Speicher-Modal (falls Safari direkten Blob-Download blockiert) -->
     <div id="ios-save-modal" class="fixed inset-0 bg-slate-900/80 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
         <div class="bg-white rounded-2xl max-w-md w-full p-5 shadow-2xl border border-slate-200 flex flex-col items-center text-center">
             <div class="w-full flex items-center justify-between mb-2">
-                <h3 class="text-base font-bold text-slate-900">Poster speichern</h3>
+                <h3 class="text-base font-bold text-slate-900">Vorlage speichern</h3>
                 <button id="ios-modal-close" type="button" class="p-1.5 rounded-lg text-slate-500 hover:bg-slate-100 cursor-pointer" aria-label="Schließen">
                     <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
                 </button>
@@ -162,7 +160,7 @@
                 Tippe lange auf das Bild und wähle <strong>„Bild sichern“</strong> oder nutze den Teilen-Button unten.
             </p>
             <div class="w-full max-h-[55vh] overflow-auto rounded-xl border border-slate-300 bg-slate-50 p-1.5 mb-3">
-                <img id="ios-modal-img" src="" alt="Fertiges Pokémon Alphabet Poster" class="w-full h-auto rounded-lg shadow-sm" />
+                <img id="ios-modal-img" src="" alt="Fertige Pokémon Druckvorlage" class="w-full h-auto rounded-lg shadow-sm" />
             </div>
             <div class="w-full flex gap-2">
                 <button id="ios-share-btn" type="button" class="flex-1 py-2.5 px-4 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-semibold text-sm transition flex items-center justify-center gap-2 cursor-pointer">
@@ -175,7 +173,8 @@
             </div>
         </div>
     </div>
-    <!-- Lade-Overlay während der PokéAPI Abfrage -->
+
+    <!-- Lade-Overlay während der Pokédex-Daten-Abfrage -->
     <div id="loading-overlay" class="fixed inset-0 bg-slate-900/75 backdrop-blur-sm z-50 flex flex-col items-center justify-center text-white p-6 transition-opacity duration-300">
         <div class="bg-slate-800 border border-slate-700 rounded-2xl p-8 max-w-md w-full text-center shadow-2xl">
             <div class="w-16 h-16 mx-auto mb-5 relative animate-bounce">
@@ -189,85 +188,81 @@
                 </svg>
             </div>
             <h2 class="text-xl font-bold mb-2">Pokédex-Daten werden geladen...</h2>
-            <p id="loading-status" class="text-sm text-slate-300 mb-4">Lade deutsche und englische Pokémon-Namen von der PokéAPI...</p>
+            <p id="loading-status" class="text-sm text-slate-300 mb-4">Lade Pokémon-Daten &amp; Anlaute aus data/pokemon_data.js...</p>
             <div class="w-full bg-slate-700 rounded-full h-2.5 overflow-hidden">
-                <div id="loading-bar" class="bg-amber-400 h-2.5 rounded-full transition-all duration-300" style="width: 15%"></div>
+                <div id="loading-bar" class="bg-amber-400 h-2.5 rounded-full transition-all duration-300" style="width: 25%"></div>
             </div>
         </div>
     </div>
 
     <!-- Kopfzeile -->
-    <header class="bg-white border-b border-slate-200 sticky top-0 z-30 shadow-sm">
-        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3.5 flex flex-wrap items-center justify-between gap-4">
+    <header class="bg-white border-b border-slate-200 sticky top-0 z-30">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3 flex flex-wrap items-center justify-between gap-3">
             <div class="flex items-center gap-3">
-                <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-amber-400 to-yellow-500 flex items-center justify-center shadow-md border-2 border-blue-700">
-                    <span class="font-extrabold text-blue-800 text-lg tracking-tighter">Aa</span>
-                </div>
+                <span class="w-9 h-9 rounded-lg bg-slate-900 text-amber-400 font-bold text-base flex items-center justify-center shrink-0 poster-font">
+                    Aa
+                </span>
                 <div>
-                    <h1 class="text-lg sm:text-xl font-bold text-slate-900 leading-tight">Pokémon Alphabet Poster</h1>
+                    <h1 class="text-base sm:text-lg font-bold text-slate-900 leading-tight">Pokémon Alphabet &amp; Anlaut Generator</h1>
+                    <p id="pool-status-subtitle" class="text-xs text-slate-500">Druckvorlagen &amp; Memory-Karten erstellen</p>
                 </div>
             </div>
 
             <!-- Aktions-Buttons oben rechts -->
-            <div class="flex flex-wrap items-center gap-2.5">
-                <button id="btn-print" class="px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-sm transition flex items-center gap-2 border border-slate-300 shadow-sm cursor-pointer">
+            <div class="flex flex-wrap items-center gap-2">
+                <button id="btn-print" class="px-3.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 font-medium text-xs sm:text-sm transition flex items-center gap-1.5 border border-slate-300 cursor-pointer">
                     <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"/></svg>
                     <span>Drucken</span>
                 </button>
-                <button id="btn-download" class="px-5 py-2.5 rounded-xl bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white font-semibold text-sm transition flex items-center gap-2 shadow-md hover:shadow-lg cursor-pointer">
+                <button id="btn-download" class="px-4 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white font-semibold text-xs sm:text-sm transition flex items-center gap-1.5 cursor-pointer">
                     <svg id="download-icon" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
-                    <span id="download-text">Als PNG-Bild herunterladen</span>
+                    <span id="download-text">Als PNG herunterladen</span>
                 </button>
             </div>
         </div>
     </header>
 
-    <!-- Hauptbereich: Links Einstellungen & A-Z Auswahl, Rechts Live-Vorschau -->
-    <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+    <!-- Hauptbereich: Links Einstellungen & Auswahl, Rechts Live-Vorschau -->
+    <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-5 grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
         
         <!-- LINKE SPALTE: Einstellungen & Pokémon-Auswahl (5 Spalten auf Desktop) -->
-        <section class="lg:col-span-5 flex flex-col gap-5">
+        <section class="lg:col-span-5 flex flex-col gap-4">
             
             <!-- Modus-Umschalter: Poster vs. Memory-Spiel -->
-            <div class="bg-white rounded-2xl p-2 shadow-sm border border-slate-200 grid grid-cols-2 gap-1.5">
-                <button id="mode-poster" type="button" class="py-2.5 px-3 rounded-xl text-sm font-bold transition flex items-center justify-center gap-2 bg-blue-600 text-white shadow-sm cursor-pointer">
-                    <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 5a1 1 0 011-1h14a1 1 0 011 1v14a1 1 0 01-1 1H5a1 1 0 01-1-1V5zM4 10h16M10 4v16"/></svg>
+            <div class="bg-slate-200/80 rounded-xl p-1 border border-slate-200 grid grid-cols-2 gap-1">
+                <button id="mode-poster" type="button" class="py-2 px-3 rounded-lg text-xs sm:text-sm font-semibold transition flex items-center justify-center gap-2 bg-white text-slate-900 shadow-2xs cursor-pointer">
                     <span>Alphabet-Poster</span>
                 </button>
-                <button id="mode-memory" type="button" class="py-2.5 px-3 rounded-xl text-sm font-bold transition flex items-center justify-center gap-2 text-slate-600 hover:bg-slate-100 cursor-pointer">
-                    <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10"/></svg>
+                <button id="mode-memory" type="button" class="py-2 px-3 rounded-lg text-xs sm:text-sm font-medium transition flex items-center justify-center gap-2 text-slate-600 hover:text-slate-900 cursor-pointer">
                     <span>Memory-Spiel</span>
                 </button>
             </div>
 
-            <!-- Globale Poster-Optionen -->
-            <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200">
-                <h2 id="settings-heading" class="text-base font-bold text-slate-900 mb-4 flex items-center gap-2">
-                    <span class="w-2 h-5 bg-blue-600 rounded-full"></span>
+            <!-- Globale Einstellungen -->
+            <div class="bg-white rounded-xl p-4 shadow-2xs border border-slate-200">
+                <h2 id="settings-heading" class="text-sm font-bold text-slate-900 mb-3">
                     Poster-Einstellungen
                 </h2>
 
                 <!-- Sprachumschalter -->
-                <div class="mb-4">
-                    <label class="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-2">Sprache der Pokémon-Namen</label>
-                    <div class="grid grid-cols-2 gap-2 bg-slate-100 p-1 rounded-xl border border-slate-200">
-                        <button id="lang-de" type="button" class="py-2 px-3 rounded-lg text-sm font-semibold transition flex items-center justify-center gap-2 bg-white text-blue-700 shadow-sm cursor-pointer">
-                            <span>🇩🇪</span> Deutsch
+                <div id="lang-switch-container" class="mb-3.5">
+                    <label class="block text-xs font-medium text-slate-500 mb-1.5">Sprache der Pokémon-Namen</label>
+                    <div class="grid grid-cols-2 gap-1 bg-slate-100 p-0.5 rounded-lg border border-slate-200">
+                        <button id="lang-de" type="button" class="py-1.5 px-3 rounded-md text-xs sm:text-sm font-semibold transition flex items-center justify-center gap-1.5 bg-white text-slate-900 shadow-2xs cursor-pointer">
+                            <span>Deutsch</span>
                         </button>
-                        <button id="lang-en" type="button" class="py-2 px-3 rounded-lg text-sm font-semibold transition flex items-center justify-center gap-2 text-slate-600 hover:text-slate-900 cursor-pointer">
-                            <span>🇬🇧</span> Englisch
+                        <button id="lang-en" type="button" class="py-1.5 px-3 rounded-md text-xs sm:text-sm font-medium transition flex items-center justify-center gap-1.5 text-slate-600 hover:text-slate-900 cursor-pointer">
+                            <span>Englisch</span>
                         </button>
                     </div>
                 </div>
 
                 <!-- Schnell-Aktionen (Vorlage & Zufall) -->
-                <div class="grid grid-cols-2 gap-2.5 mb-4">
-                    <button id="btn-preset" type="button" class="py-2.5 px-3 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-300 font-semibold text-xs sm:text-sm transition flex items-center justify-center gap-1.5 cursor-pointer">
-                        <svg class="w-4 h-4 text-amber-600 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
+                <div class="grid grid-cols-2 gap-2 mb-3.5">
+                    <button id="btn-preset" type="button" class="py-2 px-3 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-300 font-medium text-xs sm:text-sm transition flex items-center justify-center gap-1.5 cursor-pointer">
                         <span>Vorlage laden</span>
                     </button>
-                    <button id="btn-random" type="button" class="py-2.5 px-3 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-900 border border-indigo-200 font-semibold text-xs sm:text-sm transition flex items-center justify-center gap-1.5 cursor-pointer">
-                        <svg class="w-4 h-4 text-indigo-600 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19.428 15.428a2 2 0 00-1.022-.547l-2.387-.477a6 6 0 00-3.86.517l-.318.158a6 6 0 01-3.86.517L6.05 15.21a2 2 0 00-1.806.547M8 4h8l-1 1v5.172a2 2 0 00.586 1.414l5 5c1.26 1.26.367 3.414-1.415 3.414H4.828c-1.782 0-2.674-2.154-1.414-3.414l5-5A2 2 0 009 10.172V5L8 4z"/></svg>
+                    <button id="btn-random" type="button" class="py-2 px-3 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-300 font-medium text-xs sm:text-sm transition flex items-center justify-center gap-1.5 cursor-pointer">
                         <span>Zufällige Auswahl</span>
                     </button>
                 </div>
@@ -275,78 +270,105 @@
                 <!-- Poster-spezifische Optionen -->
                 <div id="poster-only-options" class="space-y-3 pt-3 border-t border-slate-100">
                     <label class="flex items-center justify-between cursor-pointer select-none">
-                        <span class="text-sm font-medium text-slate-700">Grundschul-Schreiblinien anzeigen</span>
-                        <input id="toggle-lines" type="checkbox" checked class="w-5 h-5 rounded text-blue-600 focus:ring-blue-500 border-slate-300 cursor-pointer">
+                        <span class="text-xs sm:text-sm font-medium text-slate-700">Grundschul-Schreiblinien anzeigen</span>
+                        <input id="toggle-lines" type="checkbox" checked class="w-4 h-4 rounded text-blue-600 focus:ring-blue-500 border-slate-300 cursor-pointer">
                     </label>
 
                     <div>
                         <label for="logo-subtitle" class="block text-xs font-medium text-slate-600 mb-1">Text unter dem Logo (Kachel 27)</label>
-                        <input id="logo-subtitle" type="text" value="Tonis Alphabet" maxlength="22" placeholder="z. B. Alphabet oder Tonis ABC" class="w-full px-3 py-2 text-sm rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
+                        <input id="logo-subtitle" type="text" value="Tonis Alphabet" maxlength="22" placeholder="z. B. Alphabet oder Tonis ABC" class="w-full px-3 py-1.5 text-sm rounded-lg border border-slate-300 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
                     </div>
                 </div>
 
                 <!-- Memory-spezifische Optionen -->
                 <div id="memory-only-options" class="hidden space-y-3 pt-3 border-t border-slate-100">
+                    <!-- Memory-Modus: Buchstaben vs. Anlaute -->
                     <div>
-                        <label for="memory-variant" class="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1.5">Memory-Spielvariante</label>
-                        <select id="memory-variant" class="w-full bg-white border border-slate-300 text-slate-800 text-sm rounded-xl px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500 cursor-pointer">
-                            <option value="letter-pokemon">Buchstabe (Aa) ↔ Pokémon-Bild (Lern-Memory)</option>
-                            <option value="identical">2× Identische Pokémon-Karten (Klassisch)</option>
+                        <label class="block text-xs font-medium text-slate-500 mb-1.5">Memory-Lernmodus</label>
+                        <div class="grid grid-cols-2 gap-1 bg-slate-100 p-0.5 rounded-lg border border-slate-200">
+                            <button id="mem-submode-letters" type="button" class="py-1.5 px-2.5 rounded-md text-xs sm:text-sm font-semibold transition flex items-center justify-center bg-white text-slate-900 shadow-2xs cursor-pointer">
+                                Buchstaben (A–Z)
+                            </button>
+                            <button id="mem-submode-sounds" type="button" class="py-1.5 px-2.5 rounded-md text-xs sm:text-sm font-medium transition flex items-center justify-center text-slate-600 hover:text-slate-900 cursor-pointer">
+                                Anlaute
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Variante im Buchstaben-Modus -->
+                    <div id="memory-letter-variant-wrap">
+                        <label for="memory-variant" class="block text-xs font-medium text-slate-500 mb-1">Karten-Variante</label>
+                        <select id="memory-variant" class="w-full bg-white border border-slate-300 text-slate-800 text-xs sm:text-sm rounded-lg px-2.5 py-1.5 focus:outline-none focus:ring-2 focus:ring-blue-500 cursor-pointer">
+                            <option value="letter-pokemon">Buchstabe (Aa) ↔ Pokémon-Bild</option>
+                            <option value="identical">2× Identisches Pokémon</option>
                         </select>
                     </div>
 
-                    <div>
-                        <label for="memory-pairs" class="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1.5">Anzahl der Kartenpaare</label>
-                        <select id="memory-pairs" class="w-full bg-white border border-slate-300 text-slate-800 text-sm rounded-xl px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500 cursor-pointer">
-                            <option value="26">Alle 26 Buchstaben A–Z (52 Karten • 3 A4-Seiten)</option>
-                            <option value="18">18 Paare A–R (36 Karten • 2 A4-Seiten)</option>
-                            <option value="9">9 Paare A–I (18 Karten • 1 A4-Seite)</option>
+                    <!-- Variante im Anlaut-Modus -->
+                    <div id="memory-sound-variant-wrap" class="hidden">
+                        <label for="memory-sound-variant" class="block text-xs font-medium text-slate-500 mb-1">Karten-Variante (Anlaute)</label>
+                        <select id="memory-sound-variant" class="w-full bg-white border border-slate-300 text-slate-800 text-xs sm:text-sm rounded-lg px-2.5 py-1.5 focus:outline-none focus:ring-2 focus:ring-blue-500 cursor-pointer">
+                            <option value="different">2 verschiedene Pokémon mit gleichem Anlaut</option>
+                            <option value="same">2× das gleiche Pokémon</option>
                         </select>
                     </div>
 
+                    <!-- Schnellauswahl: Alle aktivieren / Alle deaktivieren -->
+                    <div class="pt-1">
+                        <div class="flex items-center justify-between mb-1.5">
+                            <span id="memory-selection-counter" class="text-xs font-semibold text-slate-700">0 ausgewählt (0 Kartenpaare)</span>
+                        </div>
+                        <div class="grid grid-cols-2 gap-2">
+                            <button id="btn-mem-select-all" type="button" class="py-1.5 px-3 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-300 font-medium text-xs transition flex items-center justify-center cursor-pointer">
+                                Alle aktivieren
+                            </button>
+                            <button id="btn-mem-deselect-all" type="button" class="py-1.5 px-3 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-300 font-medium text-xs transition flex items-center justify-center cursor-pointer">
+                                Alle deaktivieren
+                            </button>
+                        </div>
+                    </div>
+
                     <label class="flex items-center justify-between cursor-pointer select-none pt-1">
-                        <span class="text-sm font-medium text-slate-700">Pokémon-Namen auf Karten anzeigen</span>
-                        <input id="toggle-memory-names" type="checkbox" class="w-5 h-5 rounded text-blue-600 focus:ring-blue-500 border-slate-300 cursor-pointer">
+                        <span class="text-xs sm:text-sm font-medium text-slate-700">Pokémon-Namen auf Karten anzeigen</span>
+                        <input id="toggle-memory-names" type="checkbox" class="w-4 h-4 rounded text-blue-600 focus:ring-blue-500 border-slate-300 cursor-pointer">
                     </label>
 
                     <label class="flex items-center justify-between cursor-pointer select-none pt-1">
-                        <span class="text-sm font-medium text-slate-700">Pokéball-Rückseiten-Bogen anfügen</span>
-                        <input id="toggle-memory-backs" type="checkbox" class="w-5 h-5 rounded text-blue-600 focus:ring-blue-500 border-slate-300 cursor-pointer">
+                        <span class="text-xs sm:text-sm font-medium text-slate-700">Pokéball-Rückseiten-Bogen anfügen</span>
+                        <input id="toggle-memory-backs" type="checkbox" class="w-4 h-4 rounded text-blue-600 focus:ring-blue-500 border-slate-300 cursor-pointer">
                     </label>
 
-                    <div class="pt-2">
-                        <button id="btn-play-memory" type="button" class="w-full py-2.5 px-4 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-600 hover:from-emerald-600 hover:to-teal-700 text-white font-bold text-sm transition flex items-center justify-center gap-2 shadow-sm cursor-pointer">
-                            <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132a1 1 0 000-1.664z"/><path stroke-linecap="round" stroke-linejoin="round" d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                    <div class="pt-1">
+                        <button id="btn-play-memory" type="button" class="w-full py-2 px-4 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-xs sm:text-sm transition flex items-center justify-center gap-2 cursor-pointer">
                             <span>Jetzt spielen</span>
                         </button>
                     </div>
                 </div>
             </div>
 
-            <!-- Buchstaben A–Z Einzelauswahl -->
-            <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200 flex flex-col">
-                <div class="flex items-center justify-between mb-3">
-                    <h2 class="text-base font-bold text-slate-900 flex items-center gap-2">
-                        <span class="w-2 h-5 bg-amber-400 rounded-full"></span>
+            <!-- Buchstaben A–Z oder Anlaute Einzelauswahl -->
+            <div class="bg-white rounded-xl p-4 shadow-2xs border border-slate-200 flex flex-col">
+                <div class="flex items-center justify-between mb-2.5">
+                    <h2 id="list-heading" class="text-sm font-bold text-slate-900">
                         Pokémon von A bis Z wählen
                     </h2>
-                    <span class="text-xs text-slate-500 font-medium">26 Buchstaben</span>
+                    <span id="list-count-badge" class="text-xs text-slate-500 font-medium">26 Buchstaben</span>
                 </div>
 
                 <!-- Suchfilter für schnelle Navigation -->
-                <div class="relative mb-3">
-                    <input id="letter-search" type="text" placeholder="Buchstabe oder Pokémon filtern..." class="w-full pl-9 pr-3 py-2 text-sm bg-slate-50 rounded-xl border border-slate-200 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500">
-                    <svg class="w-4 h-4 text-slate-400 absolute left-3 top-2.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
+                <div class="relative mb-2.5">
+                    <input id="letter-search" type="text" placeholder="Buchstabe, Anlaut oder Pokémon filtern..." class="w-full pl-8 pr-3 py-1.5 text-xs sm:text-sm bg-slate-50 rounded-lg border border-slate-200 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500">
+                    <svg class="w-4 h-4 text-slate-400 absolute left-2.5 top-2" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
                 </div>
 
-                <!-- Scrollbare Liste der 26 Buchstaben -->
-                <div id="alphabet-controls" class="space-y-2.5 max-h-[58vh] overflow-y-auto pr-1">
+                <!-- Scrollbare Liste der Buchstaben oder Anlaute -->
+                <div id="alphabet-controls" class="space-y-2 max-h-[58vh] overflow-y-auto pr-1">
                     <!-- Wird dynamisch per JavaScript gefüllt -->
                 </div>
             </div>
         </section>
 
-        <!-- RECHTE SPALTE: Live-Vorschau des Posters (7 Spalten auf Desktop) -->
+        <!-- RECHTE SPALTE: Live-Vorschau des Posters oder der Memory-Bögen (7 Spalten auf Desktop) -->
         <section class="lg:col-span-7 flex flex-col items-center">
             <div id="print-meta-bar" class="w-full flex items-center justify-between mb-2 px-1">
                 <span id="preview-meta-left" class="text-xs font-semibold uppercase tracking-wider text-slate-500">Live-Vorschau (DIN A4 Hochformat • 3×9 Raster)</span>
@@ -377,20 +399,14 @@
 
     <script>
         /**
-         * POKÉMON ALPHABET POSTER GENERATOR
-         * Lädt alle Pokémon (Gen 1 - Gen 9) inklusive deutscher und englischer Namen
-         * über die offizielle PokéAPI GraphQL-Schnittstelle (einzelner, blitzschneller Request)
-         * und nutzt die offiziellen Artworks von GitHub PokeAPI mit CORS-Support.
+         * POKÉMON ALPHABET & ANLAUT POSTER / MEMORY GENERATOR
+         * Nutzt die lokale Datenbasis aus data/pokemon_data.js (via window.PokemonPoolStore aus nav.js),
+         * unterstützt sowohl A–Z Buchstaben als auch deutsche Anlaute (sound) aus pokemon_data.js.
          */
 
         const ALPHABET = "ABCDEFGHIJKLMNOPQRSTUVWXYZ".split("");
 
-        // Voreinstellungen passend zum Referenzbild (IDs der Pokémon)
-        // Referenzbild (Englisch): Abra (63), Bulbasaur (1), Charmander (4), Dragonair (148), Eevee (133),
-        // Fearow (22), Gastly (92), Horsea (116), Inkay (686), Jigglypuff (39), Koffing (109),
-        // Lickitung (108), Magikarp (129), Nidoran♂ (32), Oddish (43), Pikachu (25), Quaxly (912),
-        // Rattata (19), Snorlax (143), Tentacool (72), Umbreon (197), Vulpix (37), Wartortle (8),
-        // Xatu (178), Yamper (835), Zubat (41 - im Bild "Ziggy" genannt, wir nehmen Zubat/Zeraora/Zoroark)
+        // Voreinstellungen für Englisch (A-Z)
         const PRESET_IDS_EN = {
             A: 63,   // Abra
             B: 1,    // Bulbasaur
@@ -420,126 +436,112 @@
             Z: 41    // Zubat
         };
 
-        // Deutsche Entsprechungen / bekannte Favoriten für Deutsch (A-Z)
+        // Deutsche Favoriten für Deutsch (A-Z)
         const PRESET_IDS_DE = {
             A: 63,   // Abra
             B: 1,    // Bisasam
-            C: 810,  // Chimpep / Charmian (431) / Celebi (251)
+            C: 810,  // Chimpep
             D: 248,  // Despotar
             E: 133,  // Evoli
-            F: 58,  // Fukano / Flamara (136) / Flegmon (79) 
-            G: 130,    // Garados / Glumanda (4)
-            H: 813,  // Hopplo / H: Habitak (22) oder Hunduster (228)
+            F: 58,   // Fukano
+            G: 130,  // Garados
+            H: 813,  // Hopplo
             I: 818,  // Intelleon
-            J: 86,  // Jurob / J: Jirachi (385) / Jugong (87)
-            K: 106,  // Kicklee / Karpador (129)
-            L: 131,  // Lucario (448)
+            J: 86,   // Jurob
+            K: 106,  // Kicklee
+            L: 131,  // Lapras
             M: 68,   // Machomei
-            N: 92,  // Nebulak
+            N: 92,   // Nebulak
             O: 95,   // Onix
             P: 25,   // Pikachu
             Q: 60,   // Quapsel
             R: 19,   // Rattfratz
-            S: 7,  // Schiggy
-            T: 104,   // Tragosso
-            U: 901,  // Ursaluna / Ursaring (217)
+            S: 7,    // Schiggy
+            T: 104,  // Tragosso
+            U: 901,  // Ursaluna
             V: 37,   // Vulpix
-            W: 838,   // Wagong / Wolly (831) / Wuffels (744) / Waaty (180)
+            W: 838,  // Wagong
             X: 178,  // Xatu
-            Y: 717,  // Yanma 468 / Yveltal (717)
+            Y: 717,  // Yveltal
             Z: 41    // Zubat
         };
-        // Feinschliff der deutschen Vorlage für maximale Bekanntheit:
-        //PRESET_IDS_DE.C = 251; // Celebi
-        //PRESET_IDS_DE.F = 136; // Flamara
-        //PRESET_IDS_DE.H = 21;  // Habitak
-        //PRESET_IDS_DE.J = 87;  // Jugong
-        //PRESET_IDS_DE.L = 131; // Lapras
-        //PRESET_IDS_DE.S = 7;   // Schiggy
-        //PRESET_IDS_DE.U = 217; // Ursaring
-        //PRESET_IDS_DE.W = 744; // Wuffels
 
         // Anwendungszustand
         const state = {
             mode: 'poster', // 'poster' oder 'memory'
+            memorySubMode: 'letters', // 'letters' (A-Z) oder 'sounds' (Anlaute aus pokemon_data.js)
+            soundVariant: 'different', // 'different' (2 verschiedene Pokémon) oder 'same' (2x das gleiche Pokémon)
             lang: 'de', // 'de' oder 'en'
             showLines: true,
             logoSubtitle: 'Tonis Alphabet',
-            memoryVariant: 'letter-pokemon', // 'letter-pokemon' oder 'identical'
-            memoryPairs: 26, // 26, 18 oder 9
+            memoryVariant: 'letter-pokemon', // 'letter-pokemon' oder 'identical' (im Buchstaben-Modus)
             memoryShowNames: false,
             memoryIncludeBacks: false,
-            allPokemon: [], // Liste aller Objekte: { id, de, en, spriteUrl }
+            allPokemon: [], // Liste aller Objekte: { id, de, en, sound, top250, popularityRank, spriteUrl }
             byLetter: { de: {}, en: {} }, // Gruppiert nach Anfangsbuchstabe A-Z
-            selected: {} // { A: pokemonObj, B: pokemonObj, ... }
+            selected: {}, // { A: pokemonObj, B: pokemonObj, ... }
+            enabledLetters: new Set(), // Standardmäßig alle deaktiviert im Memory-Modus!
+            soundsList: [], // Sortierte Liste aller verfügbaren Anlaute
+            bySound: {}, // { 'Sch': [poke1, poke2, ...], ... }
+            selectedSoundPairs: {}, // { 'Sch': [poke1, poke2], ... }
+            enabledSounds: new Set() // Standardmäßig alle deaktiviert im Memory-Modus!
         };
-        // Fallback-Datensatz, falls PokéAPI offline oder blockiert sein sollte
+
+        // Minimaler Fallback-Datensatz (inkl. Anlaute), falls data/pokemon_data.js nicht geladen werden konnte
         const FALLBACK_POKEMON = [
-            { id: 63, de: "Abra", en: "Abra" },
-            { id: 142, de: "Aerodactyl", en: "Aerodactyl" },
-            { id: 59, de: "Arkani", en: "Arcanine" },
-            { id: 1, de: "Bisasam", en: "Bulbasaur" },
-            { id: 2, de: "Bisaknosp", en: "Ivysaur" },
-            { id: 3, de: "Bisaflor", en: "Venusaur" },
-            { id: 12, de: "Smettbo", en: "Butterfree" },
-            { id: 4, de: "Glumanda", en: "Charmander" },
-            { id: 5, de: "Glutexo", en: "Charmeleon" },
-            { id: 6, de: "Glurak", en: "Charizard" },
-            { id: 251, de: "Celebi", en: "Celebi" },
-            { id: 431, de: "Charmian", en: "Glameow" },
-            { id: 148, de: "Dragonir", en: "Dragonair" },
-            { id: 147, de: "Dratini", en: "Dratini" },
-            { id: 149, de: "Dragoran", en: "Dragonite" },
-            { id: 133, de: "Evoli", en: "Eevee" },
-            { id: 196, de: "Psiana", en: "Espeon" },
-            { id: 136, de: "Flamara", en: "Flareon" },
-            { id: 22, de: "Habitak", en: "Fearow" },
-            { id: 21, de: "Ibitak", en: "Spearow" },
-            { id: 92, de: "Nebulak", en: "Gastly" },
-            { id: 93, de: "Alpollo", en: "Haunter" },
-            { id: 94, de: "Gengar", en: "Gengar" },
-            { id: 116, de: "Seeper", en: "Horsea" },
-            { id: 117, de: "Seemon", en: "Seadra" },
-            { id: 686, de: "Iscalar", en: "Inkay" },
-            { id: 39, de: "Pummeluff", en: "Jigglypuff" },
-            { id: 40, de: "Knuddeluff", en: "Wigglytuff" },
-            { id: 87, de: "Jugong", en: "Dewgong" },
-            { id: 129, de: "Karpador", en: "Magikarp" },
-            { id: 130, de: "Garados", en: "Gyarados" },
-            { id: 109, de: "Smogon", en: "Koffing" },
-            { id: 131, de: "Lapras", en: "Lapras" },
-            { id: 108, de: "Schlurp", en: "Lickitung" },
-            { id: 448, de: "Lucario", en: "Lucario" },
-            { id: 52, de: "Mauzi", en: "Meowth" },
-            { id: 151, de: "Mew", en: "Mew" },
-            { id: 150, de: "Mewtu", en: "Mewtwo" },
-            { id: 197, de: "Nachtara", en: "Umbreon" },
-            { id: 32, de: "Nidoran♂", en: "Nidoran♂" },
-            { id: 95, de: "Onix", en: "Onix" },
-            { id: 43, de: "Myrapla", en: "Oddish" },
-            { id: 25, de: "Pikachu", en: "Pikachu" },
-            { id: 26, de: "Raichu", en: "Raichu" },
-            { id: 60, de: "Quapsel", en: "Poliwag" },
-            { id: 61, de: "Quaputzi", en: "Poliwhirl" },
-            { id: 912, de: "Kwaks", en: "Quaxly" },
-            { id: 19, de: "Rattfratz", en: "Rattata" },
-            { id: 20, de: "Rattikarl", en: "Raticate" },
-            { id: 7, de: "Schiggy", en: "Squirtle" },
-            { id: 143, de: "Relaxo", en: "Snorlax" },
-            { id: 72, de: "Tentacha", en: "Tentacool" },
-            { id: 73, de: "Tentoxa", en: "Tentacruel" },
-            { id: 217, de: "Ursaring", en: "Ursaring" },
-            { id: 216, de: "Teddiursa", en: "Teddiursa" },
-            { id: 37, de: "Vulpix", en: "Vulpix" },
-            { id: 38, de: "Vulnona", en: "Ninetales" },
-            { id: 744, de: "Wuffels", en: "Rockruff" },
-            { id: 8, de: "Schillok", en: "Wartortle" },
-            { id: 9, de: "Turtok", en: "Blastoise" },
-            { id: 178, de: "Xatu", en: "Xatu" },
-            { id: 717, de: "Yveltal", en: "Yveltal" },
-            { id: 835, de: "Voldi", en: "Yamper" },
-            { id: 41, de: "Zubat", en: "Zubat" },
-            { id: 42, de: "Golbat", en: "Golbat" }
+            { id: 63, de: "Abra", en: "Abra", sound: "A", top250: true },
+            { id: 142, de: "Aerodactyl", en: "Aerodactyl", sound: "Ä", top250: true },
+            { id: 59, de: "Arkani", en: "Arcanine", sound: "A", top250: true },
+            { id: 1, de: "Bisasam", en: "Bulbasaur", sound: "B", top250: true },
+            { id: 48, de: "Bluzuk", en: "Venonat", sound: "B", top250: true },
+            { id: 4, de: "Glumanda", en: "Charmander", sound: "G", top250: true },
+            { id: 130, de: "Garados", en: "Gyarados", sound: "G", top250: true },
+            { id: 810, de: "Chimpep", en: "Grookey", sound: "Ch", top250: true },
+            { id: 431, de: "Charmian", en: "Glameow", sound: "Ch", top250: true },
+            { id: 248, de: "Despotar", en: "Tyranitar", sound: "D", top250: true },
+            { id: 149, de: "Dragoran", en: "Dragonite", sound: "D", top250: true },
+            { id: 133, de: "Evoli", en: "Eevee", sound: "E", top250: true },
+            { id: 125, de: "Elektek", en: "Electabuzz", sound: "E", top250: true },
+            { id: 58, de: "Fukano", en: "Growlithe", sound: "F", top250: true },
+            { id: 136, de: "Flamara", en: "Flareon", sound: "F", top250: true },
+            { id: 22, de: "Habitak", en: "Fearow", sound: "H", top250: true },
+            { id: 228, de: "Hunduster", en: "Houndour", sound: "H", top250: true },
+            { id: 818, de: "Intelleon", en: "Inteleon", sound: "I", top250: true },
+            { id: 21, de: "Ibitak", en: "Spearow", sound: "I", top250: true },
+            { id: 86, de: "Jurob", en: "Seel", sound: "J", top250: true },
+            { id: 385, de: "Jirachi", en: "Jirachi", sound: "J", top250: true },
+            { id: 129, de: "Karpador", en: "Magikarp", sound: "K", top250: true },
+            { id: 106, de: "Kicklee", en: "Hitmonlee", sound: "K", top250: true },
+            { id: 131, de: "Lapras", en: "Lapras", sound: "L", top250: true },
+            { id: 448, de: "Lucario", en: "Lucario", sound: "L", top250: true },
+            { id: 52, de: "Mauzi", en: "Meowth", sound: "M", top250: true },
+            { id: 151, de: "Mew", en: "Mew", sound: "M", top250: true },
+            { id: 92, de: "Nebulak", en: "Gastly", sound: "N", top250: true },
+            { id: 197, de: "Nachtara", en: "Umbreon", sound: "N", top250: true },
+            { id: 95, de: "Onix", en: "Onix", sound: "O", top250: true },
+            { id: 224, de: "Octillery", en: "Octillery", sound: "O", top250: true },
+            { id: 25, de: "Pikachu", en: "Pikachu", sound: "P", top250: true },
+            { id: 39, de: "Pummeluff", en: "Jigglypuff", sound: "P", top250: true },
+            { id: 60, de: "Quapsel", en: "Poliwag", sound: "Qu", top250: true },
+            { id: 912, de: "Kwaks", en: "Quaxly", sound: "Qu", top250: true },
+            { id: 19, de: "Rattfratz", en: "Rattata", sound: "R", top250: true },
+            { id: 143, de: "Relaxo", en: "Snorlax", sound: "R", top250: true },
+            { id: 7, de: "Schiggy", en: "Squirtle", sound: "Sch", top250: true },
+            { id: 108, de: "Schlurp", en: "Lickitung", sound: "Sch", top250: true },
+            { id: 12, de: "Smettbo", en: "Butterfree", sound: "S", top250: true },
+            { id: 116, de: "Seeper", en: "Horsea", sound: "S", top250: true },
+            { id: 104, de: "Tragosso", en: "Cubone", sound: "T", top250: true },
+            { id: 72, de: "Tentacha", en: "Tentacool", sound: "T", top250: true },
+            { id: 217, de: "Ursaring", en: "Ursaring", sound: "U", top250: true },
+            { id: 901, de: "Ursaluna", en: "Ursaluna", sound: "U", top250: true },
+            { id: 37, de: "Vulpix", en: "Vulpix", sound: "V", top250: true },
+            { id: 38, de: "Vulnona", en: "Ninetales", sound: "V", top250: true },
+            { id: 744, de: "Wuffels", en: "Rockruff", sound: "W", top250: true },
+            { id: 831, de: "Wolly", en: "Wooloo", sound: "W", top250: true },
+            { id: 178, de: "Xatu", en: "Xatu", sound: "X", top250: true },
+            { id: 717, de: "Yveltal", en: "Yveltal", sound: "Y", top250: true },
+            { id: 41, de: "Zubat", en: "Zubat", sound: "Z", top250: true },
+            { id: 145, de: "Zapdos", en: "Zapdos", sound: "Z", top250: true }
         ];
 
         /**
@@ -584,82 +586,58 @@
         }
 
         /**
-         * Lädt alle Pokémon-Spezies mit deutschen (language_id: 6) und englischen (language_id: 9) Namen
-         * über die offiziellen PokéAPI CSV-Daten auf GitHub (erlaubt origin 'null' ohne CORS-Preflight).
+         * Lädt die Pokémon-Daten inklusive Anlaut-Feld (`sound`) direkt über `window.PokemonPoolStore`
+         * aus `data/pokemon_data.js` (nav.js) und berücksichtigt dabei den aktiven Pool (top250 vs. all).
          */
-        async function fetchPokemonData() {
+        async function fetchPokemonData(isPoolSwitch = false) {
             const loadingBar = document.getElementById('loading-bar');
             const loadingStatus = document.getElementById('loading-status');
 
             try {
-                loadingBar.style.width = '35%';
-                const csvUrl = 'https://raw.githubusercontent.com/PokeAPI/pokeapi/master/data/v2/csv/pokemon_species_names.csv';
-                const response = await fetch(csvUrl);
+                if (loadingBar) loadingBar.style.width = '45%';
+                let rawList = [];
 
-                if (!response.ok) throw new Error('Netzwerkfehler beim Laden der PokéAPI-CSV');
-
-                loadingBar.style.width = '70%';
-                loadingStatus.textContent = 'Sortiere alle 1.025 Pokémon nach Alphabet (A–Z)...';
-
-                const csvText = await response.text();
-                const lines = csvText.split(/\r?\n/);
-                const speciesMap = new Map();
-
-                for (let i = 1; i < lines.length; i++) {
-                    const line = lines[i];
-                    if (!line) continue;
-
-                    // CSV-Format: pokemon_species_id,local_language_id,name,genus
-                    const firstComma = line.indexOf(',');
-                    const secondComma = line.indexOf(',', firstComma + 1);
-                    if (firstComma === -1 || secondComma === -1) continue;
-
-                    const id = parseInt(line.slice(0, firstComma), 10);
-                    const langId = parseInt(line.slice(firstComma + 1, secondComma), 10);
-
-                    if ((langId === 6 || langId === 9) && id >= 1 && id <= 1025) {
-                        const rest = line.slice(secondComma + 1);
-                        let name = '';
-                        if (rest.startsWith('"')) {
-                            const endQuote = rest.indexOf('"', 1);
-                            name = rest.slice(1, endQuote);
-                        } else {
-                            const thirdComma = rest.indexOf(',');
-                            name = thirdComma === -1 ? rest : rest.slice(0, thirdComma);
-                        }
-
-                        if (!speciesMap.has(id)) {
-                            speciesMap.set(id, { id, de: '', en: '' });
-                        }
-                        const entry = speciesMap.get(id);
-                        if (langId === 6) entry.de = name;
-                        if (langId === 9) entry.en = name;
-                    }
+                if (window.PokemonPoolStore && typeof window.PokemonPoolStore.getPokemonList === 'function') {
+                    rawList = await window.PokemonPoolStore.getPokemonList();
+                } else if (window.PokemonPoolStore && typeof window.PokemonPoolStore.ensureDataLoaded === 'function') {
+                    rawList = await window.PokemonPoolStore.ensureDataLoaded();
                 }
 
-                const parsedList = Array.from(speciesMap.values())
-                    .sort((a, b) => a.id - b.id)
-                    .map(sp => ({
-                        id: sp.id,
-                        de: sp.de || sp.en,
-                        en: sp.en || sp.de,
-                        spriteUrl: getArtworkUrl(sp.id)
-                    }));
+                if (loadingBar) loadingBar.style.width = '80%';
+                if (loadingStatus) loadingStatus.textContent = 'Sortiere Pokémon nach Buchstaben (A–Z) und Anlauten...';
 
-                if (parsedList.length === 0) {
-                    throw new Error('Keine Pokémon-Daten aus CSV geparst');
+                if (!Array.isArray(rawList) || rawList.length === 0) {
+                    throw new Error('pokemon_data.js lieferte keine Daten');
                 }
 
-                processPokemonList(parsedList);
-                loadingBar.style.width = '100%';
+                const poolMode = window.PokemonPoolStore ? window.PokemonPoolStore.getMode() : 'top250';
+                const poolSubtitle = document.getElementById('pool-status-subtitle');
+                if (poolSubtitle) {
+                    poolSubtitle.textContent = poolMode === 'top250'
+                        ? `Aktiver Pool: Bekannte Pokémon (${rawList.length})`
+                        : `Aktiver Pool: Alle Pokémon (${rawList.length})`;
+                }
+
+                const parsedList = rawList.map(p => ({
+                    id: p.id,
+                    de: p.de || p.en || '',
+                    en: p.en || p.de || '',
+                    sound: (p.sound || '').trim(),
+                    top250: Boolean(p.top250),
+                    popularityRank: typeof p.popularityRank === 'number' ? p.popularityRank : null,
+                    spriteUrl: getArtworkUrl(p.id)
+                }));
+
+                processPokemonList(parsedList, isPoolSwitch);
+                if (loadingBar) loadingBar.style.width = '100%';
             } catch (err) {
-                console.warn('PokéAPI-Daten nicht erreichbar, nutze lokalen Datensatz:', err);
-                loadingStatus.textContent = 'Lade lokalen Pokémon-Datensatz...';
+                console.warn('data/pokemon_data.js nicht erreichbar, nutze lokalen Datensatz:', err);
+                if (loadingStatus) loadingStatus.textContent = 'Lade lokalen Fallback-Datensatz...';
                 const fallbackParsed = FALLBACK_POKEMON.map(p => ({
                     ...p,
                     spriteUrl: getArtworkUrl(p.id)
                 }));
-                processPokemonList(fallbackParsed);
+                processPokemonList(fallbackParsed, isPoolSwitch);
             } finally {
                 setTimeout(() => {
                     const overlay = document.getElementById('loading-overlay');
@@ -667,19 +645,22 @@
                         overlay.classList.add('opacity-0', 'pointer-events-none');
                         setTimeout(() => overlay.remove(), 350);
                     }
-                }, 250);
+                }, 200);
             }
         }
 
         /**
-         * Gruppiert die geladenen Pokémon nach Anfangsbuchstaben (A-Z) für Deutsch & Englisch
+         * Gruppiert die geladenen Pokémon sowohl nach Anfangsbuchstaben (A-Z)
+         * als auch nach Anlauten (`sound`) aus pokemon_data.js.
          */
-        function processPokemonList(list) {
+        function processPokemonList(list, preserveEnabled = false) {
             state.allPokemon = list;
             ALPHABET.forEach(letter => {
                 state.byLetter.de[letter] = [];
                 state.byLetter.en[letter] = [];
             });
+
+            const soundGroups = {};
 
             list.forEach(poke => {
                 const letterDe = getFirstLetter(poke.de);
@@ -691,25 +672,62 @@
                 if (ALPHABET.includes(letterEn)) {
                     state.byLetter.en[letterEn].push(poke);
                 }
+
+                if (poke.sound) {
+                    if (!soundGroups[poke.sound]) {
+                        soundGroups[poke.sound] = [];
+                    }
+                    soundGroups[poke.sound].push(poke);
+                }
             });
 
-            // Alphabetisch sortieren pro Buchstabe
             ALPHABET.forEach(letter => {
                 state.byLetter.de[letter].sort((a, b) => a.de.localeCompare(b.de, 'de'));
                 state.byLetter.en[letter].sort((a, b) => a.en.localeCompare(b.en, 'en'));
             });
 
-            applyPreset(false);
+            // Im Modus "2x das gleiche Pokémon" reicht 1 Pokémon pro Anlaut, bei "2 verschiedene" mindestens 2
+            const minRequired = state.soundVariant === 'same' ? 1 : 2;
+            const validSounds = Object.keys(soundGroups)
+                .filter(snd => soundGroups[snd].length >= minRequired)
+                .sort((a, b) => a.localeCompare(b, 'de'));
+
+            state.soundsList = validSounds;
+            state.bySound = {};
+            validSounds.forEach(snd => {
+                state.bySound[snd] = soundGroups[snd].sort((a, b) => {
+                    if (a.top250 !== b.top250) return a.top250 ? -1 : 1;
+                    return a.de.localeCompare(b.de, 'de');
+                });
+            });
+
+            if (!preserveEnabled) {
+                state.enabledLetters.clear();
+                state.enabledSounds.clear();
+            } else {
+                // Nicht mehr verfügbare Anlaute aus der Auswahl entfernen
+                Array.from(state.enabledSounds).forEach(snd => {
+                    if (!state.bySound[snd]) state.enabledSounds.delete(snd);
+                });
+            }
+
+            applyPreset(false, preserveEnabled);
         }
 
         /**
-         * Lädt die Vorlage (für Deutsch oder Englisch)
+         * Lädt die Vorlage (für Buchstaben A-Z sowie Start-Pokémon pro Anlaut)
          */
-        function applyPreset(notify = true) {
+        function applyPreset(notify = true, keepValidSelections = false) {
             const presetMap = state.lang === 'de' ? PRESET_IDS_DE : PRESET_IDS_EN;
 
             ALPHABET.forEach(letter => {
                 const candidates = state.byLetter[state.lang][letter] || [];
+                const current = state.selected[letter];
+
+                if (keepValidSelections && current && candidates.some(c => c.id === current.id)) {
+                    return;
+                }
+
                 const targetId = presetMap[letter];
                 let found = candidates.find(p => p.id === targetId);
 
@@ -719,17 +737,57 @@
                 state.selected[letter] = found || null;
             });
 
+            state.soundsList.forEach(snd => {
+                const candidates = state.bySound[snd] || [];
+                const currentPair = state.selectedSoundPairs[snd];
+
+                if (
+                    keepValidSelections &&
+                    Array.isArray(currentPair) &&
+                    currentPair[0] &&
+                    candidates.some(c => c.id === currentPair[0].id) &&
+                    (state.soundVariant === 'same' || (currentPair[1] && candidates.some(c => c.id === currentPair[1].id)))
+                ) {
+                    return;
+                }
+
+                if (candidates.length >= 2) {
+                    state.selectedSoundPairs[snd] = [candidates[0], candidates[1]];
+                } else if (candidates.length === 1) {
+                    state.selectedSoundPairs[snd] = [candidates[0], candidates[0]];
+                }
+            });
+
             renderControls();
             renderActiveView();
             if (notify) {
-                showToast(`Vorlage (${state.lang === 'de' ? 'Deutsch' : 'Englisch'}) geladen!`, 'success');
+                showToast('Vorlage geladen!', 'success');
             }
         }
 
         /**
-         * Wählt für jeden Buchstaben ein zufälliges Pokémon aus
+         * Wählt für jeden Buchstaben bzw. jedes Anlaut-Paar zufällige Pokémon aus
          */
         function randomizeAll() {
+            if (state.mode === 'memory' && state.memorySubMode === 'sounds') {
+                state.soundsList.forEach(snd => {
+                    const candidates = state.bySound[snd] || [];
+                    if (state.soundVariant === 'same' && candidates.length >= 1) {
+                        const chosen = candidates[Math.floor(Math.random() * candidates.length)];
+                        state.selectedSoundPairs[snd] = [chosen, chosen];
+                    } else if (candidates.length >= 2) {
+                        const idx1 = Math.floor(Math.random() * candidates.length);
+                        let idx2 = Math.floor(Math.random() * (candidates.length - 1));
+                        if (idx2 >= idx1) idx2++;
+                        state.selectedSoundPairs[snd] = [candidates[idx1], candidates[idx2]];
+                    }
+                });
+                renderControls();
+                renderActiveView();
+                showToast('Zufällige Pokémon für alle Anlaute gewählt!', 'success');
+                return;
+            }
+
             ALPHABET.forEach(letter => {
                 const candidates = state.byLetter[state.lang][letter] || [];
                 if (candidates.length > 0) {
@@ -740,11 +798,11 @@
 
             renderControls();
             renderActiveView();
-            showToast('Zufälliges Pokémon-Alphabet erstellt!', 'success');
+            showToast('Zufällige Pokémon-Auswahl erstellt!', 'success');
         }
 
         /**
-         * Wechselt die Sprache (Deutsch <-> Englisch) und passt die Auswahl an
+         * Wechselt die Sprache (Deutsch <-> Englisch)
          */
         function switchLanguage(newLang) {
             if (state.lang === newLang) return;
@@ -754,22 +812,19 @@
             const btnEn = document.getElementById('lang-en');
 
             if (newLang === 'de') {
-                btnDe.className = "py-2 px-3 rounded-lg text-sm font-semibold transition flex items-center justify-center gap-2 bg-white text-blue-700 shadow-sm cursor-pointer";
-                btnEn.className = "py-2 px-3 rounded-lg text-sm font-semibold transition flex items-center justify-center gap-2 text-slate-600 hover:text-slate-900 cursor-pointer";
+                btnDe.className = "py-1.5 px-3 rounded-md text-xs sm:text-sm font-semibold transition flex items-center justify-center gap-1.5 bg-white text-slate-900 shadow-2xs cursor-pointer";
+                btnEn.className = "py-1.5 px-3 rounded-md text-xs sm:text-sm font-medium transition flex items-center justify-center gap-1.5 text-slate-600 hover:text-slate-900 cursor-pointer";
             } else {
-                btnEn.className = "py-2 px-3 rounded-lg text-sm font-semibold transition flex items-center justify-center gap-2 bg-white text-blue-700 shadow-sm cursor-pointer";
-                btnDe.className = "py-2 px-3 rounded-lg text-sm font-semibold transition flex items-center justify-center gap-2 text-slate-600 hover:text-slate-900 cursor-pointer";
+                btnEn.className = "py-1.5 px-3 rounded-md text-xs sm:text-sm font-semibold transition flex items-center justify-center gap-1.5 bg-white text-slate-900 shadow-2xs cursor-pointer";
+                btnDe.className = "py-1.5 px-3 rounded-md text-xs sm:text-sm font-medium transition flex items-center justify-center gap-1.5 text-slate-600 hover:text-slate-900 cursor-pointer";
             }
 
-            // Prüfen, ob aktuell gewählte Pokémon in der neuen Sprache noch denselben Anfangsbuchstaben haben;
-            // falls nicht, aus der Vorlage oder dem ersten Treffer ergänzen
             const presetMap = state.lang === 'de' ? PRESET_IDS_DE : PRESET_IDS_EN;
             ALPHABET.forEach(letter => {
                 const current = state.selected[letter];
                 const candidates = state.byLetter[state.lang][letter] || [];
 
                 if (current && getFirstLetter(current[state.lang]) === letter) {
-                    // Behält dasselbe Pokémon, nur der Name wechselt!
                     return;
                 }
                 const presetMatch = candidates.find(p => p.id === presetMap[letter]);
@@ -797,28 +852,83 @@
             const downloadText = document.getElementById('download-text');
 
             if (newMode === 'poster') {
-                btnPoster.className = "py-2.5 px-3 rounded-xl text-sm font-bold transition flex items-center justify-center gap-2 bg-blue-600 text-white shadow-sm cursor-pointer";
-                btnMemory.className = "py-2.5 px-3 rounded-xl text-sm font-bold transition flex items-center justify-center gap-2 text-slate-600 hover:bg-slate-100 cursor-pointer";
+                btnPoster.className = "py-2 px-3 rounded-lg text-xs sm:text-sm font-semibold transition flex items-center justify-center gap-2 bg-white text-slate-900 shadow-2xs cursor-pointer";
+                btnMemory.className = "py-2 px-3 rounded-lg text-xs sm:text-sm font-medium transition flex items-center justify-center gap-2 text-slate-600 hover:text-slate-900 cursor-pointer";
                 posterOpts.classList.remove('hidden');
                 memoryOpts.classList.add('hidden');
                 posterWrapper.classList.remove('hidden');
                 memoryContainer.classList.add('hidden');
                 memoryContainer.classList.remove('flex');
-                heading.innerHTML = `<span class="w-2 h-5 bg-blue-600 rounded-full"></span> Poster-Einstellungen`;
-                downloadText.textContent = 'Als PNG-Bild herunterladen';
+                heading.textContent = 'Poster-Einstellungen';
+                downloadText.textContent = 'Als PNG herunterladen';
+                document.getElementById('lang-switch-container').classList.remove('hidden');
             } else {
-                btnMemory.className = "py-2.5 px-3 rounded-xl text-sm font-bold transition flex items-center justify-center gap-2 bg-blue-600 text-white shadow-sm cursor-pointer";
-                btnPoster.className = "py-2.5 px-3 rounded-xl text-sm font-bold transition flex items-center justify-center gap-2 text-slate-600 hover:bg-slate-100 cursor-pointer";
+                btnMemory.className = "py-2 px-3 rounded-lg text-xs sm:text-sm font-semibold transition flex items-center justify-center gap-2 bg-white text-slate-900 shadow-2xs cursor-pointer";
+                btnPoster.className = "py-2 px-3 rounded-lg text-xs sm:text-sm font-medium transition flex items-center justify-center gap-2 text-slate-600 hover:text-slate-900 cursor-pointer";
                 posterOpts.classList.add('hidden');
                 memoryOpts.classList.remove('hidden');
                 posterWrapper.classList.add('hidden');
                 memoryContainer.classList.remove('hidden');
                 memoryContainer.classList.add('flex');
-                heading.innerHTML = `<span class="w-2 h-5 bg-amber-500 rounded-full"></span> Memory-Einstellungen`;
+                heading.textContent = 'Memory-Einstellungen';
                 downloadText.textContent = 'Memory als PNG speichern';
+                updateMemorySubModeUI();
             }
 
+            renderControls();
             renderActiveView();
+        }
+
+        /**
+         * Wechselt im Memory-Modus zwischen Buchstaben-Auswahl und Anlaut-Auswahl
+         */
+        function switchMemorySubMode(subMode) {
+            if (state.memorySubMode === subMode) return;
+            state.memorySubMode = subMode;
+            updateMemorySubModeUI();
+            renderControls();
+            renderActiveView();
+        }
+
+        function updateMemorySubModeUI() {
+            const btnLetters = document.getElementById('mem-submode-letters');
+            const btnSounds = document.getElementById('mem-submode-sounds');
+            const variantWrap = document.getElementById('memory-letter-variant-wrap');
+            const soundVariantWrap = document.getElementById('memory-sound-variant-wrap');
+            const langContainer = document.getElementById('lang-switch-container');
+
+            if (state.memorySubMode === 'letters') {
+                btnLetters.className = "py-1.5 px-2.5 rounded-md text-xs sm:text-sm font-semibold transition flex items-center justify-center bg-white text-slate-900 shadow-2xs cursor-pointer";
+                btnSounds.className = "py-1.5 px-2.5 rounded-md text-xs sm:text-sm font-medium transition flex items-center justify-center text-slate-600 hover:text-slate-900 cursor-pointer";
+                variantWrap.classList.remove('hidden');
+                soundVariantWrap.classList.add('hidden');
+                if (state.mode === 'memory') langContainer.classList.remove('hidden');
+            } else {
+                btnSounds.className = "py-1.5 px-2.5 rounded-md text-xs sm:text-sm font-semibold transition flex items-center justify-center bg-white text-slate-900 shadow-2xs cursor-pointer";
+                btnLetters.className = "py-1.5 px-2.5 rounded-md text-xs sm:text-sm font-medium transition flex items-center justify-center text-slate-600 hover:text-slate-900 cursor-pointer";
+                variantWrap.classList.add('hidden');
+                soundVariantWrap.classList.remove('hidden');
+                if (state.lang !== 'de') {
+                    switchLanguage('de');
+                }
+                langContainer.classList.add('hidden');
+            }
+        }
+
+        /**
+         * Aktualisiert den Zähler der ausgewählten Buchstaben / Anlaute
+         */
+        function updateMemoryCounter() {
+            const counterEl = document.getElementById('memory-selection-counter');
+            if (!counterEl) return;
+
+            if (state.memorySubMode === 'letters') {
+                const count = state.enabledLetters.size;
+                counterEl.textContent = `${count} von ${ALPHABET.length} Buchstaben aktiv (${count} Paare • ${count * 2} Karten)`;
+            } else {
+                const count = state.enabledSounds.size;
+                counterEl.textContent = `${count} von ${state.soundsList.length} Anlauten aktiv (${count} Paare • ${count * 2} Karten)`;
+            }
         }
 
         /**
@@ -833,23 +943,57 @@
                 metaRight.textContent = 'Export-Auflösung: 2480 × 3508 px (300 DPI)';
                 renderPosterPreview();
             } else {
+                updateMemoryCounter();
                 const cards = buildMemoryCardsList();
-                const frontPages = Math.ceil(cards.length / 18);
-                const totalPages = frontPages + (state.memoryIncludeBacks ? 1 : 0);
-                metaLeft.textContent = `Memory-Druckbögen (${cards.length} Karten • ${totalPages} DIN-A4-Seite${totalPages > 1 ? 'n' : ''})`;
+                const frontPages = Math.max(1, Math.ceil(cards.length / 18));
+                const totalPages = cards.length === 0 ? 0 : frontPages + (state.memoryIncludeBacks ? 1 : 0);
+                metaLeft.textContent = cards.length === 0
+                    ? 'Memory-Vorschau (Noch keine Buchstaben/Anlaute ausgewählt)'
+                    : `Memory-Druckbögen (${cards.length} Karten • ${totalPages} DIN-A4-Seite${totalPages > 1 ? 'n' : ''})`;
                 metaRight.textContent = '3×6 Karten pro Blatt • Schnittlinien';
                 renderMemoryPreview();
             }
         }
 
         /**
-         * Erzeugt die Liste aller Memory-Karten basierend auf Variante & Paar-Anzahl
+         * Erzeugt die Liste aller Memory-Karten basierend auf aktivem Memory-Submodus (Buchstaben vs. Anlaute)
          */
         function buildMemoryCardsList() {
-            const activeLetters = ALPHABET.slice(0, state.memoryPairs);
             const cards = [];
 
-            activeLetters.forEach(letter => {
+            if (state.memorySubMode === 'sounds') {
+                // Anlaut-Modus: Entweder 2 verschiedene Pokémon oder 2x das gleiche Pokémon pro aktiviertem Anlaut
+                state.soundsList.forEach(sound => {
+                    if (!state.enabledSounds.has(sound)) return;
+                    const pair = state.selectedSoundPairs[sound] || [];
+                    const poke1 = pair[0];
+                    const poke2 = state.soundVariant === 'same' ? pair[0] : (pair[1] || pair[0]);
+
+                    if (poke1) {
+                        cards.push({
+                            type: 'sound-pokemon',
+                            sound,
+                            letter: sound,
+                            pokeName: poke1.de,
+                            poke: poke1
+                        });
+                    }
+                    if (poke2) {
+                        cards.push({
+                            type: 'sound-pokemon',
+                            sound,
+                            letter: sound,
+                            pokeName: poke2.de,
+                            poke: poke2
+                        });
+                    }
+                });
+                return cards;
+            }
+
+            // Buchstaben-Modus: Nur aktivierte Buchstaben verwenden
+            ALPHABET.forEach(letter => {
+                if (!state.enabledLetters.has(letter)) return;
                 const poke = state.selected[letter];
                 const pokeName = poke ? poke[state.lang] : letter;
 
@@ -896,6 +1040,22 @@
             container.innerHTML = '';
 
             const cards = buildMemoryCardsList();
+
+            if (cards.length === 0) {
+                const emptyBox = document.createElement('div');
+                emptyBox.className = 'w-full max-w-[680px] rounded-2xl bg-white border-2 border-dashed border-slate-300 p-10 text-center flex flex-col items-center justify-center shadow-xs';
+                const targetLabel = state.memorySubMode === 'sounds' ? 'Anlaute' : 'Buchstaben';
+                emptyBox.innerHTML = `
+                    <div class="w-14 h-14 rounded-2xl bg-amber-100 text-amber-600 flex items-center justify-center text-2xl mb-3">🃏</div>
+                    <h3 class="text-base font-bold text-slate-800 mb-1">Keine ${targetLabel} ausgewählt</h3>
+                    <p class="text-sm text-slate-500 max-w-md">
+                        Aktiviere links die gewünschten ${targetLabel} per Häkchen (oder klicke auf <strong>„Alle aktivieren“</strong>), um deine Memory-Karten zu erstellen und zu spielen.
+                    </p>
+                `;
+                container.appendChild(emptyBox);
+                return;
+            }
+
             const cardsPerPage = 18; // 3 Spalten × 6 Reihen auf DIN A4
             const pageCount = Math.ceil(cards.length / cardsPerPage);
 
@@ -916,7 +1076,7 @@
                         inner.className = 'w-full h-full rounded-[8%] border-2 border-slate-800 bg-gradient-to-b from-white to-slate-50 flex flex-col items-center justify-between p-[7%] relative shadow-xs';
 
                         if (cardData.type === 'letter') {
-                            // Buchstaben-Karte mit Grundschul-Schreiblinien
+                            // Buchstaben-Karte
                             const nameFooterHtml = state.memoryShowNames
                                 ? `<div class="poster-font text-slate-700 font-medium tracking-wide truncate max-w-full" style="font-size: 2.7cqw;">${cardData.pokeName}</div>`
                                 : '';
@@ -929,7 +1089,21 @@
                                 ${nameFooterHtml}
                             `;
                         } else if (cardData.type === 'pokemon') {
-                            // Pokémon-Bild-Karte
+                            // Pokémon-Bild-Karte (im Buchstaben-Modus)
+                            const imgHtml = cardData.poke
+                                ? `<img src="${cardData.poke.spriteUrl}" alt="${cardData.pokeName}" crossOrigin="anonymous" class="${state.memoryShowNames ? 'max-w-[84%] max-h-[84%]' : 'max-w-[92%] max-h-[92%]'} object-contain drop-shadow-[0_2px_3px_rgba(0,0,0,0.14)]" onerror="this.src='https://placehold.co/200x200/ffffff/334155?text=${encodeURIComponent(cardData.pokeName)}'">`
+                                : '';
+                            const nameFooterHtml = state.memoryShowNames
+                                ? `<div class="poster-font text-slate-900 font-semibold truncate max-w-full" style="font-size: 2.8cqw;">${cardData.pokeName}</div>`
+                                : '';
+                            inner.innerHTML = `
+                                <div class="w-full flex-1 flex items-center justify-center overflow-hidden">
+                                    ${imgHtml}
+                                </div>
+                                ${nameFooterHtml}
+                            `;
+                        } else if (cardData.type === 'sound-pokemon') {
+                            // Anlaut-Modus: Zwei verschiedene Pokémon-Karten pro Anlaut (reines Bild, optional Name unten)
                             const imgHtml = cardData.poke
                                 ? `<img src="${cardData.poke.spriteUrl}" alt="${cardData.pokeName}" crossOrigin="anonymous" class="${state.memoryShowNames ? 'max-w-[84%] max-h-[84%]' : 'max-w-[92%] max-h-[92%]'} object-contain drop-shadow-[0_2px_3px_rgba(0,0,0,0.14)]" onerror="this.src='https://placehold.co/200x200/ffffff/334155?text=${encodeURIComponent(cardData.pokeName)}'">`
                                 : '';
@@ -1000,19 +1174,220 @@
         }
 
         /**
-         * Rendert die 26 Dropdown-Steuerelemente in der linken Spalte
+         * Rendert die Steuerelemente in der linken Spalte:
+         * - Im Poster-Modus: 26 Buchstaben A–Z mit Pokémon-Auswahl
+         * - Im Memory-Buchstaben-Modus: 26 Buchstaben A–Z mit Checkbox (standardmäßig deaktiviert) + Pokémon-Auswahl
+         * - Im Memory-Anlaut-Modus: Alle Anlaute aus pokemon_data.js mit Checkbox (standardmäßig deaktiviert) + 2 Pokémon-Dropdowns
          */
         function renderControls() {
             const container = document.getElementById('alphabet-controls');
             const filterText = document.getElementById('letter-search').value.trim().toLowerCase();
+            const listHeading = document.getElementById('list-heading');
+            const listBadge = document.getElementById('list-count-badge');
             container.innerHTML = '';
+
+            // FALL 1: Memory-Modus -> Anlaute (2 verschiedene Pokémon oder 2x gleiches Pokémon)
+            if (state.mode === 'memory' && state.memorySubMode === 'sounds') {
+                listHeading.textContent = state.soundVariant === 'same'
+                    ? 'Anlaute & Pokémon wählen (2× gleich)'
+                    : 'Anlaute & Pokémon-Paare wählen';
+                listBadge.textContent = `${state.enabledSounds.size} / ${state.soundsList.length} aktiv`;
+
+                state.soundsList.forEach(sound => {
+                    const candidates = state.bySound[sound] || [];
+                    const pair = state.selectedSoundPairs[sound] || [candidates[0], candidates[1] || candidates[0]];
+                    const poke1 = pair[0];
+                    const poke2 = state.soundVariant === 'same' ? pair[0] : (pair[1] || pair[0]);
+                    const isChecked = state.enabledSounds.has(sound);
+
+                    if (filterText) {
+                        const matchesSound = sound.toLowerCase().includes(filterText);
+                        const matchesPair = (poke1 && poke1.de.toLowerCase().includes(filterText)) ||
+                            (poke2 && poke2.de.toLowerCase().includes(filterText));
+                        const matchesAny = candidates.some(c => c.de.toLowerCase().includes(filterText));
+                        if (!matchesSound && !matchesPair && !matchesAny) return;
+                    }
+
+                    const card = document.createElement('div');
+                    card.className = `p-2.5 rounded-lg border transition flex flex-col gap-2 ${
+                        isChecked
+                            ? 'bg-emerald-50/60 border-emerald-300'
+                            : 'bg-slate-50/80 border-slate-200 opacity-85 hover:opacity-100'
+                    }`;
+
+                    // Kopfzeile: Checkbox + Anlaut-Badge + Zufalls-Button
+                    const topRow = document.createElement('div');
+                    topRow.className = 'flex items-center justify-between gap-2';
+
+                    const leftLabel = document.createElement('label');
+                    leftLabel.className = 'flex items-center gap-2 cursor-pointer select-none flex-1 min-w-0';
+
+                    const checkbox = document.createElement('input');
+                    checkbox.type = 'checkbox';
+                    checkbox.checked = isChecked;
+                    checkbox.className = 'w-4 h-4 rounded text-emerald-600 focus:ring-emerald-500 border-slate-300 cursor-pointer shrink-0';
+                    checkbox.setAttribute('aria-label', `Anlaut ${sound} aktivieren`);
+
+                    const badge = document.createElement('div');
+                    badge.className = `px-2.5 h-7 rounded-md border font-bold text-xs sm:text-sm flex items-center justify-center shrink-0 poster-font ${
+                        isChecked ? 'bg-emerald-600 text-white border-emerald-700' : 'bg-white text-slate-800 border-slate-300'
+                    }`;
+                    badge.textContent = sound;
+
+                    const countHint = document.createElement('span');
+                    countHint.className = 'text-xs text-slate-500 truncate';
+                    countHint.textContent = `${candidates.length} Pokémon`;
+
+                    leftLabel.appendChild(checkbox);
+                    leftLabel.appendChild(badge);
+                    leftLabel.appendChild(countHint);
+
+                    const diceBtn = document.createElement('button');
+                    diceBtn.type = 'button';
+                    diceBtn.title = `Zufällige Auswahl für Anlaut ${sound}`;
+                    diceBtn.className = 'p-1.5 rounded-md text-slate-500 hover:text-slate-900 hover:bg-white border border-transparent hover:border-slate-200 transition shrink-0 cursor-pointer';
+                    diceBtn.innerHTML = `<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>`;
+
+                    topRow.appendChild(leftLabel);
+                    topRow.appendChild(diceBtn);
+                    card.appendChild(topRow);
+
+                    // Entweder 1 Dropdown (bei "2× gleiches Pokémon") oder 2 Dropdowns (bei "2 verschiedene Pokémon")
+                    const slotsToRender = state.soundVariant === 'same' ? [0] : [0, 1];
+                    const pairSelectors = [];
+
+                    slotsToRender.forEach(slotIndex => {
+                        const currentPoke = slotIndex === 0 ? poke1 : poke2;
+                        const subRow = document.createElement('div');
+                        subRow.className = 'flex items-center gap-2 pl-6';
+
+                        const thumbWrapper = document.createElement('div');
+                        thumbWrapper.className = 'w-8 h-8 rounded-md bg-white border border-slate-200 flex items-center justify-center shrink-0 overflow-hidden p-0.5';
+                        const thumbImg = document.createElement('img');
+                        thumbImg.alt = currentPoke ? currentPoke.de : sound;
+                        thumbImg.className = 'w-full h-full object-contain';
+                        if (currentPoke) {
+                            thumbImg.src = currentPoke.spriteUrl;
+                            thumbImg.onerror = () => {
+                                thumbImg.src = `https://placehold.co/80x80/f1f5f9/64748b?text=${encodeURIComponent(sound)}`;
+                            };
+                        }
+                        thumbWrapper.appendChild(thumbImg);
+
+                        const select = document.createElement('select');
+                        select.className = 'flex-1 min-w-0 bg-white border border-slate-300 text-slate-800 text-xs sm:text-sm rounded-lg px-2 py-1 focus:outline-none focus:ring-2 focus:ring-blue-500 cursor-pointer';
+                        select.setAttribute('aria-label', `Pokémon ${slotIndex + 1} für Anlaut ${sound}`);
+
+                        candidates.forEach(p => {
+                            const opt = document.createElement('option');
+                            opt.value = p.id;
+                            opt.textContent = `#${String(p.id).padStart(3, '0')} ${p.de}`;
+                            if (currentPoke && p.id === currentPoke.id) {
+                                opt.selected = true;
+                            }
+                            select.appendChild(opt);
+                        });
+
+                        select.addEventListener('change', (e) => {
+                            const chosenId = parseInt(e.target.value, 10);
+                            const chosenPoke = candidates.find(p => p.id === chosenId);
+                            if (chosenPoke) {
+                                if (state.soundVariant === 'same') {
+                                    state.selectedSoundPairs[sound] = [chosenPoke, chosenPoke];
+                                } else {
+                                    const updatedPair = [...(state.selectedSoundPairs[sound] || [poke1, poke2])];
+                                    updatedPair[slotIndex] = chosenPoke;
+                                    const otherSlot = slotIndex === 0 ? 1 : 0;
+                                    if (updatedPair[otherSlot] && updatedPair[otherSlot].id === chosenPoke.id && candidates.length > 1) {
+                                        const alt = candidates.find(p => p.id !== chosenPoke.id);
+                                        if (alt) {
+                                            updatedPair[otherSlot] = alt;
+                                            if (pairSelectors[otherSlot]) {
+                                                pairSelectors[otherSlot].select.value = alt.id;
+                                                pairSelectors[otherSlot].thumbImg.src = alt.spriteUrl;
+                                            }
+                                        }
+                                    }
+                                    state.selectedSoundPairs[sound] = updatedPair;
+                                }
+                                thumbImg.src = chosenPoke.spriteUrl;
+                                if (!state.enabledSounds.has(sound)) {
+                                    state.enabledSounds.add(sound);
+                                    checkbox.checked = true;
+                                    card.className = 'p-2.5 rounded-lg border transition flex flex-col gap-2 bg-emerald-50/60 border-emerald-300';
+                                    badge.className = 'px-2.5 h-7 rounded-md border font-bold text-xs sm:text-sm flex items-center justify-center shrink-0 poster-font bg-emerald-600 text-white border-emerald-700';
+                                    listBadge.textContent = `${state.enabledSounds.size} / ${state.soundsList.length} aktiv`;
+                                }
+                                renderActiveView();
+                            }
+                        });
+
+                        pairSelectors.push({ select, thumbImg });
+                        subRow.appendChild(thumbWrapper);
+                        subRow.appendChild(select);
+                        card.appendChild(subRow);
+                    });
+
+                    checkbox.addEventListener('change', (e) => {
+                        if (e.target.checked) {
+                            state.enabledSounds.add(sound);
+                            card.className = 'p-2.5 rounded-lg border transition flex flex-col gap-2 bg-emerald-50/60 border-emerald-300';
+                            badge.className = 'px-2.5 h-7 rounded-md border font-bold text-xs sm:text-sm flex items-center justify-center shrink-0 poster-font bg-emerald-600 text-white border-emerald-700';
+                        } else {
+                            state.enabledSounds.delete(sound);
+                            card.className = 'p-2.5 rounded-lg border transition flex flex-col gap-2 bg-slate-50/80 border-slate-200 opacity-85 hover:opacity-100';
+                            badge.className = 'px-2.5 h-7 rounded-md border font-bold text-xs sm:text-sm flex items-center justify-center shrink-0 poster-font bg-white text-slate-800 border-slate-300';
+                        }
+                        listBadge.textContent = `${state.enabledSounds.size} / ${state.soundsList.length} aktiv`;
+                        renderActiveView();
+                    });
+
+                    diceBtn.addEventListener('click', () => {
+                        if (state.soundVariant === 'same' && candidates.length >= 1) {
+                            const chosen = candidates[Math.floor(Math.random() * candidates.length)];
+                            state.selectedSoundPairs[sound] = [chosen, chosen];
+                            if (pairSelectors[0]) {
+                                pairSelectors[0].select.value = chosen.id;
+                                pairSelectors[0].thumbImg.src = chosen.spriteUrl;
+                            }
+                            renderActiveView();
+                        } else if (candidates.length >= 2) {
+                            const idx1 = Math.floor(Math.random() * candidates.length);
+                            let idx2 = Math.floor(Math.random() * (candidates.length - 1));
+                            if (idx2 >= idx1) idx2++;
+                            const newPair = [candidates[idx1], candidates[idx2]];
+                            state.selectedSoundPairs[sound] = newPair;
+                            [0, 1].forEach(i => {
+                                if (pairSelectors[i]) {
+                                    pairSelectors[i].select.value = newPair[i].id;
+                                    pairSelectors[i].thumbImg.src = newPair[i].spriteUrl;
+                                }
+                            });
+                            renderActiveView();
+                        }
+                    });
+
+                    container.appendChild(card);
+                });
+
+                return;
+            }
+
+            // FALL 2: Poster-Modus ODER Memory-Buchstaben-Modus (A-Z)
+            const isMemoryLetterMode = state.mode === 'memory';
+            listHeading.textContent = isMemoryLetterMode
+                ? 'Buchstaben für Memory wählen'
+                : 'Pokémon von A bis Z wählen';
+            listBadge.textContent = isMemoryLetterMode
+                ? `${state.enabledLetters.size} / 26 aktiv`
+                : '26 Buchstaben';
 
             ALPHABET.forEach(letter => {
                 const candidates = state.byLetter[state.lang][letter] || [];
                 const selectedPoke = state.selected[letter];
                 const currentName = selectedPoke ? selectedPoke[state.lang] : '';
+                const isChecked = state.enabledLetters.has(letter);
 
-                // Filter-Logik
                 if (filterText) {
                     const matchesLetter = letter.toLowerCase() === filterText;
                     const matchesSelected = currentName.toLowerCase().includes(filterText);
@@ -1023,16 +1398,50 @@
                 }
 
                 const row = document.createElement('div');
-                row.className = 'flex items-center gap-2.5 p-2 rounded-xl bg-slate-50 hover:bg-slate-100/80 border border-slate-200/80 transition';
+                row.className = isMemoryLetterMode
+                    ? `flex items-center gap-2 p-2 rounded-lg border transition ${
+                        isChecked
+                            ? 'bg-blue-50/70 border-blue-300'
+                            : 'bg-slate-50/80 border-slate-200 opacity-85 hover:opacity-100'
+                    }`
+                    : 'flex items-center gap-2 p-2 rounded-lg bg-slate-50 hover:bg-slate-100/80 border border-slate-200 transition';
 
-                // Buchstaben-Badge
+                let checkbox = null;
+                if (isMemoryLetterMode) {
+                    checkbox = document.createElement('input');
+                    checkbox.type = 'checkbox';
+                    checkbox.checked = isChecked;
+                    checkbox.className = 'w-4 h-4 rounded text-blue-600 focus:ring-blue-500 border-slate-300 cursor-pointer shrink-0';
+                    checkbox.setAttribute('aria-label', `Buchstabe ${letter} für Memory aktivieren`);
+                    row.appendChild(checkbox);
+                }
+
                 const badge = document.createElement('div');
-                badge.className = 'w-10 h-10 rounded-lg bg-white border border-slate-200 shadow-xs flex items-center justify-center font-bold text-slate-800 text-sm shrink-0 poster-font';
+                badge.className = `w-9 h-9 rounded-md border flex items-center justify-center font-bold text-xs sm:text-sm shrink-0 poster-font ${
+                    isMemoryLetterMode && isChecked
+                        ? 'bg-blue-600 text-white border-blue-700'
+                        : 'bg-white text-slate-800 border-slate-200'
+                }`;
                 badge.textContent = `${letter}${letter.toLowerCase()}`;
 
-                // Mini-Vorschaubild
+                if (checkbox) {
+                    checkbox.addEventListener('change', (e) => {
+                        if (e.target.checked) {
+                            state.enabledLetters.add(letter);
+                            row.className = 'flex items-center gap-2 p-2 rounded-lg border transition bg-blue-50/70 border-blue-300';
+                            badge.className = 'w-9 h-9 rounded-md border flex items-center justify-center font-bold text-xs sm:text-sm shrink-0 poster-font bg-blue-600 text-white border-blue-700';
+                        } else {
+                            state.enabledLetters.delete(letter);
+                            row.className = 'flex items-center gap-2 p-2 rounded-lg border transition bg-slate-50/80 border-slate-200 opacity-85 hover:opacity-100';
+                            badge.className = 'w-9 h-9 rounded-md border flex items-center justify-center font-bold text-xs sm:text-sm shrink-0 poster-font bg-white text-slate-800 border-slate-200';
+                        }
+                        listBadge.textContent = `${state.enabledLetters.size} / 26 aktiv`;
+                        renderActiveView();
+                    });
+                }
+
                 const thumbWrapper = document.createElement('div');
-                thumbWrapper.className = 'w-10 h-10 rounded-lg bg-white border border-slate-200 flex items-center justify-center shrink-0 overflow-hidden p-0.5';
+                thumbWrapper.className = 'w-9 h-9 rounded-md bg-white border border-slate-200 flex items-center justify-center shrink-0 overflow-hidden p-0.5';
                 const thumbImg = document.createElement('img');
                 thumbImg.alt = currentName;
                 thumbImg.className = 'w-full h-full object-contain';
@@ -1044,9 +1453,8 @@
                 }
                 thumbWrapper.appendChild(thumbImg);
 
-                // Select-Dropdown
                 const select = document.createElement('select');
-                select.className = 'flex-1 min-w-0 bg-white border border-slate-300 text-slate-800 text-sm rounded-lg px-2.5 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500 cursor-pointer';
+                select.className = 'flex-1 min-w-0 bg-white border border-slate-300 text-slate-800 text-xs sm:text-sm rounded-lg px-2 py-1.5 focus:outline-none focus:ring-2 focus:ring-blue-500 cursor-pointer';
                 select.setAttribute('aria-label', `Pokémon für Buchstabe ${letter}`);
 
                 if (candidates.length === 0) {
@@ -1072,15 +1480,21 @@
                     if (chosenPoke) {
                         state.selected[letter] = chosenPoke;
                         thumbImg.src = chosenPoke.spriteUrl;
+                        if (isMemoryLetterMode && !state.enabledLetters.has(letter) && checkbox) {
+                            state.enabledLetters.add(letter);
+                            checkbox.checked = true;
+                            row.className = 'flex items-center gap-2 p-2 rounded-lg border transition bg-blue-50/70 border-blue-300';
+                            badge.className = 'w-9 h-9 rounded-md border flex items-center justify-center font-bold text-xs sm:text-sm shrink-0 poster-font bg-blue-600 text-white border-blue-700';
+                            listBadge.textContent = `${state.enabledLetters.size} / 26 aktiv`;
+                        }
                         renderActiveView();
                     }
                 });
 
-                // Einzel-Zufallsbutton pro Buchstabe
                 const diceBtn = document.createElement('button');
                 diceBtn.type = 'button';
                 diceBtn.title = `Zufälliges Pokémon mit ${letter}`;
-                diceBtn.className = 'p-2 rounded-lg text-slate-500 hover:text-indigo-600 hover:bg-white border border-transparent hover:border-slate-200 transition shrink-0 cursor-pointer';
+                diceBtn.className = 'p-1.5 rounded-md text-slate-500 hover:text-slate-900 hover:bg-white border border-transparent hover:border-slate-200 transition shrink-0 cursor-pointer';
                 diceBtn.innerHTML = `<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>`;
                 diceBtn.addEventListener('click', () => {
                     if (candidates.length > 0) {
@@ -1099,6 +1513,10 @@
                 container.appendChild(row);
             });
         }
+
+        /**
+         * Rendert die DIN-A4-Poster-Vorschau (3×9 Raster)
+         */
         function renderPosterPreview() {
             const grid = document.getElementById('poster-grid');
             grid.innerHTML = '';
@@ -1110,38 +1528,28 @@
                 const cell = document.createElement('div');
                 cell.className = 'relative border-r border-b border-black bg-white overflow-hidden select-none flex flex-col justify-between';
 
-                // Grundschul-Schreiblinien (oberste blaue Linie, gestrichelte Mittellinie, rote/pinke Grundlinie, unterste blaue Linie)
                 if (state.showLines) {
                     const linesOverlay = document.createElement('div');
                     linesOverlay.className = 'absolute inset-0 pointer-events-none z-0';
                     linesOverlay.innerHTML = `
-                        <!-- Oberste blaue Linie (ca. 16%) -->
                         <div class="absolute left-0 right-0 border-t border-sky-300/80" style="top: 16%;"></div>
-                        <!-- Gestrichelte Mittellinie (exakt mittig bei 43.5% zwischen 16% und 71%) -->
                         <div class="absolute left-0 right-0 border-t border-dashed border-sky-300/80" style="top: 43.5%;"></div>
-                        <!-- Pinke/Rote Grundlinie (ca. 71%) -->
                         <div class="absolute left-0 right-0 border-t border-rose-300/90" style="top: 71%;"></div>
-                        <!-- Unterste blaue Linie (ca. 93%) -->
                         <div class="absolute left-0 right-0 border-t border-sky-300/80" style="top: 93%;"></div>
                     `;
                     cell.appendChild(linesOverlay);
                 }
 
-                // Text-Container links (Groß-/Kleinbuchstabe auf der Grundlinie, Name darunter)
                 const textLayer = document.createElement('div');
                 textLayer.className = 'relative z-10 w-full h-full pointer-events-none';
 
-                // Großbuchstabe reicht von 16% bis 71%, Kleinbuchstabe ist separat skaliert (0.71x),
-                // sodass er exakt zwischen 43.5% (gestrichelte Mittellinie) und 71% (Grundlinie) passt.
                 const letterEl = document.createElement('div');
                 letterEl.className = 'poster-font text-black tracking-tight absolute left-[6%] flex items-baseline';
-                letterEl.style.bottom = '29%'; // Exakt auf der 71%-Grundlinie
+                letterEl.style.bottom = '29%';
                 letterEl.style.lineHeight = '0.72';
                 letterEl.style.fontSize = '11.9cqw';
                 letterEl.innerHTML = `<span>${letter}</span><span style="font-size: 0.71em; margin-left: 0.16em;">${letter.toLowerCase()}</span>`;
 
-                // Pokémon-Name linksbündig unterhalb der Grundlinie (zwischen 71% und 93%)
-                // Dynamische Schriftgröße je nach Namenslänge, damit beim Drucken kein Buchstabe abgeschnitten wird
                 const nameEl = document.createElement('div');
                 nameEl.className = 'poster-font text-black leading-tight absolute left-[6%] whitespace-nowrap max-w-[56%]';
                 nameEl.style.top = '73.5%';
@@ -1156,7 +1564,6 @@
                 textLayer.appendChild(nameEl);
                 cell.appendChild(textLayer);
 
-                // Offizielles Artwork rechts in der Zelle (weiter rechts positioniert für mehr Abstand zum Text)
                 if (poke) {
                     const imgWrapper = document.createElement('div');
                     imgWrapper.className = 'absolute right-[1%] top-[7%] bottom-[7%] w-[39%] flex items-center justify-center z-10 pointer-events-none';
@@ -1206,7 +1613,6 @@
                         </filter>
                     </defs>
                     <g filter="url(#logoShadow)">
-                        <!-- Hauptschriftzug "Pokémon" gebogen / dynamisch -->
                         <g transform="translate(160, 66) rotate(-4)">
                             <text x="0" y="0" text-anchor="middle"
                                   font-family="'Fredoka', 'Arial Black', sans-serif"
@@ -1228,7 +1634,6 @@
                                   fill="url(#pokeGold)">Pokémon</text>
                         </g>
 
-                        <!-- Untertitel (Standard: "Alphabet") -->
                         <g transform="translate(160, 122)">
                             <text x="0" y="0" text-anchor="middle"
                                   font-family="'Fredoka', 'Arial Black', sans-serif"
@@ -1264,7 +1669,6 @@
                 img.src = url;
             });
         }
-
 
         /**
          * Hilfsfunktion zum Zeichnen eines abgerundeten Rechtecks auf dem Canvas
@@ -1336,7 +1740,6 @@
                 const radius = cardW * 0.08;
 
                 if (isBackSheet) {
-                    // Pokéball-Kartenrückseite zeichnen
                     ctx.save();
                     const grad = ctx.createLinearGradient(cardX, cardY, cardX + cardW, cardY + cardH);
                     grad.addColorStop(0, '#1d4ed8');
@@ -1349,7 +1752,6 @@
                     ctx.strokeStyle = '#1e3a8a';
                     ctx.stroke();
 
-                    // Pokéball in der Mitte
                     const cx = cardX + cardW / 2;
                     const cy = cardY + cardH * 0.45;
                     const rBall = cardW * 0.24;
@@ -1359,13 +1761,11 @@
                     ctx.arc(cx, cy, rBall, 0, Math.PI * 2);
                     ctx.clip();
 
-                    // Obere Hälfte Rot, untere Hälfte Weiß
                     ctx.fillStyle = '#ef4444';
                     ctx.fillRect(cx - rBall, cy - rBall, rBall * 2, rBall);
                     ctx.fillStyle = '#ffffff';
                     ctx.fillRect(cx - rBall, cy, rBall * 2, rBall);
 
-                    // Mittellinie
                     ctx.strokeStyle = '#0f172a';
                     ctx.lineWidth = 8;
                     ctx.beginPath();
@@ -1374,14 +1774,12 @@
                     ctx.stroke();
                     ctx.restore();
 
-                    // Äußerer Ring
                     ctx.strokeStyle = '#0f172a';
                     ctx.lineWidth = 8;
                     ctx.beginPath();
                     ctx.arc(cx, cy, rBall, 0, Math.PI * 2);
                     ctx.stroke();
 
-                    // Zentrum-Knopf
                     ctx.fillStyle = '#ffffff';
                     ctx.beginPath();
                     ctx.arc(cx, cy, rBall * 0.34, 0, Math.PI * 2);
@@ -1393,7 +1791,6 @@
                     ctx.arc(cx, cy, rBall * 0.15, 0, Math.PI * 2);
                     ctx.fill();
 
-                    // Schriftzug unten
                     ctx.fillStyle = '#fcd34d';
                     ctx.font = `700 ${Math.round(cardW * 0.068)}px "Inter", sans-serif`;
                     ctx.textAlign = 'center';
@@ -1418,7 +1815,6 @@
                 const innerPadY = cardH * 0.08;
 
                 if (card.type === 'letter') {
-                    // Groß- & Kleinbuchstabe zentriert auf der Karte (ohne Header und ohne Linien)
                     const bigSize = Math.round(cardW * 0.42);
                     const smallSize = Math.round(bigSize * 0.71);
                     const gap = bigSize * 0.14;
@@ -1442,7 +1838,6 @@
                     ctx.font = `400 ${smallSize}px "Questrial", "Century Gothic", sans-serif`;
                     ctx.fillText(card.letter.toLowerCase(), startX + wBig + gap, baseY);
 
-                    // Pokémon-Name unten (optional)
                     if (state.memoryShowNames) {
                         ctx.fillStyle = '#334155';
                         ctx.textAlign = 'center';
@@ -1450,8 +1845,7 @@
                         ctx.font = `500 ${Math.round(cardW * 0.08)}px "Questrial", "Century Gothic", sans-serif`;
                         ctx.fillText(card.pokeName, cardX + cardW / 2, cardY + cardH - innerPadY);
                     }
-                } else if (card.type === 'pokemon') {
-                    // Artwork (ohne Header)
+                } else if (card.type === 'pokemon' || card.type === 'sound-pokemon') {
                     const img = card.poke ? imageMap.get(card.poke.id) : null;
                     if (img) {
                         const maxW = state.memoryShowNames ? cardW * 0.78 : cardW * 0.85;
@@ -1463,7 +1857,6 @@
                         ctx.drawImage(img, cardX + (cardW - dw) / 2, cardY + topOffset + (maxH - dh) / 2, dw, dh);
                     }
 
-                    // Name (optional)
                     if (state.memoryShowNames) {
                         ctx.fillStyle = '#0f172a';
                         ctx.textAlign = 'center';
@@ -1472,7 +1865,6 @@
                         ctx.fillText(card.pokeName, cardX + cardW / 2, cardY + cardH - innerPadY);
                     }
                 } else {
-                    // Kombinierte Karte (2x identisch: Buchstabe oben links, optional Name oben rechts, großes Artwork)
                     ctx.fillStyle = '#1e40af';
                     ctx.font = `700 ${Math.round(cardW * 0.125)}px "Questrial", "Century Gothic", sans-serif`;
                     ctx.textBaseline = 'top';
@@ -1513,6 +1905,12 @@
          * Exportiert im Memory-Modus alle Kartenbögen (und optional den Rückseiten-Bogen) als hochauflösende PNGs
          */
         async function exportMemorySheetsAsPNG() {
+            const cards = buildMemoryCardsList();
+            if (cards.length === 0) {
+                showToast('Bitte aktiviere zuerst mindestens einen Buchstaben oder Anlaut!', 'warning');
+                return;
+            }
+
             const btn = document.getElementById('btn-download');
             const btnText = document.getElementById('download-text');
             const originalText = btnText.textContent;
@@ -1523,19 +1921,16 @@
 
             try {
                 const canvas = document.getElementById('export-canvas');
-                const cards = buildMemoryCardsList();
                 const cardsPerPage = 18;
                 const pageCount = Math.ceil(cards.length / cardsPerPage);
-                const langTag = state.lang.toUpperCase();
+                const langTag = state.memorySubMode === 'sounds' ? 'ANLAUTE' : state.lang.toUpperCase();
 
                 // Alle benötigten Pokémon-Artworks vorab laden
-                const activeLetters = ALPHABET.slice(0, state.memoryPairs);
                 const imageMap = new Map();
-                await Promise.all(activeLetters.map(async (letter) => {
-                    const poke = state.selected[letter];
-                    if (poke && !imageMap.has(poke.id)) {
-                        const img = await loadImageForCanvas(poke.spriteUrl);
-                        imageMap.set(poke.id, img);
+                await Promise.all(cards.map(async (card) => {
+                    if (card.poke && !imageMap.has(card.poke.id)) {
+                        const img = await loadImageForCanvas(card.poke.spriteUrl);
+                        imageMap.set(card.poke.id, img);
                     }
                 }));
 
@@ -1643,17 +2038,14 @@
                 const canvas = document.getElementById('export-canvas');
                 const ctx = canvas.getContext('2d');
 
-                // DIN A4 300 DPI Maße
                 const W = 2480;
                 const H = 3508;
                 canvas.width = W;
                 canvas.height = H;
 
-                // Weißer Hintergrund
                 ctx.fillStyle = '#FFFFFF';
                 ctx.fillRect(0, 0, W, H);
 
-                // Außenrand (ca. 2.2% wie in der Vorschau)
                 const marginX = Math.round(W * 0.024);
                 const marginY = Math.round(H * 0.022);
                 const gridW = W - marginX * 2;
@@ -1664,14 +2056,12 @@
                 const cellW = gridW / cols;
                 const cellH = gridH / rows;
 
-                // Alle 26 Pokémon-Bilder parallel laden
                 const imagePromises = ALPHABET.map(letter => {
                     const poke = state.selected[letter];
                     return poke ? loadImageForCanvas(poke.spriteUrl) : Promise.resolve(null);
                 });
                 const loadedImages = await Promise.all(imagePromises);
 
-                // Zellen 1 bis 26 zeichnen (A bis Z)
                 ALPHABET.forEach((letter, idx) => {
                     const col = idx % cols;
                     const row = Math.floor(idx / cols);
@@ -1681,12 +2071,10 @@
                     const pokeName = poke ? poke[state.lang] : '';
                     const img = loadedImages[idx];
 
-                    // 1. Grundschul-Schreiblinien zeichnen (falls aktiviert)
                     if (state.showLines) {
                         ctx.save();
                         ctx.lineWidth = 2.5;
 
-                        // Oberste blaue Linie (16%)
                         ctx.strokeStyle = '#7dd3fc';
                         ctx.setLineDash([]);
                         ctx.beginPath();
@@ -1694,14 +2082,12 @@
                         ctx.lineTo(x + cellW, y + cellH * 0.16);
                         ctx.stroke();
 
-                        // Gestrichelte Mittellinie (exakt mittig bei 43.5% zwischen 16% und 71%)
                         ctx.setLineDash([12, 10]);
                         ctx.beginPath();
                         ctx.moveTo(x, y + cellH * 0.435);
                         ctx.lineTo(x + cellW, y + cellH * 0.435);
                         ctx.stroke();
 
-                        // Rote/pinke Grundlinie (71%)
                         ctx.strokeStyle = '#fda4af';
                         ctx.setLineDash([]);
                         ctx.lineWidth = 3;
@@ -1710,7 +2096,6 @@
                         ctx.lineTo(x + cellW, y + cellH * 0.71);
                         ctx.stroke();
 
-                        // Unterste blaue Linie (93%)
                         ctx.strokeStyle = '#7dd3fc';
                         ctx.lineWidth = 2.5;
                         ctx.beginPath();
@@ -1720,7 +2105,7 @@
 
                         ctx.restore();
                     }
-                    // 2. Groß- und Kleinbuchstabe getrennt zeichnen, damit der Kleinbuchstabe exakt bis zur 43.5%-Mittellinie reicht
+
                     ctx.save();
                     ctx.fillStyle = '#000000';
                     ctx.textBaseline = 'alphabetic';
@@ -1737,11 +2122,9 @@
                     ctx.font = `400 ${smallFontSize}px "Questrial", "Century Gothic", "Trebuchet MS", sans-serif`;
                     ctx.fillText(letter.toLowerCase(), x + textPaddingX + upperWidth + bigFontSize * 0.14, baseY);
 
-                    // 3. Pokémon-Name unterhalb der Grundlinie (zwischen 71% und 93%)
                     let nameFontSize = Math.round(cellH * 0.16);
                     ctx.font = `400 ${nameFontSize}px "Questrial", "Century Gothic", "Trebuchet MS", sans-serif`;
                     const maxNameWidth = cellW * 0.50;
-                    // Schriftgröße automatisch leicht verkleinern, falls ein Name sehr lang ist (z. B. "Krawell" oder "Fletchinder")
                     while (ctx.measureText(pokeName).width > maxNameWidth && nameFontSize > 24) {
                         nameFontSize -= 2;
                         ctx.font = `400 ${nameFontSize}px "Questrial", "Century Gothic", "Trebuchet MS", sans-serif`;
@@ -1749,7 +2132,6 @@
                     ctx.fillText(pokeName, x + textPaddingX, y + cellH * 0.875);
                     ctx.restore();
 
-                    // 4. Pokémon-Artwork rechts in der Zelle zeichnen (weiter rechts: 60% bis 99%)
                     if (img) {
                         const targetBoxW = cellW * 0.39;
                         const targetBoxH = cellH * 0.86;
@@ -1764,7 +2146,6 @@
                     }
                 });
 
-                // 5. Zelle 27 (unten rechts): Logo-SVG rendern und ins Canvas zeichnen
                 const logoX = marginX + 2 * cellW;
                 const logoY = marginY + 8 * cellH;
                 const svgString = createLogoSVG(state.logoSubtitle);
@@ -1777,15 +2158,11 @@
                 }
                 URL.revokeObjectURL(svgUrl);
 
-                // 6. Saubere schwarze Rasterlinien über alle 3x9 Zellen ziehen
                 ctx.save();
                 ctx.strokeStyle = '#000000';
                 ctx.lineWidth = 3.5;
-
-                // Äußerer Rahmen
                 ctx.strokeRect(marginX, marginY, gridW, gridH);
 
-                // Vertikale Trennlinien
                 for (let c = 1; c < cols; c++) {
                     const lx = marginX + c * cellW;
                     ctx.beginPath();
@@ -1794,7 +2171,6 @@
                     ctx.stroke();
                 }
 
-                // Horizontale Trennlinien
                 for (let r = 1; r < rows; r++) {
                     const ly = marginY + r * cellH;
                     ctx.beginPath();
@@ -1804,7 +2180,6 @@
                 }
                 ctx.restore();
 
-// 7. PNG-Download auslösen (Blob + iOS Safari Unterstützung)
                 const langTag = state.lang.toUpperCase();
                 const fileName = `Pokemon-Alphabet-Poster-${langTag}.png`;
 
@@ -1819,8 +2194,6 @@
                 const blobUrl = URL.createObjectURL(blob);
 
                 if (isIOS) {
-                    // Auf iOS Safari direkt das Speicher-/Teilen-Modal öffnen, da programmatische
-                    // Anchor-Downloads bei großen Bildern in Safari oft nach der Bestätigung abbrechen
                     const modal = document.getElementById('ios-save-modal');
                     const modalImg = document.getElementById('ios-modal-img');
                     const directLink = document.getElementById('ios-direct-link');
@@ -1839,9 +2212,7 @@
                                     files: [pngFile],
                                     title: 'Pokémon Alphabet Poster'
                                 });
-                            } catch (shareErr) {
-                                // Nutzer hat Teilen-Dialog abgebrochen
-                            }
+                            } catch (shareErr) {}
                         };
                     } else {
                         shareBtn.classList.add('hidden');
@@ -1875,10 +2246,33 @@
         window.addEventListener('DOMContentLoaded', () => {
             document.getElementById('mode-poster').addEventListener('click', () => switchMode('poster'));
             document.getElementById('mode-memory').addEventListener('click', () => switchMode('memory'));
+            document.getElementById('mem-submode-letters').addEventListener('click', () => switchMemorySubMode('letters'));
+            document.getElementById('mem-submode-sounds').addEventListener('click', () => switchMemorySubMode('sounds'));
             document.getElementById('lang-de').addEventListener('click', () => switchLanguage('de'));
             document.getElementById('lang-en').addEventListener('click', () => switchLanguage('en'));
             document.getElementById('btn-preset').addEventListener('click', () => applyPreset(true));
             document.getElementById('btn-random').addEventListener('click', randomizeAll);
+
+            // Alle aktivieren / Alle deaktivieren im Memory-Modus
+            document.getElementById('btn-mem-select-all').addEventListener('click', () => {
+                if (state.memorySubMode === 'letters') {
+                    ALPHABET.forEach(l => state.enabledLetters.add(l));
+                } else {
+                    state.soundsList.forEach(s => state.enabledSounds.add(s));
+                }
+                renderControls();
+                renderActiveView();
+            });
+
+            document.getElementById('btn-mem-deselect-all').addEventListener('click', () => {
+                if (state.memorySubMode === 'letters') {
+                    state.enabledLetters.clear();
+                } else {
+                    state.enabledSounds.clear();
+                }
+                renderControls();
+                renderActiveView();
+            });
 
             document.getElementById('toggle-lines').addEventListener('change', (e) => {
                 state.showLines = e.target.checked;
@@ -1895,9 +2289,15 @@
                 renderActiveView();
             });
 
-            document.getElementById('memory-pairs').addEventListener('change', (e) => {
-                state.memoryPairs = parseInt(e.target.value, 10);
-                renderActiveView();
+            document.getElementById('memory-sound-variant').addEventListener('change', (e) => {
+                state.soundVariant = e.target.value;
+                // Liste der Anlaute neu aufbauen (bei 'same' sind auch Anlaute mit nur 1 Pokémon verfügbar)
+                fetchPokemonData(true);
+            });
+
+            // Reagiert auf den globalen Pool-Schalter in nav.js (top250 vs. alle Pokémon)
+            window.addEventListener('pokemonPoolChanged', () => {
+                fetchPokemonData(true);
             });
 
             document.getElementById('toggle-memory-names').addEventListener('change', (e) => {
@@ -1910,31 +2310,89 @@
                 renderActiveView();
             });
 
+            // Übertragung an pokemon_memory_game.html (unterstützt sowohl Buchstaben- als auch Anlaut-Modus!)
             document.getElementById('btn-play-memory').addEventListener('click', () => {
-                const payload = {
-                    lang: state.lang,
-                    variant: state.memoryVariant,
-                    pairs: state.memoryPairs,
-                    showNames: state.memoryShowNames,
-                    selected: {}
-                };
-                ALPHABET.forEach(letter => {
-                    if (state.selected[letter]) {
-                        payload.selected[letter] = {
-                            id: state.selected[letter].id,
-                            de: state.selected[letter].de,
-                            en: state.selected[letter].en
-                        };
+                if (state.memorySubMode === 'sounds') {
+                    const activeSounds = state.soundsList.filter(s => state.enabledSounds.has(s));
+                    if (activeSounds.length === 0) {
+                        showToast('Bitte wähle zuerst mindestens einen Anlaut aus!', 'warning');
+                        return;
                     }
-                });
-                const encoded = encodeURIComponent(JSON.stringify(payload));
-                window.open(`pokemon_memory_game.html#data=${encoded}`, '_blank');
+
+                    const payload = {
+                        lang: 'de',
+                        subMode: 'sounds',
+                        soundVariant: state.soundVariant,
+                        variant: 'sound-pokemon',
+                        pairs: activeSounds.length,
+                        showNames: state.memoryShowNames,
+                        sounds: activeSounds,
+                        soundPairs: {},
+                        selected: {}
+                    };
+
+                    activeSounds.forEach(snd => {
+                        const pair = state.selectedSoundPairs[snd] || [];
+                        const firstPoke = pair[0];
+                        const secondPoke = state.soundVariant === 'same' ? pair[0] : (pair[1] || pair[0]);
+                        if (firstPoke && secondPoke) {
+                            payload.soundPairs[snd] = [
+                                { id: firstPoke.id, de: firstPoke.de, en: firstPoke.en, sound: snd },
+                                { id: secondPoke.id, de: secondPoke.de, en: secondPoke.en, sound: snd }
+                            ];
+                            payload.selected[snd] = {
+                                id: firstPoke.id,
+                                de: firstPoke.de,
+                                en: firstPoke.en,
+                                sound: snd,
+                                pairIds: [firstPoke.id, secondPoke.id],
+                                pairPokemon: payload.soundPairs[snd]
+                            };
+                        }
+                    });
+
+                    const encoded = encodeURIComponent(JSON.stringify(payload));
+                    window.open(`pokemon_memory_game.html#data=${encoded}`, '_blank');
+                } else {
+                    const activeLetters = ALPHABET.filter(l => state.enabledLetters.has(l));
+                    if (activeLetters.length === 0) {
+                        showToast('Bitte wähle zuerst mindestens einen Buchstaben aus!', 'warning');
+                        return;
+                    }
+
+                    const payload = {
+                        lang: state.lang,
+                        subMode: 'letters',
+                        variant: state.memoryVariant,
+                        pairs: activeLetters.length,
+                        letters: activeLetters,
+                        showNames: state.memoryShowNames,
+                        selected: {}
+                    };
+                    activeLetters.forEach(letter => {
+                        if (state.selected[letter]) {
+                            payload.selected[letter] = {
+                                id: state.selected[letter].id,
+                                de: state.selected[letter].de,
+                                en: state.selected[letter].en
+                            };
+                        }
+                    });
+                    const encoded = encodeURIComponent(JSON.stringify(payload));
+                    window.open(`pokemon_memory_game.html#data=${encoded}`, '_blank');
+                }
             });
 
             document.getElementById('letter-search').addEventListener('input', renderControls);
 
             document.getElementById('btn-download').addEventListener('click', exportPosterAsPNG);
-            document.getElementById('btn-print').addEventListener('click', () => window.print());
+            document.getElementById('btn-print').addEventListener('click', () => {
+                if (state.mode === 'memory' && buildMemoryCardsList().length === 0) {
+                    showToast('Bitte aktiviere zuerst mindestens einen Buchstaben oder Anlaut zum Drucken!', 'warning');
+                    return;
+                }
+                window.print();
+            });
 
             const iosModal = document.getElementById('ios-save-modal');
             document.getElementById('ios-modal-close').addEventListener('click', () => {
@@ -1948,7 +2406,7 @@
                 }
             });
 
-            // Start: Pokémon-Daten von der PokéAPI laden
+            // Start: Pokémon-Daten aus data/pokemon_data.js laden
             fetchPokemonData();
         });
     </script>
