@@ -1,0 +1,1689 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Pokémon English Arena</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Plus Jakarta Sans (Display) & Inter (UI) -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@500;600;700;800&family=Plus+Jakarta+Sans:wght@700;800&display=swap" rel="stylesheet">
+    <!-- Zentrale Navigation & Datenverwaltung -->
+    <script src="nav.js"></script>
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f4f6f9;
+            user-select: none;
+            -webkit-tap-highlight-color: transparent;
+            touch-action: manipulation;
+        }
+        .font-display {
+            font-family: 'Plus Jakarta Sans', sans-serif;
+        }
+        @keyframes idleBob {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-6px); }
+        }
+        @keyframes hitRecoil {
+            0%, 100% { transform: translateX(0); filter: brightness(1); }
+            25% { transform: translateX(-10px); filter: brightness(1.35); }
+            60% { transform: translateX(8px); filter: brightness(1); }
+        }
+        @keyframes ballCatch {
+            0%, 100% { transform: rotate(0deg) scale(1); }
+            25% { transform: rotate(-18deg) scale(1.06); }
+            55% { transform: rotate(18deg) scale(1.06); }
+            80% { transform: rotate(-8deg) scale(1.02); }
+        }
+        .poke-idle {
+            animation: idleBob 3.4s ease-in-out infinite;
+        }
+        .poke-hit {
+            animation: hitRecoil 0.4s ease-out;
+        }
+        .ball-catch {
+            animation: ballCatch 0.85s ease-in-out;
+        }
+        /* Taktile Tablet-Buttons */
+        .tactile-btn {
+            box-shadow: 0 4px 0 #cbd5e1;
+            transition: transform 0.08s ease, box-shadow 0.08s ease, background-color 0.15s ease;
+        }
+        .tactile-btn:active:not(:disabled) {
+            transform: translateY(4px);
+            box-shadow: 0 0 0 #cbd5e1;
+        }
+        .tactile-btn-correct {
+            box-shadow: 0 4px 0 #047857;
+        }
+        .tactile-btn-wrong {
+            box-shadow: 0 2px 0 #fda4af;
+            transform: translateY(2px);
+        }
+        /* Slide-over Drawer von rechts */
+        #side-drawer {
+            transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+        #drawer-backdrop {
+            transition: opacity 0.25s ease;
+        }
+    </style>
+</head>
+<body class="min-h-[100dvh] flex flex-col text-slate-900 overflow-x-hidden">
+
+    <!-- Kompakte Statusleiste oben -->
+    <header class="w-full max-w-6xl mx-auto px-4 sm:px-6 pt-3 pb-2 flex items-center justify-between gap-3">
+        <div class="flex items-center gap-2.5">
+            <span class="w-3.5 h-3.5 rounded-full bg-indigo-600 ring-4 ring-indigo-600/20"></span>
+            <h1 class="font-display text-base sm:text-lg font-extrabold tracking-tight text-slate-800">English Arena</h1>
+            <span id="active-mode-pill" class="hidden sm:inline-block text-xs font-bold px-2.5 py-0.5 rounded-md bg-slate-200/80 text-slate-700">
+                Mix · Top 250
+            </span>
+        </div>
+
+        <div class="flex items-center gap-2 sm:gap-3">
+            <!-- Serie -->
+            <div class="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white border border-slate-200/90 text-xs sm:text-sm font-bold text-slate-700">
+                <span class="text-amber-500">★</span>
+                <span id="streak-display" class="font-display text-base text-slate-900">0</span>
+            </div>
+
+            <!-- Gefangene Pokémon -->
+            <button id="open-dex-btn" type="button" class="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-white hover:bg-slate-50 border border-slate-200/90 text-xs sm:text-sm font-bold text-slate-800 cursor-pointer transition">
+                <span class="w-4 h-4 rounded-full border-2 border-slate-800 bg-gradient-to-b from-rose-500 from-45% via-slate-800 via-50% to-white to-55%"></span>
+                <span id="caught-count-display" class="font-display text-base">0</span>
+            </button>
+
+            <!-- Einstellungen Flyover Button -->
+            <button id="open-drawer-btn" type="button" aria-label="Einstellungen öffnen" class="flex items-center gap-2 px-3.5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs sm:text-sm font-bold cursor-pointer transition">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M10.5 6h9.75M10.5 6a1.5 1.5 0 11-3 0m3 0a1.5 1.5 0 10-3 0M3.75 6H7.5m3 12h9.75m-9.75 0a1.5 1.5 0 01-3 0m3 0a1.5 1.5 0 00-3 0m-3.75 0H7.5m9-6h3.75m-3.75 0a1.5 1.5 0 01-3 0m3 0a1.5 1.5 0 00-3 0m-9.75 0h9.75" />
+                </svg>
+                <span>Einstellungen</span>
+            </button>
+        </div>
+    </header>
+
+    <!-- HAUPT-SPIELFLÄCHE: Vollflächig für Tablet -->
+    <main class="flex-1 w-full max-w-6xl mx-auto px-4 sm:px-6 pb-4 sm:pb-6 pt-1 flex flex-col">
+        <div class="flex-1 grid grid-cols-1 md:grid-cols-12 gap-4 sm:gap-6 items-stretch">
+
+            <!-- LINKE SEITE: Pokémon-Szene (5 Spalten) -->
+            <section class="md:col-span-5 bg-white rounded-3xl border border-slate-200/90 p-5 sm:p-6 flex flex-col justify-between relative overflow-hidden">
+                <!-- Arena-Boden -->
+                <div class="absolute inset-x-0 bottom-0 h-2/5 bg-sky-50/80 border-t border-sky-100/80 pointer-events-none"></div>
+
+                <!-- Pokémon Info & Fang-Punkte -->
+                <div class="relative z-10 flex items-start justify-between gap-2">
+                    <div>
+                        <div class="flex items-center gap-2">
+                            <span id="pokemon-number" class="text-xs font-bold text-slate-400">#001</span>
+                            <span id="pokemon-de-tag" class="text-[11px] font-semibold px-2 py-0.5 rounded bg-slate-100 text-slate-500">
+                                Chelast
+                            </span>
+                        </div>
+                        <h2 id="pokemon-title" class="font-display text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight mt-0.5">
+                            Turtwig
+                        </h2>
+                        <p id="pokemon-sub-info" class="text-xs font-medium text-slate-500 mt-0.5">Solve 3 tasks to catch it</p>
+                    </div>
+
+                    <!-- 3 Pokéball-Slots -->
+                    <div id="catch-progress-balls" class="flex items-center gap-1.5 pt-1" title="3 richtige Aufgaben zum Fangen"></div>
+                </div>
+
+                <!-- DYNAMISCHE SZENE: Standard-Pokémon / Präpositions-Szene / Zahlen-Gruppe -->
+                <div class="relative z-10 flex-1 flex flex-col items-center justify-center my-3 min-h-[210px] sm:min-h-[250px]">
+                    
+                    <!-- 1. Standard Einzel-Ansicht -->
+                    <div id="scene-single" class="w-44 h-44 sm:w-56 sm:h-56 flex items-center justify-center relative">
+                        <div class="absolute bottom-3 w-32 h-5 bg-slate-900/10 rounded-full"></div>
+                        <img id="pokemon-img" src="" alt="Wild Pokémon" class="w-40 h-40 sm:w-52 sm:h-52 object-contain poke-idle select-none pointer-events-none">
+                        <div id="pokeball-throw" class="hidden absolute inset-0 flex items-center justify-center">
+                            <div class="w-20 h-20 rounded-full border-4 border-slate-900 bg-gradient-to-b from-rose-500 from-46% via-slate-900 via-50% to-white to-54% shadow-lg flex items-center justify-center ball-catch">
+                                <div class="w-6 h-6 rounded-full bg-white border-4 border-slate-900"></div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 2. Visuelle Präpositions-Szene (on / under / next to / behind / in) -->
+                    <div id="scene-preposition" class="hidden w-full max-w-[270px] h-52 sm:h-56 relative flex items-center justify-center">
+                        <div id="prep-stage" class="relative w-full h-full flex items-center justify-center"></div>
+                    </div>
+
+                    <!-- 3. Zahlen-Szene (1 bis 20 Pokémon zum Zählen) -->
+                    <div id="scene-numbers" class="hidden w-full h-52 sm:h-56 flex items-center justify-center px-2">
+                        <div id="numbers-grid" class="flex flex-wrap items-center justify-center gap-1.5 sm:gap-2 max-w-[280px]"></div>
+                    </div>
+
+                    <!-- Vorlesen-Button (Englische Aussprache) -->
+                    <button id="speak-btn" type="button" class="mt-2 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white/95 hover:bg-white border border-slate-200 text-xs font-bold text-slate-700 shadow-xs transition cursor-pointer">
+                        <svg class="w-3.5 h-3.5 text-indigo-600" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M19.114 5.636a9 9 0 010 12.728M16.463 8.288a5.25 5.25 0 010 7.424M6.75 8.25l4.72-4.72a.75.75 0 011.28.53v15.88a.75.75 0 01-1.28.53l-4.72-4.72H4.51c-.88 0-1.704-.507-1.938-1.354A9.01 9.01 0 012.25 12c0-.83.112-1.633.322-2.396C2.806 8.756 3.63 8.25 4.51 8.25H6.75z" />
+                        </svg>
+                        <span id="speak-btn-label">Listen</span>
+                    </button>
+                </div>
+
+                <!-- Statuszeile unten -->
+                <div class="relative z-10 flex items-center justify-between gap-2 pt-2">
+                    <p id="battle-status" class="text-xs sm:text-sm font-semibold text-slate-600">
+                        Solve 3 tasks to catch it.
+                    </p>
+                    <button id="skip-pokemon-btn" type="button" class="text-xs font-bold text-slate-500 hover:text-slate-800 px-2.5 py-1.5 rounded-lg hover:bg-white/80 transition cursor-pointer shrink-0">
+                        Skip
+                    </button>
+                </div>
+            </section>
+
+            <!-- RECHTE SEITE: Englisch-Aufgabe & Interaktion (7 Spalten) -->
+            <section class="md:col-span-7 bg-white rounded-3xl border border-slate-200/90 p-5 sm:p-7 flex flex-col justify-between gap-4">
+                
+                <!-- Aufgaben-Kategorie & Vokabel-Hilfe -->
+                <div class="flex items-center justify-between gap-2">
+                    <span id="task-category-label" class="text-xs font-bold uppercase tracking-wider text-indigo-600">
+                        Grammar · Gap-Fill
+                    </span>
+                    <button id="toggle-hint-btn" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold text-slate-600 hover:text-slate-900 bg-slate-100 hover:bg-slate-200/80 transition cursor-pointer">
+                        <span>Clue / Hilfe</span>
+                    </button>
+                </div>
+
+                <!-- Zentrale Aufgaben-Box -->
+                <div class="flex-1 flex flex-col items-center justify-center bg-slate-50/90 rounded-2xl border border-slate-200/70 px-5 py-5 text-center">
+                    <p id="task-prompt-sub" class="text-xs sm:text-sm font-bold text-slate-500 mb-2">
+                        Complete the sentence:
+                    </p>
+                    <div id="english-question" class="font-display text-2xl sm:text-3xl lg:text-[34px] font-extrabold text-slate-900 leading-snug max-w-xl">
+                        Turtwig ___ ready for battle.
+                    </div>
+
+                    <!-- Ausklappbare Vokabel- oder Grammatikhilfe -->
+                    <div id="hint-box" class="hidden mt-4 pt-3 border-t border-slate-200 w-full max-w-md">
+                        <p id="hint-text" class="text-xs sm:text-sm font-semibold text-slate-600"></p>
+                    </div>
+                </div>
+
+                <!-- Rückmeldung -->
+                <div id="feedback-banner" class="h-10 rounded-xl px-4 flex items-center justify-center text-center text-sm font-bold text-slate-500 bg-slate-50 transition-colors">
+                    Choose the right answer
+                </div>
+
+                <!-- MODUS A: 4 Große Multiple-Choice-Buttons (2x2 Raster) -->
+                <div id="mc-answers-grid" class="grid grid-cols-2 gap-3.5 sm:gap-4">
+                    <button type="button" class="answer-btn tactile-btn font-display text-lg sm:text-xl font-extrabold py-4 sm:py-5 px-3 rounded-2xl bg-white hover:bg-slate-50 text-slate-900 border-2 border-slate-200 cursor-pointer truncate">Option 1</button>
+                    <button type="button" class="answer-btn tactile-btn font-display text-lg sm:text-xl font-extrabold py-4 sm:py-5 px-3 rounded-2xl bg-white hover:bg-slate-50 text-slate-900 border-2 border-slate-200 cursor-pointer truncate">Option 2</button>
+                    <button type="button" class="answer-btn tactile-btn font-display text-lg sm:text-xl font-extrabold py-4 sm:py-5 px-3 rounded-2xl bg-white hover:bg-slate-50 text-slate-900 border-2 border-slate-200 cursor-pointer truncate">Option 3</button>
+                    <button type="button" class="answer-btn tactile-btn font-display text-lg sm:text-xl font-extrabold py-4 sm:py-5 px-3 rounded-2xl bg-white hover:bg-slate-50 text-slate-900 border-2 border-slate-200 cursor-pointer truncate">Option 4</button>
+                </div>
+
+                <!-- MODUS B: Kindgerechte Buchstaben-Kacheln für englische Zahlwörter (one - twenty) -->
+                <div id="typing-board" class="hidden space-y-3">
+                    <!-- Wort-Slots & Löschen/Prüfen -->
+                    <div class="flex items-center justify-center gap-2 flex-wrap">
+                        <div id="typed-word-display" class="flex items-center justify-center gap-1.5 px-2"></div>
+                        <button id="typing-backspace-btn" type="button" aria-label="Löschen" class="tactile-btn h-12 px-4 rounded-2xl bg-white hover:bg-slate-50 border-2 border-slate-200 font-bold text-slate-700 cursor-pointer">
+                            ⌫
+                        </button>
+                        <button id="typing-submit-btn" type="button" class="tactile-btn h-12 px-5 rounded-2xl bg-indigo-600 hover:bg-indigo-700 border-2 border-indigo-700 font-display font-extrabold text-white cursor-pointer">
+                            Check
+                        </button>
+                    </div>
+
+                    <!-- Große Buchstaben-Kacheln -->
+                    <div id="typing-keys-grid" class="flex flex-wrap items-center justify-center gap-2 pt-1"></div>
+                </div>
+
+            </section>
+        </div>
+    </main>
+
+    <!-- FLYOVER / SLIDE-OVER MENÜ VON RECHTS (Einstellungen & Pokédex) -->
+    <div id="drawer-backdrop" class="hidden fixed inset-0 z-50 bg-slate-900/40 backdrop-blur-[1px] opacity-0"></div>
+
+    <aside id="side-drawer" aria-label="Einstellungen" class="fixed top-0 right-0 bottom-0 z-50 w-full max-w-md bg-white shadow-2xl border-l border-slate-200 translate-x-full flex flex-col">
+        <!-- Drawer Header -->
+        <div class="px-6 py-4 border-b border-slate-200 flex items-center justify-between">
+            <h2 class="font-display text-lg font-extrabold text-slate-900">Einstellungen &amp; Pokédex</h2>
+            <button id="close-drawer-btn" type="button" aria-label="Schließen" class="w-9 h-9 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold flex items-center justify-center cursor-pointer">
+                ✕
+            </button>
+        </div>
+
+        <!-- Drawer Inhalt -->
+        <div class="flex-1 overflow-y-auto p-6 space-y-6">
+            
+            <!-- 1. Aufgaben-Modus -->
+            <div>
+                <label class="block text-xs font-extrabold uppercase tracking-wider text-slate-400 mb-2.5">
+                    Aufgaben-Typ
+                </label>
+                <div class="space-y-2">
+                    <button type="button" data-mode="mixed" class="mode-btn w-full text-left px-4 py-3 rounded-xl border-2 font-bold text-sm transition cursor-pointer flex items-center justify-between">
+                        <div>
+                            <div>All-in-One Mix</div>
+                            <div class="text-xs font-medium opacity-75">Lückentexte, Präpositionen &amp; Zahlen</div>
+                        </div>
+                        <span class="mode-check text-base">●</span>
+                    </button>
+
+                    <button type="button" data-mode="grammar" class="mode-btn w-full text-left px-4 py-3 rounded-xl border-2 font-bold text-sm transition cursor-pointer flex items-center justify-between">
+                        <div>
+                            <div>Gap-Fill Sentences</div>
+                            <div class="text-xs font-medium opacity-75">Lückentexte zu Grammatik &amp; Wortschatz</div>
+                        </div>
+                        <span class="mode-check text-base">○</span>
+                    </button>
+
+                    <button type="button" data-mode="prepositions" class="mode-btn w-full text-left px-4 py-3 rounded-xl border-2 font-bold text-sm transition cursor-pointer flex items-center justify-between">
+                        <div>
+                            <div>Where is it? (Prepositions)</div>
+                            <div class="text-xs font-medium opacity-75">on, under, next to, behind, in</div>
+                        </div>
+                        <span class="mode-check text-base">○</span>
+                    </button>
+
+                    <button type="button" data-mode="numbers" class="mode-btn w-full text-left px-4 py-3 rounded-xl border-2 font-bold text-sm transition cursor-pointer flex items-center justify-between">
+                        <div>
+                            <div>Count &amp; Spell Numbers</div>
+                            <div class="text-xs font-medium opacity-75">Zählen &amp; Zahlwörter legen (1–20)</div>
+                        </div>
+                        <span class="mode-check text-base">○</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- 2. Sprachausgabe -->
+            <div>
+                <label class="block text-xs font-extrabold uppercase tracking-wider text-slate-400 mb-2.5">
+                    Aussprache (Audio)
+                </label>
+                <div class="grid grid-cols-2 gap-2">
+                    <button type="button" data-speech="manual" class="speech-btn px-3.5 py-2.5 rounded-xl border-2 text-xs sm:text-sm font-bold text-left transition cursor-pointer">
+                        Nur per Button
+                    </button>
+                    <button type="button" data-speech="auto" class="speech-btn px-3.5 py-2.5 rounded-xl border-2 text-xs sm:text-sm font-bold text-left transition cursor-pointer">
+                        Automatisch vorlesen
+                    </button>
+                </div>
+            </div>
+
+            <!-- 3. Pokémon-Auswahl (synchron mit nav.js / PokemonPoolStore) -->
+            <div>
+                <label class="block text-xs font-extrabold uppercase tracking-wider text-slate-400 mb-2.5">
+                    Pokémon-Auswahl
+                </label>
+                <div class="grid grid-cols-2 gap-2">
+                    <button type="button" data-pool="top250" class="pool-btn px-3.5 py-2.5 rounded-xl border-2 text-xs sm:text-sm font-bold text-left transition cursor-pointer">
+                        <div>⭐ Top 250</div>
+                        <div class="text-[11px] font-medium opacity-75">Bekannte Pokémon</div>
+                    </button>
+                    <button type="button" data-pool="all" class="pool-btn px-3.5 py-2.5 rounded-xl border-2 text-xs sm:text-sm font-bold text-left transition cursor-pointer">
+                        <div>🌐 Alle Pokémon</div>
+                        <div id="all-pool-count-label" class="text-[11px] font-medium opacity-75">Komplette Liste</div>
+                    </button>
+                </div>
+            </div>
+
+            <!-- 4. Gefangene Pokémon -->
+            <div class="pt-2 border-t border-slate-200">
+                <div class="flex items-center justify-between mb-3">
+                    <span class="text-xs font-extrabold uppercase tracking-wider text-slate-400">
+                        Caught Pokémon (<span id="drawer-caught-count">0</span>)
+                    </span>
+                    <button id="reset-progress-btn" type="button" class="text-xs font-bold text-rose-600 hover:text-rose-800 cursor-pointer">
+                        Zurücksetzen
+                    </button>
+                </div>
+
+                <!-- Inline Sicherheitsabfrage -->
+                <div id="reset-confirm-box" class="hidden mb-3 p-3 rounded-xl bg-rose-50 border border-rose-200 flex items-center justify-between gap-2">
+                    <span class="text-xs font-bold text-rose-900">Sammlung wirklich löschen?</span>
+                    <div class="flex gap-1.5">
+                        <button id="cancel-reset-btn" type="button" class="px-2.5 py-1 rounded-lg bg-white text-xs font-bold text-slate-700 border border-slate-200 cursor-pointer">Nein</button>
+                        <button id="confirm-reset-btn" type="button" class="px-2.5 py-1 rounded-lg bg-rose-600 text-xs font-bold text-white cursor-pointer">Ja</button>
+                    </div>
+                </div>
+
+                <div id="drawer-pokedex-grid" class="grid grid-cols-3 gap-2.5"></div>
+            </div>
+
+        </div>
+
+        <!-- Drawer Footer -->
+        <div class="p-4 border-t border-slate-200 bg-slate-50">
+            <button id="done-drawer-btn" type="button" class="w-full py-3 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-sm cursor-pointer transition">
+                Zurück zum Spiel
+            </button>
+        </div>
+    </aside>
+
+    <script>
+        /**
+         * POKÉMON ENGLISH ARENA
+         * Englisch-Lernspiel mit Tablet-Fokus, Slide-Over Menü & nav.js Integration
+         */
+
+        const FALLBACK_POKEMON = [
+            { id: 1, de: "Bisasam", en: "Bulbasaur", sound: "[b]", top250: true, preevolutionId: null },
+            { id: 2, de: "Bisaknosp", en: "Ivysaur", sound: "[b]", top250: true, preevolutionId: 1 },
+            { id: 3, de: "Bisaflor", en: "Venusaur", sound: "[b]", top250: true, preevolutionId: 2 },
+            { id: 4, de: "Glumanda", en: "Charmander", sound: "[ɡ]", top250: true, preevolutionId: null },
+            { id: 5, de: "Glutexo", en: "Charmeleon", sound: "[ɡ]", top250: true, preevolutionId: 4 },
+            { id: 6, de: "Glurak", en: "Charizard", sound: "[ɡ]", top250: true, preevolutionId: 5 },
+            { id: 7, de: "Schiggy", en: "Squirtle", sound: "[ʃ]", top250: true, preevolutionId: null },
+            { id: 8, de: "Schillok", en: "Wartortle", sound: "[ʃ]", top250: true, preevolutionId: 7 },
+            { id: 9, de: "Turtok", en: "Blastoise", sound: "[t]", top250: true, preevolutionId: 8 },
+            { id: 25, de: "Pikachu", en: "Pikachu", sound: "[p]", top250: true, preevolutionId: 172 },
+            { id: 26, de: "Raichu", en: "Raichu", sound: "[ʁ]", top250: true, preevolutionId: 25 },
+            { id: 133, de: "Evoli", en: "Eevee", sound: "[eː]", top250: true, preevolutionId: null },
+            { id: 387, de: "Chelast", en: "Turtwig", sound: "[tʃ]", top250: true, preevolutionId: null },
+            { id: 388, de: "Chelcarain", en: "Grotle", sound: "[tʃ]", top250: null, preevolutionId: 387 },
+            { id: 389, de: "Chelterrar", en: "Torterra", sound: "[tʃ]", top250: true, preevolutionId: 388 },
+            { id: 390, de: "Panflam", en: "Chimchar", sound: "[p]", top250: true, preevolutionId: null },
+            { id: 391, de: "Panpyro", en: "Monferno", sound: "[p]", top250: true, preevolutionId: 390 },
+            { id: 392, de: "Panferno", en: "Infernape", sound: "[p]", top250: true, preevolutionId: 391 }
+        ];
+
+        const NUMBER_WORDS = {
+            1: 'one', 2: 'two', 3: 'three', 4: 'four', 5: 'five',
+            6: 'six', 7: 'seven', 8: 'eight', 9: 'nine', 10: 'ten',
+            11: 'eleven', 12: 'twelve', 13: 'thirteen', 14: 'fourteen', 15: 'fifteen',
+            16: 'sixteen', 17: 'seventeen', 18: 'eighteen', 19: 'nineteen', 20: 'twenty'
+        };
+
+        // Objekte & SVG-Grafiken für die visuellen Präpositions-Szenen
+        const SCENE_OBJECTS = [
+            {
+                id: 'tree',
+                noun: 'the tree',
+                de: 'der Baum',
+                svg: `<svg viewBox="0 0 140 130" class="w-36 h-32">
+                    <rect x="58" y="75" width="24" height="48" rx="4" fill="#78350f"/>
+                    <circle cx="70" cy="52" r="38" fill="#16a34a"/>
+                    <circle cx="44" cy="64" r="24" fill="#15803d"/>
+                    <circle cx="96" cy="64" r="24" fill="#15803d"/>
+                    <circle cx="70" cy="36" r="26" fill="#22c55e"/>
+                </svg>`
+            },
+            {
+                id: 'rock',
+                noun: 'the rock',
+                de: 'der Felsen',
+                svg: `<svg viewBox="0 0 140 110" class="w-36 h-28">
+                    <path d="M18 96 L32 42 L68 26 L108 44 L124 96 Z" fill="#64748b" stroke="#475569" stroke-width="3" stroke-linejoin="round"/>
+                    <path d="M32 42 L68 26 L76 58 L42 66 Z" fill="#94a3b8"/>
+                </svg>`
+            },
+            {
+                id: 'box',
+                noun: 'the wooden box',
+                de: 'die Holzkiste',
+                svg: `<svg viewBox="0 0 140 110" class="w-36 h-28">
+                    <rect x="25" y="25" width="90" height="72" rx="6" fill="#d97706" stroke="#92400e" stroke-width="4"/>
+                    <line x1="25" y1="49" x2="115" y2="49" stroke="#92400e" stroke-width="3"/>
+                    <line x1="25" y1="73" x2="115" y2="73" stroke="#92400e" stroke-width="3"/>
+                    <line x1="28" y1="28" x2="112" y2="94" stroke="#b45309" stroke-width="4"/>
+                </svg>`
+            },
+            {
+                id: 'tent',
+                noun: 'the tent',
+                de: 'das Zelt',
+                svg: `<svg viewBox="0 0 150 115" class="w-40 h-30">
+                    <polygon points="75,14 14,102 136,102" fill="#2563eb" stroke="#1d4ed8" stroke-width="3" stroke-linejoin="round"/>
+                    <polygon points="75,14 50,102 100,102" fill="#1e3a8a"/>
+                </svg>`
+            },
+            {
+                id: 'bridge',
+                noun: 'the bridge',
+                de: 'die Brücke',
+                svg: `<svg viewBox="0 0 160 100" class="w-40 h-26">
+                    <path d="M10 78 Q80 28 150 78 L150 92 Q80 48 10 92 Z" fill="#b45309" stroke="#78350f" stroke-width="3"/>
+                    <path d="M14 62 Q80 14 146 62" fill="none" stroke="#92400e" stroke-width="4"/>
+                </svg>`
+            },
+            {
+                id: 'bush',
+                noun: 'the bush',
+                de: 'der Busch',
+                svg: `<svg viewBox="0 0 140 100" class="w-36 h-26">
+                    <circle cx="44" cy="64" r="28" fill="#15803d"/>
+                    <circle cx="96" cy="64" r="28" fill="#15803d"/>
+                    <circle cx="70" cy="52" r="34" fill="#22c55e"/>
+                    <circle cx="52" cy="48" r="5" fill="#f43f5e"/>
+                    <circle cx="88" cy="58" r="5" fill="#f43f5e"/>
+                    <circle cx="72" cy="36" r="5" fill="#f43f5e"/>
+                </svg>`
+            }
+        ];
+
+        const PREPOSITIONS = [
+            { key: 'on', hint: '„on“ = oben auf etwas drauf' },
+            { key: 'under', hint: '„under“ = unterhalb / darunter' },
+            { key: 'next to', hint: '„next to“ = direkt daneben' },
+            { key: 'behind', hint: '„behind“ = dahinter (teilweise verdeckt)' },
+            { key: 'in front of', hint: '„in front of“ = direkt davor' }
+        ];
+
+        const state = {
+            allRawPokemon: [],
+            activePool: [],
+            pokemonMap: new Map(),
+            poolMode: 'top250',
+            gameMode: 'mixed', // 'mixed' | 'grammar' | 'prepositions' | 'numbers'
+            speechMode: 'manual', // Standardmäßig nur bei Knopfdruck
+            currentPokemon: null,
+            hitsOnCurrent: 0,
+            hitsNeeded: 3,
+            currentTask: null,
+            typedWord: '',
+            typingLettersPool: [],
+            recentTaskKeys: [],
+            streak: 0,
+            caughtIds: [],
+            showHint: false,
+            isLocked: false
+        };
+
+        const STORAGE_CAUGHT_KEY = 'poke_eng_caught_ids_v1';
+        const STORAGE_MODE_KEY = 'poke_eng_mode_v2';
+        const STORAGE_SPEECH_KEY = 'poke_eng_speech_v2';
+
+        // Dezente Soundeffekte
+        const SoundFX = {
+            ctx: null,
+            play(type) {
+                try {
+                    if (!this.ctx) {
+                        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+                        if (AudioCtx) this.ctx = new AudioCtx();
+                    }
+                    if (!this.ctx) return;
+                    if (this.ctx.state === 'suspended') this.ctx.resume();
+
+                    const now = this.ctx.currentTime;
+                    const osc = this.ctx.createOscillator();
+                    const gain = this.ctx.createGain();
+                    osc.connect(gain);
+                    gain.connect(this.ctx.destination);
+
+                    if (type === 'hit') {
+                        osc.type = 'triangle';
+                        osc.frequency.setValueAtTime(523.25, now);
+                        osc.frequency.exponentialRampToValueAtTime(783.99, now + 0.12);
+                        gain.gain.setValueAtTime(0.14, now);
+                        gain.gain.exponentialRampToValueAtTime(0.01, now + 0.2);
+                        osc.start(now);
+                        osc.stop(now + 0.2);
+                    } else if (type === 'catch') {
+                        osc.type = 'sine';
+                        [523.25, 659.25, 783.99, 1046.5].forEach((freq, i) => {
+                            osc.frequency.setValueAtTime(freq, now + i * 0.085);
+                        });
+                        gain.gain.setValueAtTime(0.16, now);
+                        gain.gain.exponentialRampToValueAtTime(0.01, now + 0.42);
+                        osc.start(now);
+                        osc.stop(now + 0.42);
+                    } else if (type === 'wrong') {
+                        osc.type = 'sine';
+                        osc.frequency.setValueAtTime(220, now);
+                        osc.frequency.linearRampToValueAtTime(165, now + 0.2);
+                        gain.gain.setValueAtTime(0.12, now);
+                        gain.gain.exponentialRampToValueAtTime(0.01, now + 0.22);
+                        osc.start(now);
+                        osc.stop(now + 0.22);
+                    }
+                } catch (e) {}
+            }
+        };
+
+        // Englische Sprachausgabe über Web Speech API
+        function speakEnglish(text) {
+            try {
+                if (!('speechSynthesis' in window) || !text) return;
+                window.speechSynthesis.cancel();
+                const utterance = new SpeechSynthesisUtterance(text);
+                utterance.lang = 'en-US';
+                utterance.rate = 0.92;
+                const voices = window.speechSynthesis.getVoices();
+                const enVoice = voices.find(v => v.lang && (v.lang.startsWith('en-GB') || v.lang.startsWith('en-US')));
+                if (enVoice) utterance.voice = enVoice;
+                window.speechSynthesis.speak(utterance);
+            } catch (e) {}
+        }
+
+        function getPokemonImageUrl(id) {
+            return `https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/${id}.png`;
+        }
+
+        function getPokemonSpriteFallbackUrl(id) {
+            return `https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/${id}.png`;
+        }
+
+        async function loadPokemonPool() {
+            let rawList = [];
+            let mode = 'top250';
+
+            if (window.PokemonPoolStore) {
+                mode = window.PokemonPoolStore.getMode();
+                try {
+                    rawList = await window.PokemonPoolStore.ensureDataLoaded();
+                } catch (err) {
+                    console.warn('Fallback auf Beispieldaten:', err);
+                }
+            } else {
+                const saved = localStorage.getItem('poke_pool_mode');
+                mode = saved === 'all' ? 'all' : 'top250';
+            }
+
+            if (!Array.isArray(rawList) || rawList.length === 0) {
+                rawList = FALLBACK_POKEMON;
+            }
+
+            state.poolMode = mode;
+            state.allRawPokemon = rawList.map(p => ({
+                id: Number(p.id),
+                de: p.de || p.en || `Pokémon #${p.id}`,
+                en: p.en || p.de || `Pokemon #${p.id}`,
+                sound: p.sound || '',
+                top250: p.top250 === true,
+                preevolutionId: p.preevolutionId ? Number(p.preevolutionId) : null
+            }));
+
+            state.pokemonMap.clear();
+            state.allRawPokemon.forEach(p => state.pokemonMap.set(p.id, p));
+
+            if (mode === 'top250') {
+                const filtered = state.allRawPokemon.filter(p => p.top250 === true);
+                state.activePool = filtered.length > 0 ? filtered : state.allRawPokemon;
+            } else {
+                state.activePool = state.allRawPokemon;
+            }
+
+            const countEl = document.getElementById('all-pool-count-label');
+            if (countEl) {
+                countEl.textContent = `${state.allRawPokemon.length} Pokémon`;
+            }
+
+            updateSettingsUI();
+        }
+
+        function randInt(min, max) {
+            return Math.floor(Math.random() * (max - min + 1)) + min;
+        }
+
+        function spawnNewPokemon() {
+            if (state.activePool.length === 0) return;
+
+            const uncaught = state.activePool.filter(p => !state.caughtIds.includes(p.id));
+            const pool = uncaught.length > 0 ? uncaught : state.activePool;
+            state.currentPokemon = pool[randInt(0, pool.length - 1)];
+            state.hitsOnCurrent = 0;
+            renderPokemonCard();
+        }
+
+        function renderPokemonCard() {
+            const p = state.currentPokemon;
+            if (!p) return;
+
+            document.getElementById('pokemon-number').textContent = `#${String(p.id).padStart(3, '0')}`;
+            document.getElementById('pokemon-de-tag').textContent = p.de;
+            document.getElementById('pokemon-title').textContent = p.en;
+
+            const img = document.getElementById('pokemon-img');
+            img.classList.remove('hidden');
+            img.src = getPokemonImageUrl(p.id);
+            img.onerror = function () {
+                this.onerror = null;
+                this.src = getPokemonSpriteFallbackUrl(p.id);
+            };
+
+            document.getElementById('pokeball-throw').classList.add('hidden');
+            renderCatchBalls();
+        }
+
+        function renderCatchBalls() {
+            const container = document.getElementById('catch-progress-balls');
+            container.innerHTML = '';
+            for (let i = 0; i < state.hitsNeeded; i++) {
+                const filled = i < state.hitsOnCurrent;
+                const ball = document.createElement('span');
+                ball.className = filled
+                    ? 'w-5 h-5 rounded-full border-2 border-slate-900 bg-gradient-to-b from-rose-500 from-45% via-slate-900 via-50% to-white to-55% scale-105 transition-transform'
+                    : 'w-5 h-5 rounded-full border-2 border-slate-300 bg-slate-100 transition-transform';
+                container.appendChild(ball);
+            }
+        }
+
+        // Steuert die linke Arena-Szene (Einzel-Pokémon / Präpositions-Bild / Zahlen-Gruppe)
+        function setArenaScene(sceneType, data = {}) {
+            const singleEl = document.getElementById('scene-single');
+            const prepEl = document.getElementById('scene-preposition');
+            const numEl = document.getElementById('scene-numbers');
+            const p = state.currentPokemon;
+
+            singleEl.classList.add('hidden');
+            prepEl.classList.add('hidden');
+            numEl.classList.add('hidden');
+
+            if (sceneType === 'single') {
+                singleEl.classList.remove('hidden');
+            } else if (sceneType === 'preposition') {
+                prepEl.classList.remove('hidden');
+                const stage = document.getElementById('prep-stage');
+                const imgUrl = getPokemonImageUrl(p.id);
+                const fallbackUrl = getPokemonSpriteFallbackUrl(p.id);
+
+                let pokeStyle = '';
+                let objStyle = '';
+                let pokeZ = 'z-20';
+                let objZ = 'z-10';
+
+                if (data.prep === 'on') {
+                    objStyle = 'translate-y-7';
+                    pokeStyle = '-translate-y-12 w-20 h-20';
+                } else if (data.prep === 'under') {
+                    objStyle = '-translate-y-9';
+                    pokeStyle = 'translate-y-12 w-20 h-20';
+                } else if (data.prep === 'next to') {
+                    objStyle = '-translate-x-10';
+                    pokeStyle = 'translate-x-14 translate-y-4 w-24 h-24';
+                } else if (data.prep === 'behind') {
+                    objStyle = 'translate-y-2 scale-105';
+                    pokeStyle = '-translate-x-8 -translate-y-3 w-24 h-24 opacity-95';
+                    pokeZ = 'z-10';
+                    objZ = 'z-20';
+                } else if (data.prep === 'in front of') {
+                    objStyle = '-translate-y-2';
+                    pokeStyle = 'translate-x-4 translate-y-7 w-24 h-24';
+                    pokeZ = 'z-20';
+                    objZ = 'z-10';
+                }
+
+                stage.innerHTML = `
+                    <div class="relative flex items-center justify-center w-full h-full">
+                        <div class="transition-transform ${objZ} ${objStyle}">${data.obj.svg}</div>
+                        <img src="${imgUrl}" onerror="this.src='${fallbackUrl}'" alt="${p.en}" class="absolute object-contain transition-transform ${pokeZ} ${pokeStyle}">
+                    </div>
+                `;
+            } else if (sceneType === 'numbers') {
+                numEl.classList.remove('hidden');
+                const grid = document.getElementById('numbers-grid');
+                const imgUrl = getPokemonImageUrl(p.id);
+                const fallbackUrl = getPokemonSpriteFallbackUrl(p.id);
+                const count = data.count || 1;
+                const sizeClass = count <= 6 ? 'w-14 h-14' : (count <= 12 ? 'w-11 h-11' : 'w-9 h-9');
+
+                let html = '';
+                for (let i = 0; i < count; i++) {
+                    html += `<img src="${imgUrl}" onerror="this.src='${fallbackUrl}'" alt="${p.en}" class="${sizeClass} object-contain">`;
+                }
+                grid.innerHTML = html;
+            }
+        }
+
+        // Aufgaben-Generator: Lückentexte, Visuelle Präpositionen & Zahlen mit Buchstaben-Kacheln
+        function generateEnglishTask() {
+            const p = state.currentPokemon;
+            if (!p) return;
+
+            let mode = state.gameMode;
+            if (mode === 'mixed') {
+                const r = Math.random();
+                if (r < 0.55) mode = 'grammar';
+                else if (r < 0.80) mode = 'prepositions';
+                else mode = 'numbers';
+            }
+
+            let categoryLabel = '';
+            let promptSub = '';
+            let questionText = '';
+            let answer = '';
+            let options = [];
+            let hintText = '';
+            let speakText = '';
+            let isTyping = false;
+
+            // 1. VISUELLE PRÄPOSITIONEN (z.B. "Infernape is ___ the tree.")
+            if (mode === 'prepositions') {
+                let obj = SCENE_OBJECTS[randInt(0, SCENE_OBJECTS.length - 1)];
+                let prepObj = PREPOSITIONS[randInt(0, PREPOSITIONS.length - 1)];
+                let taskKey = `prep_${obj.id}_${prepObj.key}`;
+                let tries = 0;
+                while (state.recentTaskKeys.includes(taskKey) && tries < 12) {
+                    obj = SCENE_OBJECTS[randInt(0, SCENE_OBJECTS.length - 1)];
+                    prepObj = PREPOSITIONS[randInt(0, PREPOSITIONS.length - 1)];
+                    taskKey = `prep_${obj.id}_${prepObj.key}`;
+                    tries++;
+                }
+                rememberTaskKey(taskKey);
+
+                const wrongPreps = PREPOSITIONS
+                    .filter(item => item.key !== prepObj.key)
+                    .sort(() => Math.random() - 0.5)
+                    .slice(0, 3)
+                    .map(item => item.key);
+
+                categoryLabel = 'Prepositions · Look at the picture';
+                promptSub = 'Where is the Pokémon? Complete the sentence:';
+                questionText = `${p.en} is ___ ${obj.noun}.`;
+                answer = prepObj.key;
+                options = [answer, ...wrongPreps].sort(() => Math.random() - 0.5);
+                hintText = `${prepObj.hint} (${obj.noun} = ${obj.de})`;
+                speakText = `${p.en} is ${prepObj.key} ${obj.noun}.`;
+
+                setArenaScene('preposition', { obj, prep: prepObj.key });
+            }
+            // 2. ZAHLEN ZÄHLEN & MIT KINDGERECHTEN BUCHSTABEN-KACHELN LEGEN (one - twenty)
+            else if (mode === 'numbers') {
+                isTyping = true;
+                let count = randInt(1, 20);
+                let tries = 0;
+                while (state.recentTaskKeys.includes(`num_${count}`) && tries < 12) {
+                    count = randInt(1, 20);
+                    tries++;
+                }
+                rememberTaskKey(`num_${count}`);
+
+                const word = NUMBER_WORDS[count];
+
+                categoryLabel = 'Numbers · Count & Spell';
+                promptSub = `How many ${p.en} can you see? Tap the letters:`;
+                questionText = `There are ___ ${p.en}!`;
+                answer = word;
+                hintText = `Zahl ${count} auf Englisch: beginnt mit „${word.charAt(0).toUpperCase()}“ und hat ${word.length} Buchstaben.`;
+                speakText = `How many ${p.en} can you see?`;
+                state.typedWord = '';
+                state.typingLettersPool = buildKidLetterPool(word);
+
+                setArenaScene('numbers', { count });
+            }
+            // 3. LÜCKENTEXTE (über 40 abwechslungsreiche Sätze für 5./6. Klasse)
+            else {
+                setArenaScene('single');
+
+                const hasPre = p.preevolutionId && state.pokemonMap.has(p.preevolutionId);
+                const pre = hasPre ? state.pokemonMap.get(p.preevolutionId) : null;
+
+                const gapTemplates = [
+                    {
+                        id: 'tobe_is',
+                        cat: 'Gap-Fill · To Be',
+                        sub: 'Choose the missing verb:',
+                        q: `Look! ${p.en} ___ ready for the next battle.`,
+                        ans: 'is',
+                        opts: ['is', 'are', 'am', 'be'],
+                        hint: `Für Einzahl (he / she / it / ${p.en}) benutzt man „is“.`,
+                        speak: `Look! ${p.en} is ready for the next battle.`
+                    },
+                    {
+                        id: 'tobe_are',
+                        cat: 'Gap-Fill · To Be (Plural)',
+                        sub: 'Complete the sentence:',
+                        q: `Two wild ${p.en} ___ standing in the tall grass.`,
+                        ans: 'are',
+                        opts: ['are', 'is', 'am', 'was'],
+                        hint: `Bei der Mehrzahl („Two wild ...“ = they) verwendet man „are“.`,
+                        speak: `Two wild ${p.en} are standing in the tall grass.`
+                    },
+                    {
+                        id: 'tobe_was',
+                        cat: 'Gap-Fill · Past Simple',
+                        sub: 'Yesterday in the gym:',
+                        q: `Yesterday, ${p.en} ___ very tired after training.`,
+                        ans: 'was',
+                        opts: ['was', 'were', 'is', 'are'],
+                        hint: `Vergangenheit (Yesterday) bei Einzahl: „was“ statt „is“.`,
+                        speak: `Yesterday, ${p.en} was very tired after training.`
+                    },
+                    {
+                        id: 'tobe_were',
+                        cat: 'Gap-Fill · Past Simple',
+                        sub: 'Last weekend:',
+                        q: `All the trainers ___ excited to see ${p.en}.`,
+                        ans: 'were',
+                        opts: ['were', 'was', 'is', 'am'],
+                        hint: `Vergangenheit bei Mehrzahl („All the trainers“ = they): „were“.`,
+                        speak: `All the trainers were excited to see ${p.en}.`
+                    },
+                    {
+                        id: 'have_has',
+                        cat: 'Gap-Fill · Have / Has',
+                        sub: 'Choose the right form:',
+                        q: `${p.en} ___ a lot of energy today!`,
+                        ans: 'has',
+                        opts: ['has', 'have', 'having', 'are'],
+                        hint: `Bei he / she / it heißt es immer „has“ (nicht „have“).`,
+                        speak: `${p.en} has a lot of energy today!`
+                    },
+                    {
+                        id: 'have_hasnt',
+                        cat: 'Gap-Fill · Have / Has (Negative)',
+                        sub: 'Complete the negative sentence:',
+                        q: `My ${p.en} ___ got any berries left.`,
+                        ans: "hasn't",
+                        opts: ["hasn't", "haven't", "don't", "isn't"],
+                        hint: `Verneinung bei Einzahl (it): „has not“ → „hasn't“.`,
+                        speak: `My ${p.en} hasn't got any berries left.`
+                    },
+                    {
+                        id: 'have_plural',
+                        cat: 'Gap-Fill · Have / Has',
+                        sub: 'Complete the sentence:',
+                        q: `We ___ three Pokéballs in our backpack.`,
+                        ans: 'have',
+                        opts: ['have', 'has', 'having', 'is'],
+                        hint: `Nach I / you / we / they steht immer „have“.`,
+                        speak: `We have three Pokéballs in our backpack.`
+                    },
+                    {
+                        id: 'sp_eats',
+                        cat: 'Gap-Fill · Simple Present',
+                        sub: 'Remember: He, she, it – das -s muss mit!',
+                        q: `Every morning, ${p.en} ___ three sweet berries.`,
+                        ans: 'eats',
+                        opts: ['eats', 'eat', 'eating', 'to eat'],
+                        hint: `Regelmäßige Handlung bei Einzahl (${p.en} = it) → Verb + s („eats“).`,
+                        speak: `Every morning, ${p.en} eats three sweet berries.`
+                    },
+                    {
+                        id: 'sp_runs',
+                        cat: 'Gap-Fill · Simple Present',
+                        sub: 'Choose the correct verb form:',
+                        q: `${p.en} always ___ fast when a trainer appears.`,
+                        ans: 'runs',
+                        opts: ['runs', 'run', 'running', 'is run'],
+                        hint: `Bei „always“ (immer) steht Simple Present: ${p.en} → „runs“.`,
+                        speak: `${p.en} always runs fast when a trainer appears.`
+                    },
+                    {
+                        id: 'sp_likes',
+                        cat: 'Gap-Fill · Simple Present',
+                        sub: 'Complete the sentence:',
+                        q: `${p.en} ___ sleeping under warm sunny trees.`,
+                        ans: 'likes',
+                        opts: ['likes', 'like', 'liking', 'are like'],
+                        hint: `Einzahl (${p.en} = it): „likes“ mit -s.`,
+                        speak: `${p.en} likes sleeping under warm sunny trees.`
+                    },
+                    {
+                        id: 'sp_watches',
+                        cat: 'Gap-Fill · Simple Present',
+                        sub: 'Watch the spelling (-es):',
+                        q: `At night, ${p.en} ___ the stars in the sky.`,
+                        ans: 'watches',
+                        opts: ['watches', 'watchs', 'watch', 'watching'],
+                        hint: `Nach Zischlauten wie -ch hängt man -es an: „watches“.`,
+                        speak: `At night, ${p.en} watches the stars in the sky.`
+                    },
+                    {
+                        id: 'sp_tries',
+                        cat: 'Gap-Fill · Simple Present',
+                        sub: 'Watch the spelling (-ies):',
+                        q: `Sometimes ${p.en} ___ to help its friends.`,
+                        ans: 'tries',
+                        opts: ['tries', 'trys', 'try', 'trying'],
+                        hint: `Konsonant + y wird zu -ies: „try“ → „tries“.`,
+                        speak: `Sometimes ${p.en} tries to help its friends.`
+                    },
+                    {
+                        id: 'sp_doesnt',
+                        cat: 'Gap-Fill · Negation',
+                        sub: 'Complete the sentence:',
+                        q: `${p.en} ___ like cold water at all.`,
+                        ans: "doesn't",
+                        opts: ["doesn't", "don't", "isn't", "aren't"],
+                        hint: `Verneinung im Simple Present bei he / she / it: „doesn't“ + Grundform.`,
+                        speak: `${p.en} doesn't like cold water at all.`
+                    },
+                    {
+                        id: 'sp_dont',
+                        cat: 'Gap-Fill · Negation',
+                        sub: 'Complete the sentence:',
+                        q: `I ___ want to wake up sleeping ${p.en}.`,
+                        ans: "don't",
+                        opts: ["don't", "doesn't", "not", "isn't"],
+                        hint: `Nach „I“ verneint man im Simple Present mit „don't“.`,
+                        speak: `I don't want to wake up sleeping ${p.en}.`
+                    },
+                    {
+                        id: 'pp_is_swimming',
+                        cat: 'Gap-Fill · Right Now',
+                        sub: 'What is happening at the moment?',
+                        q: `Look! ${p.en} ___ across the river right now!`,
+                        ans: 'is swimming',
+                        opts: ['is swimming', 'swims', 'swim', 'swimming'],
+                        hint: `Signalwort „right now“ (gerade jetzt) → Present Progressive: „is swimming“.`,
+                        speak: `Look! ${p.en} is swimming across the river right now!`
+                    },
+                    {
+                        id: 'pp_are_playing',
+                        cat: 'Gap-Fill · Right Now',
+                        sub: 'Listen and look:',
+                        q: `Listen! The young Pokémon ___ in the meadow.`,
+                        ans: 'are playing',
+                        opts: ['are playing', 'plays', 'is play', 'played'],
+                        hint: `Signalwort „Listen!“ + Mehrzahl → „are playing“.`,
+                        speak: `Listen! The young Pokémon are playing in the meadow.`
+                    },
+                    {
+                        id: 'mod_can',
+                        cat: 'Gap-Fill · Modal Verbs',
+                        sub: 'Complete the sentence:',
+                        q: `A strong ${p.en} ___ jump over high rocks.`,
+                        ans: 'can',
+                        opts: ['can', 'cans', 'to can', 'canning'],
+                        hint: `Nach „can“ (können) steht immer die Grundform ohne -s.`,
+                        speak: `A strong ${p.en} can jump over high rocks.`
+                    },
+                    {
+                        id: 'mod_must',
+                        cat: 'Gap-Fill · Rules',
+                        sub: 'Safety rule for trainers:',
+                        q: `You ___ heal your ${p.en} before a big gym battle.`,
+                        ans: 'must',
+                        opts: ['must', 'musts', 'are must', 'to must'],
+                        hint: `„must“ = müssen (bleibt in allen Personen gleich).`,
+                        speak: `You must heal your ${p.en} before a big gym battle.`
+                    },
+                    {
+                        id: 'pron_it',
+                        cat: 'Gap-Fill · Pronouns',
+                        sub: 'Choose the right pronoun:',
+                        q: `This is my ${p.en}. ___ is my best partner!`,
+                        ans: 'It',
+                        opts: ['It', 'They', 'We', 'You'],
+                        hint: `Für ein einzelnes Tier oder Pokémon steht im Englischen „It“.`,
+                        speak: `This is my ${p.en}. It is my best partner!`
+                    },
+                    {
+                        id: 'pron_they',
+                        cat: 'Gap-Fill · Pronouns',
+                        sub: 'Choose the right pronoun:',
+                        q: `Where are my Pokéballs? ___ were on the table!`,
+                        ans: 'They',
+                        opts: ['They', 'It', 'He', 'She'],
+                        hint: `Mehrzahl („Pokéballs“) wird durch „They“ (sie) ersetzt.`,
+                        speak: `Where are my Pokéballs? They were on the table!`
+                    },
+                    {
+                        id: 'poss_his',
+                        cat: 'Gap-Fill · Possessive',
+                        sub: 'Whose trainer is it?',
+                        q: `Ash is training ${p.en}. It is ___ Pokémon.`,
+                        ans: 'his',
+                        opts: ['his', 'her', 'their', 'our'],
+                        hint: `„his“ = sein (für einen Jungen/Mann), „her“ = ihr.`,
+                        speak: `Ash is training ${p.en}. It is his Pokémon.`
+                    },
+                    {
+                        id: 'poss_her',
+                        cat: 'Gap-Fill · Possessive',
+                        sub: 'Whose trainer is it?',
+                        q: `Misty found ${p.en}. Now it is ___ new friend.`,
+                        ans: 'her',
+                        opts: ['her', 'his', 'its', 'your'],
+                        hint: `„her“ = ihr (für ein Mädchen / eine Frau).`,
+                        speak: `Misty found ${p.en}. Now it is her new friend.`
+                    },
+                    {
+                        id: 'poss_our',
+                        cat: 'Gap-Fill · Possessive',
+                        sub: 'Belonging to us:',
+                        q: `We are a team, and ${p.en} is ___ mascot!`,
+                        ans: 'our',
+                        opts: ['our', 'my', 'his', 'its'],
+                        hint: `„our“ = unser (gehört uns).`,
+                        speak: `We are a team, and ${p.en} is our mascot!`
+                    },
+                    {
+                        id: 'qw_where',
+                        cat: 'Gap-Fill · Question Words',
+                        sub: 'Choose the missing question word:',
+                        q: `“___ does ${p.en} live?” – “In the forest!”`,
+                        ans: 'Where',
+                        opts: ['Where', 'Who', 'When', 'Why'],
+                        hint: `„Where“ = Wo · „Who“ = Wer · „When“ = Wann · „Why“ = Warum.`,
+                        speak: `Where does ${p.en} live? In the forest!`
+                    },
+                    {
+                        id: 'qw_why',
+                        cat: 'Gap-Fill · Question Words',
+                        sub: 'Choose the missing question word:',
+                        q: `“___ is ${p.en} so happy?” – “Because it won!”`,
+                        ans: 'Why',
+                        opts: ['Why', 'Where', 'What', 'Who'],
+                        hint: `Auf eine Frage mit „Why“ (Warum) antwortet man oft mit „Because“ (Weil).`,
+                        speak: `Why is ${p.en} so happy? Because it won!`
+                    },
+                    {
+                        id: 'qw_when',
+                        cat: 'Gap-Fill · Question Words',
+                        sub: 'Choose the missing question word:',
+                        q: `“___ does the tournament start?” – “At ten o'clock.”`,
+                        ans: 'When',
+                        opts: ['When', 'Where', 'Who', 'Whose'],
+                        hint: `Nach einer Uhrzeit oder einem Zeitpunkt fragt man mit „When“ (Wann).`,
+                        speak: `When does the tournament start? At ten o'clock.`
+                    },
+                    {
+                        id: 'qw_how_many',
+                        cat: 'Gap-Fill · Question Words',
+                        sub: 'Asking for a number:',
+                        q: `“___ badges do you have?” – “Six gym badges!”`,
+                        ans: 'How many',
+                        opts: ['How many', 'How much', 'Who', 'Where'],
+                        hint: `Bei zählbaren Dingen (Orden/Badges) fragt man „How many“ (Wie viele).`,
+                        speak: `How many badges do you have? Six gym badges!`
+                    },
+                    {
+                        id: 'time_at_night',
+                        cat: 'Gap-Fill · Time',
+                        sub: 'Choose the right preposition of time:',
+                        q: `Wild ${p.en} often sleep ___ night.`,
+                        ans: 'at',
+                        opts: ['at', 'in', 'on', 'under'],
+                        hint: `Im Englischen heißt es immer „at night“ (in der Nacht), aber „in the morning“.`,
+                        speak: `Wild ${p.en} often sleep at night.`
+                    },
+                    {
+                        id: 'time_on_friday',
+                        cat: 'Gap-Fill · Time',
+                        sub: 'Complete the sentence:',
+                        q: `Our gym battle starts ___ Friday afternoon.`,
+                        ans: 'on',
+                        opts: ['on', 'in', 'at', 'by'],
+                        hint: `Vor Wochentagen (Monday, Friday...) steht im Englischen immer „on“.`,
+                        speak: `Our gym battle starts on Friday afternoon.`
+                    },
+                    {
+                        id: 'time_in_summer',
+                        cat: 'Gap-Fill · Time',
+                        sub: 'Seasons & Months:',
+                        q: `Many ${p.en} travel to the mountains ___ summer.`,
+                        ans: 'in',
+                        opts: ['in', 'on', 'at', 'under'],
+                        hint: `Vor Jahreszeiten und Monaten steht „in“ (in summer, in July).`,
+                        speak: `Many ${p.en} travel to the mountains in summer.`
+                    },
+                    {
+                        id: 'adj_fast',
+                        cat: 'Gap-Fill · Vocabulary',
+                        sub: 'Find the opposite word:',
+                        q: `${p.en} isn't slow – it is very ___!`,
+                        ans: 'fast',
+                        opts: ['fast', 'heavy', 'tired', 'quiet'],
+                        hint: `Das Gegenteil von „slow“ (langsam) ist „fast“ (schnell).`,
+                        speak: `${p.en} isn't slow – it is very fast!`
+                    },
+                    {
+                        id: 'adj_tired',
+                        cat: 'Gap-Fill · Vocabulary',
+                        sub: 'Complete the sentence:',
+                        q: `After a long fight, ${p.en} is ___ and needs a rest.`,
+                        ans: 'tired',
+                        opts: ['tired', 'hungry', 'angry', 'loud'],
+                        hint: `„needs a rest“ = braucht eine Pause → „tired“ = müde.`,
+                        speak: `After a long fight, ${p.en} is tired and needs a rest.`
+                    },
+                    {
+                        id: 'adj_hungry',
+                        cat: 'Gap-Fill · Vocabulary',
+                        sub: 'What does it need?',
+                        q: `${p.en} is very ___ – let's give it an apple!`,
+                        ans: 'hungry',
+                        opts: ['hungry', 'thirsty', 'sleepy', 'cold'],
+                        hint: `Wer einen Apfel möchte, ist „hungry“ (hungrig).`,
+                        speak: `${p.en} is very hungry – let's give it an apple!`
+                    },
+                    {
+                        id: 'adj_brave',
+                        cat: 'Gap-Fill · Vocabulary',
+                        sub: 'Choose the best adjective:',
+                        q: `${p.en} isn't afraid of big opponents – it is ___!`,
+                        ans: 'brave',
+                        opts: ['brave', 'shy', 'weak', 'lazy'],
+                        hint: `„isn't afraid“ = hat keine Angst → „brave“ = mutig.`,
+                        speak: `${p.en} isn't afraid of big opponents – it is brave!`
+                    },
+                    {
+                        id: 'comp_faster',
+                        cat: 'Gap-Fill · Comparison',
+                        sub: 'Compare two Pokémon:',
+                        q: `My ${p.en} is ___ than a bicycle!`,
+                        ans: 'faster',
+                        opts: ['faster', 'fast', 'fastest', 'more fast'],
+                        hint: `Bei Vergleichen mit „than“ (als) hängt man -er an: „faster than“.`,
+                        speak: `My ${p.en} is faster than a bicycle!`
+                    },
+                    {
+                        id: 'comp_stronger',
+                        cat: 'Gap-Fill · Comparison',
+                        sub: 'Compare two Pokémon:',
+                        q: `After training, ${p.en} is much ___ than before.`,
+                        ans: 'stronger',
+                        opts: ['stronger', 'strong', 'strongest', 'more strong'],
+                        hint: `„strong“ + -er + „than“ = „stronger than“ (stärker als).`,
+                        speak: `After training, ${p.en} is much stronger than before.`
+                    },
+                    {
+                        id: 'some_any_q',
+                        cat: 'Gap-Fill · Some & Any',
+                        sub: 'Complete the question:',
+                        q: `Do you have ___ Pokéballs in your bag?`,
+                        ans: 'any',
+                        opts: ['any', 'some', 'a', 'an'],
+                        hint: `In Fragen und Verneinungen benutzt man meistens „any“ statt „some“.`,
+                        speak: `Do you have any Pokéballs in your bag?`
+                    },
+                    {
+                        id: 'some_any_pos',
+                        cat: 'Gap-Fill · Some & Any',
+                        sub: 'Complete the positive sentence:',
+                        q: `I found ___ fresh berries behind that bush!`,
+                        ans: 'some',
+                        opts: ['some', 'any', 'a', 'an'],
+                        hint: `In normalen Aussagesätzen mit Mehrzahl steht „some“ (einige/ein paar).`,
+                        speak: `I found some fresh berries behind that bush!`
+                    },
+                    {
+                        id: 'art_an',
+                        cat: 'Gap-Fill · A or An?',
+                        sub: 'Choose the right article:',
+                        q: `Look! ${p.en} is holding ___ orange berry.`,
+                        ans: 'an',
+                        opts: ['an', 'a', 'some', 'two'],
+                        hint: `Vor einem gesprochenen Vokal (a, e, i, o, u → „orange“) steht „an“.`,
+                        speak: `Look! ${p.en} is holding an orange berry.`
+                    },
+                    {
+                        id: 'adv_never',
+                        cat: 'Gap-Fill · Vocabulary',
+                        sub: 'Choose the word that fits best:',
+                        q: `A loyal ${p.en} ___ leaves its trainer alone.`,
+                        ans: 'never',
+                        opts: ['never', 'yesterday', 'tomorrow', 'ago'],
+                        hint: `„never“ = niemals (ein treues Pokémon lässt seinen Trainer nie allein).`,
+                        speak: `A loyal ${p.en} never leaves its trainer alone.`
+                    }
+                ];
+
+                if (hasPre) {
+                    gapTemplates.push({
+                        id: 'evo_evolves',
+                        cat: 'Gap-Fill · Simple Present',
+                        sub: 'Complete the evolution sentence:',
+                        q: `With enough experience, ${pre.en} ___ into ${p.en}.`,
+                        ans: 'evolves',
+                        opts: ['evolves', 'evolve', 'evolving', 'is evolve'],
+                        hint: `Einzahl (${pre.en} = it) im Simple Present → „evolves“ mit -s.`,
+                        speak: `With enough experience, ${pre.en} evolves into ${p.en}.`
+                    });
+                }
+
+                const freshTemplates = gapTemplates.filter(t => !state.recentTaskKeys.includes(t.id));
+                const poolToPick = freshTemplates.length > 0 ? freshTemplates : gapTemplates;
+                const chosenTpl = poolToPick[randInt(0, poolToPick.length - 1)];
+                rememberTaskKey(chosenTpl.id);
+
+                categoryLabel = chosenTpl.cat;
+                promptSub = chosenTpl.sub;
+                questionText = chosenTpl.q;
+                answer = chosenTpl.ans;
+                options = [...chosenTpl.opts].sort(() => Math.random() - 0.5);
+                hintText = chosenTpl.hint;
+                speakText = chosenTpl.speak;
+            }
+
+            state.currentTask = {
+                categoryLabel,
+                promptSub,
+                questionText,
+                answer,
+                options,
+                hintText,
+                speakText,
+                isTyping
+            };
+
+            renderTask();
+
+            if (state.speechMode === 'auto') {
+                speakEnglish(speakText);
+            }
+        }
+
+        function rememberTaskKey(key) {
+            state.recentTaskKeys.push(key);
+            if (state.recentTaskKeys.length > 14) {
+                state.recentTaskKeys.shift();
+            }
+        }
+
+        function buildKidLetterPool(targetWord) {
+            const chars = targetWord.toLowerCase().split('');
+            const distractors = ['a', 'e', 'i', 'o', 'u', 't', 'n', 's', 'r', 'l', 'v', 'w', 'h', 'f'];
+            const extraCount = targetWord.length <= 4 ? 4 : 5;
+            for (let i = 0; i < extraCount; i++) {
+                chars.push(distractors[randInt(0, distractors.length - 1)]);
+            }
+            return chars.sort(() => Math.random() - 0.5);
+        }
+
+        function renderTask() {
+            const task = state.currentTask;
+            if (!task) return;
+
+            document.getElementById('task-category-label').textContent = task.categoryLabel;
+            document.getElementById('task-prompt-sub').textContent = task.promptSub;
+            document.getElementById('english-question').textContent = task.questionText;
+
+            const hintBox = document.getElementById('hint-box');
+            document.getElementById('hint-text').textContent = task.hintText;
+            if (state.showHint) {
+                hintBox.classList.remove('hidden');
+            } else {
+                hintBox.classList.add('hidden');
+            }
+
+            const mcGrid = document.getElementById('mc-answers-grid');
+            const typingBoard = document.getElementById('typing-board');
+            const banner = document.getElementById('feedback-banner');
+
+            if (task.isTyping) {
+                mcGrid.classList.add('hidden');
+                typingBoard.classList.remove('hidden');
+                banner.className = 'h-10 rounded-xl px-4 flex items-center justify-center text-center text-sm font-bold text-slate-500 bg-slate-50 transition-colors';
+                banner.textContent = 'Tap the letter tiles to spell the English number';
+                renderTypingBoard();
+            } else {
+                typingBoard.classList.add('hidden');
+                mcGrid.classList.remove('hidden');
+
+                const buttons = document.querySelectorAll('.answer-btn');
+                buttons.forEach((btn, idx) => {
+                    const val = task.options[idx];
+                    btn.textContent = val;
+                    btn.dataset.value = val;
+                    btn.disabled = false;
+                    btn.className = 'answer-btn tactile-btn font-display text-lg sm:text-xl font-extrabold py-4 sm:py-5 px-3 rounded-2xl bg-white hover:bg-slate-50 text-slate-900 border-2 border-slate-200 cursor-pointer truncate';
+                });
+
+                banner.className = 'h-10 rounded-xl px-4 flex items-center justify-center text-center text-sm font-bold text-slate-500 bg-slate-50 transition-colors';
+                banner.textContent = 'Choose the right answer';
+            }
+        }
+
+        function renderTypingBoard() {
+            const display = document.getElementById('typed-word-display');
+            const targetLen = state.currentTask ? state.currentTask.answer.length : 5;
+
+            display.className = 'flex items-center justify-center gap-1.5 px-2';
+            let slotsHtml = '';
+            for (let i = 0; i < targetLen; i++) {
+                const char = state.typedWord[i] || '';
+                slotsHtml += `
+                    <div class="w-10 h-12 sm:w-11 sm:h-12 rounded-xl border-2 ${char ? 'border-indigo-600 bg-indigo-50 text-indigo-950' : 'border-slate-300 bg-slate-100 text-slate-400'} font-display text-xl sm:text-2xl font-extrabold flex items-center justify-center uppercase">
+                        ${char}
+                    </div>
+                `;
+            }
+            display.innerHTML = slotsHtml;
+
+            const keysGrid = document.getElementById('typing-keys-grid');
+            const letters = state.typingLettersPool || [];
+            keysGrid.innerHTML = letters.map(ch => `
+                <button type="button" data-char="${ch}" class="type-key tactile-btn w-12 h-12 sm:w-14 sm:h-14 rounded-2xl bg-white hover:bg-slate-50 border-2 border-slate-200 font-display text-xl sm:text-2xl font-extrabold text-slate-900 uppercase cursor-pointer">
+                    ${ch}
+                </button>
+            `).join('');
+
+            keysGrid.querySelectorAll('.type-key').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    if (state.isLocked || state.typedWord.length >= targetLen) return;
+                    state.typedWord += btn.dataset.char;
+                    renderTypingBoard();
+                });
+            });
+        }
+
+        function handleTypingSubmit() {
+            if (state.isLocked || !state.currentTask || !state.currentTask.isTyping) return;
+            const guess = state.typedWord.trim().toLowerCase();
+            if (!guess) return;
+
+            if (guess === state.currentTask.answer.toLowerCase()) {
+                handleCorrectAnswer();
+            } else {
+                handleWrongAnswer(`"${guess.toUpperCase()}" is not quite right – try again!`);
+                state.typedWord = '';
+                renderTypingBoard();
+            }
+        }
+
+        function handleMultipleChoiceClick(btn) {
+            if (state.isLocked || !state.currentTask || state.currentTask.isTyping) return;
+
+            const chosen = btn.dataset.value;
+            const correct = state.currentTask.answer;
+
+            if (chosen === correct) {
+                btn.className = 'answer-btn tactile-btn-correct font-display text-lg sm:text-xl font-extrabold py-4 sm:py-5 px-3 rounded-2xl bg-emerald-600 text-white border-2 border-emerald-700 truncate';
+                handleCorrectAnswer();
+            } else {
+                btn.disabled = true;
+                btn.className = 'answer-btn tactile-btn-wrong font-display text-lg sm:text-xl font-extrabold py-4 sm:py-5 px-3 rounded-2xl bg-rose-50 text-rose-400 border-2 border-rose-200 cursor-not-allowed truncate';
+                handleWrongAnswer(`Not quite – try another option!`);
+            }
+        }
+
+        function handleCorrectAnswer() {
+            state.isLocked = true;
+            state.streak++;
+            state.hitsOnCurrent++;
+            document.getElementById('streak-display').textContent = state.streak;
+
+            const banner = document.getElementById('feedback-banner');
+            const statusText = document.getElementById('battle-status');
+            renderCatchBalls();
+
+            if (state.hitsOnCurrent >= state.hitsNeeded) {
+                SoundFX.play('catch');
+                banner.className = 'h-10 rounded-xl px-4 flex items-center justify-center text-center text-sm font-extrabold text-amber-900 bg-amber-100';
+                banner.textContent = `Awesome! You caught ${state.currentPokemon.en}!`;
+                statusText.textContent = `${state.currentPokemon.en} (${state.currentPokemon.de}) joined your team!`;
+
+                setArenaScene('single');
+                document.getElementById('pokemon-img').classList.add('hidden');
+                document.getElementById('pokeball-throw').classList.remove('hidden');
+
+                saveCaughtPokemon(state.currentPokemon.id);
+
+                setTimeout(() => {
+                    state.isLocked = false;
+                    spawnNewPokemon();
+                    generateEnglishTask();
+                    statusText.textContent = 'Solve 3 tasks to catch it.';
+                }, 1500);
+            } else {
+                SoundFX.play('hit');
+                const remaining = state.hitsNeeded - state.hitsOnCurrent;
+                banner.className = 'h-10 rounded-xl px-4 flex items-center justify-center text-center text-sm font-extrabold text-emerald-900 bg-emerald-100';
+                banner.textContent = `Great job! ${remaining} more ${remaining === 1 ? 'task' : 'tasks'} to go.`;
+                statusText.textContent = `${state.currentPokemon.en} is getting closer!`;
+
+                setTimeout(() => {
+                    state.isLocked = false;
+                    generateEnglishTask();
+                }, 850);
+            }
+        }
+
+        function handleWrongAnswer(message) {
+            SoundFX.play('wrong');
+            state.streak = 0;
+            document.getElementById('streak-display').textContent = '0';
+
+            const banner = document.getElementById('feedback-banner');
+            banner.className = 'h-10 rounded-xl px-4 flex items-center justify-center text-center text-sm font-bold text-rose-800 bg-rose-50';
+            banner.textContent = message;
+
+            if (!state.showHint) {
+                state.showHint = true;
+                document.getElementById('hint-box').classList.remove('hidden');
+            }
+        }
+
+        function loadSavedProgress() {
+            try {
+                const rawCaught = localStorage.getItem(STORAGE_CAUGHT_KEY);
+                if (rawCaught) {
+                    const parsed = JSON.parse(rawCaught);
+                    if (Array.isArray(parsed)) state.caughtIds = parsed.map(Number);
+                }
+                const savedMode = localStorage.getItem(STORAGE_MODE_KEY);
+                if (['mixed', 'grammar', 'prepositions', 'numbers'].includes(savedMode)) {
+                    state.gameMode = savedMode;
+                }
+                const savedSpeech = localStorage.getItem(STORAGE_SPEECH_KEY);
+                if (['auto', 'manual'].includes(savedSpeech)) {
+                    state.speechMode = savedSpeech;
+                }
+            } catch (e) {}
+
+            updateCaughtUI();
+            updateSettingsUI();
+        }
+
+        function saveCaughtPokemon(id) {
+            if (!state.caughtIds.includes(id)) {
+                state.caughtIds.push(id);
+                try {
+                    localStorage.setItem(STORAGE_CAUGHT_KEY, JSON.stringify(state.caughtIds));
+                } catch (e) {}
+            }
+            updateCaughtUI();
+        }
+
+        function updateCaughtUI() {
+            document.getElementById('caught-count-display').textContent = state.caughtIds.length;
+            document.getElementById('drawer-caught-count').textContent = state.caughtIds.length;
+            renderDrawerPokedex();
+        }
+
+        function renderDrawerPokedex() {
+            const grid = document.getElementById('drawer-pokedex-grid');
+            if (!grid) return;
+
+            if (state.caughtIds.length === 0) {
+                grid.innerHTML = `<p class="col-span-3 text-xs text-slate-400 py-4 text-center">No Pokémon caught yet.</p>`;
+                return;
+            }
+
+            const sortedIds = [...state.caughtIds].sort((a, b) => a - b);
+            grid.innerHTML = sortedIds.map(id => {
+                const p = state.pokemonMap.get(id) || { id, de: `#${id}`, en: `#${id}` };
+                return `
+                    <div class="bg-slate-50 rounded-xl border border-slate-200/80 p-2 flex flex-col items-center text-center">
+                        <img src="${getPokemonImageUrl(p.id)}" onerror="this.src='${getPokemonSpriteFallbackUrl(p.id)}'" alt="${p.en}" class="w-14 h-14 object-contain">
+                        <span class="text-[11px] font-extrabold text-slate-900 truncate w-full mt-1">${p.en}</span>
+                        <span class="text-[10px] font-medium text-slate-500 truncate w-full">${p.de}</span>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function updateSettingsUI() {
+            const modeNames = {
+                mixed: 'Mix',
+                grammar: 'Gap-Fill',
+                prepositions: 'Prepositions',
+                numbers: 'Numbers'
+            };
+            const pill = document.getElementById('active-mode-pill');
+            if (pill) {
+                pill.textContent = `${modeNames[state.gameMode]} · ${state.poolMode === 'top250' ? 'Top 250' : 'All'}`;
+            }
+
+            document.querySelectorAll('.mode-btn').forEach(btn => {
+                const isSelected = btn.dataset.mode === state.gameMode;
+                const check = btn.querySelector('.mode-check');
+                if (isSelected) {
+                    btn.className = 'mode-btn w-full text-left px-4 py-3 rounded-xl border-2 border-slate-900 bg-slate-900 text-white font-bold text-sm transition cursor-pointer flex items-center justify-between';
+                    if (check) check.textContent = '●';
+                } else {
+                    btn.className = 'mode-btn w-full text-left px-4 py-3 rounded-xl border-2 border-slate-200 bg-white hover:bg-slate-50 text-slate-800 font-bold text-sm transition cursor-pointer flex items-center justify-between';
+                    if (check) check.textContent = '○';
+                }
+            });
+
+            document.querySelectorAll('.speech-btn').forEach(btn => {
+                const isSelected = btn.dataset.speech === state.speechMode;
+                btn.className = isSelected
+                    ? 'speech-btn px-3.5 py-2.5 rounded-xl border-2 border-slate-900 bg-slate-900 text-white text-xs sm:text-sm font-bold text-left transition cursor-pointer'
+                    : 'speech-btn px-3.5 py-2.5 rounded-xl border-2 border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs sm:text-sm font-bold text-left transition cursor-pointer';
+            });
+
+            document.querySelectorAll('.pool-btn').forEach(btn => {
+                const isSelected = btn.dataset.pool === state.poolMode;
+                btn.className = isSelected
+                    ? 'pool-btn px-3.5 py-2.5 rounded-xl border-2 border-slate-900 bg-slate-900 text-white text-xs sm:text-sm font-bold text-left transition cursor-pointer'
+                    : 'pool-btn px-3.5 py-2.5 rounded-xl border-2 border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs sm:text-sm font-bold text-left transition cursor-pointer';
+            });
+        }
+
+        function openDrawer() {
+            renderDrawerPokedex();
+            const backdrop = document.getElementById('drawer-backdrop');
+            const drawer = document.getElementById('side-drawer');
+            backdrop.classList.remove('hidden');
+            requestAnimationFrame(() => {
+                backdrop.classList.remove('opacity-0');
+                drawer.classList.remove('translate-x-full');
+            });
+        }
+
+        function closeDrawer() {
+            const backdrop = document.getElementById('drawer-backdrop');
+            const drawer = document.getElementById('side-drawer');
+            backdrop.classList.add('opacity-0');
+            drawer.classList.add('translate-x-full');
+            document.getElementById('reset-confirm-box').classList.add('hidden');
+            setTimeout(() => {
+                backdrop.classList.add('hidden');
+            }, 260);
+        }
+
+        function initEvents() {
+            document.getElementById('open-drawer-btn').addEventListener('click', openDrawer);
+            document.getElementById('open-dex-btn').addEventListener('click', openDrawer);
+            document.getElementById('close-drawer-btn').addEventListener('click', closeDrawer);
+            document.getElementById('done-drawer-btn').addEventListener('click', closeDrawer);
+            document.getElementById('drawer-backdrop').addEventListener('click', closeDrawer);
+
+            document.addEventListener('keydown', (e) => {
+                if (e.key === 'Escape') closeDrawer();
+            });
+
+            document.querySelectorAll('.mode-btn').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    state.gameMode = btn.dataset.mode;
+                    try { localStorage.setItem(STORAGE_MODE_KEY, state.gameMode); } catch (e) {}
+                    updateSettingsUI();
+                    generateEnglishTask();
+                });
+            });
+
+            document.querySelectorAll('.speech-btn').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    state.speechMode = btn.dataset.speech;
+                    try { localStorage.setItem(STORAGE_SPEECH_KEY, state.speechMode); } catch (e) {}
+                    updateSettingsUI();
+                });
+            });
+
+            document.querySelectorAll('.pool-btn').forEach(btn => {
+                btn.addEventListener('click', async () => {
+                    const targetMode = btn.dataset.pool === 'all' ? 'all' : 'top250';
+                    if (window.PokemonPoolStore) {
+                        window.PokemonPoolStore.setMode(targetMode);
+                    } else {
+                        localStorage.setItem('poke_pool_mode', targetMode);
+                        await loadPokemonPool();
+                        if (state.currentPokemon && !state.activePool.some(p => p.id === state.currentPokemon.id)) {
+                            spawnNewPokemon();
+                            generateEnglishTask();
+                        }
+                    }
+                });
+            });
+
+            document.querySelectorAll('.answer-btn').forEach(btn => {
+                btn.addEventListener('click', () => handleMultipleChoiceClick(btn));
+            });
+
+            document.getElementById('typing-backspace-btn').addEventListener('click', () => {
+                if (state.isLocked) return;
+                state.typedWord = state.typedWord.slice(0, -1);
+                renderTypingBoard();
+            });
+            document.getElementById('typing-submit-btn').addEventListener('click', handleTypingSubmit);
+
+            document.addEventListener('keydown', (e) => {
+                if (state.isLocked || !state.currentTask || !state.currentTask.isTyping) return;
+                const maxLen = state.currentTask.answer.length;
+                if (e.key === 'Backspace') {
+                    state.typedWord = state.typedWord.slice(0, -1);
+                    renderTypingBoard();
+                } else if (e.key === 'Enter') {
+                    handleTypingSubmit();
+                } else if (/^[a-zA-Z]$/.test(e.key) && state.typedWord.length < maxLen) {
+                    state.typedWord += e.key.toLowerCase();
+                    renderTypingBoard();
+                }
+            });
+
+            document.getElementById('toggle-hint-btn').addEventListener('click', () => {
+                state.showHint = !state.showHint;
+                const hintBox = document.getElementById('hint-box');
+                if (state.showHint) hintBox.classList.remove('hidden');
+                else hintBox.classList.add('hidden');
+            });
+
+            document.getElementById('speak-btn').addEventListener('click', () => {
+                if (state.currentTask && state.currentTask.speakText) {
+                    speakEnglish(state.currentTask.speakText);
+                } else if (state.currentPokemon) {
+                    speakEnglish(state.currentPokemon.en);
+                }
+            });
+
+            document.getElementById('skip-pokemon-btn').addEventListener('click', () => {
+                if (state.isLocked) return;
+                spawnNewPokemon();
+                generateEnglishTask();
+                document.getElementById('battle-status').textContent = 'A new Pokémon appeared!';
+            });
+
+            document.getElementById('reset-progress-btn').addEventListener('click', () => {
+                document.getElementById('reset-confirm-box').classList.remove('hidden');
+            });
+            document.getElementById('cancel-reset-btn').addEventListener('click', () => {
+                document.getElementById('reset-confirm-box').classList.add('hidden');
+            });
+            document.getElementById('confirm-reset-btn').addEventListener('click', () => {
+                state.caughtIds = [];
+                try { localStorage.removeItem(STORAGE_CAUGHT_KEY); } catch (e) {}
+                updateCaughtUI();
+                document.getElementById('reset-confirm-box').classList.add('hidden');
+            });
+
+            window.addEventListener('pokemonPoolChanged', async () => {
+                await loadPokemonPool();
+                if (state.currentPokemon && !state.activePool.some(p => p.id === state.currentPokemon.id)) {
+                    spawnNewPokemon();
+                    generateEnglishTask();
+                } else {
+                    renderPokemonCard();
+                }
+            });
+        }
+
+        window.addEventListener('DOMContentLoaded', async () => {
+            if ('speechSynthesis' in window) {
+                window.speechSynthesis.getVoices();
+            }
+            loadSavedProgress();
+            initEvents();
+            await loadPokemonPool();
+            spawnNewPokemon();
+            generateEnglishTask();
+        });
+    </script>
+</body>
+</html>
