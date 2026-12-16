@@ -206,7 +206,7 @@
                     <button type="button" data-mode="same_initial" class="mode-btn w-full text-left px-4 py-3 rounded-xl border-2 font-extrabold text-sm transition cursor-pointer flex items-center justify-between">
                         <div>
                             <div>1. Gleicher Anlaut</div>
-                            <div class="text-xs font-semibold opacity-75">Welches Pokémon fängt genauso an?</div>
+                            <div class="text-xs font-semibold opacity-75">Welches Pokémon klingt am Anfang gleich?</div>
                         </div>
                         <span class="mode-check text-base">○</span>
                     </button>
@@ -252,8 +252,8 @@
                     Sprachausgabe
                 </label>
                 <div class="grid grid-cols-2 gap-2">
-                    <button type="button" data-speech="manual" class="speech-btn px-3.5 py-2.5 rounded-xl border-2 text-xs sm:text-sm font-extrabold text-left transition cursor-pointer">
-                        Nur beim Antippen
+                    <button type="button" data-speech="off" class="speech-btn px-3.5 py-2.5 rounded-xl border-2 text-xs sm:text-sm font-extrabold text-left transition cursor-pointer">
+                        Aus (Standard)
                     </button>
                     <button type="button" data-speech="auto" class="speech-btn px-3.5 py-2.5 rounded-xl border-2 text-xs sm:text-sm font-extrabold text-left transition cursor-pointer">
                         Automatisch sprechen
@@ -369,10 +369,11 @@
             poolMode: 'top250',
             gameMode: 'mixed', // 'mixed' | 'same_initial' | 'syllables' | 'missing_first'
             letterCase: 'upper', // 'upper' | 'normal'
-            speechMode: 'manual', // Standardmäßig nur beim Antippen
+            speechMode: 'off', // Standardmäßig komplett deaktiviert
             currentPokemon: null,
             hitsOnCurrent: 0,
             hitsNeeded: 3,
+            mixedQueue: [],
             currentTask: null,
             recentPokemonIds: [],
             caughtIds: [],
@@ -382,7 +383,7 @@
         const STORAGE_CAUGHT_KEY = 'poke_preschool_caught_v1';
         const STORAGE_MODE_KEY = 'poke_preschool_mode_v2';
         const STORAGE_CASE_KEY = 'poke_preschool_case_v1';
-        const STORAGE_SPEECH_KEY = 'poke_preschool_speech_v2';
+        const STORAGE_SPEECH_KEY = 'poke_preschool_speech_v3';
 
         // Freundliche Sound-Effekte inkl. Klatsch-Ton für Silben
         const SoundFX = {
@@ -465,8 +466,9 @@
         };
 
         // Deutsche Sprachausgabe für Vorschüler (etwas langsamer & deutlich)
-        function speakGerman(text, rate = 0.88) {
+        function speakGerman(text, rate = 0.88, force = false) {
             try {
+                if (!force && state.speechMode === 'off') return;
                 if (!('speechSynthesis' in window) || !text) return;
                 window.speechSynthesis.cancel();
                 const utterance = new SpeechSynthesisUtterance(text);
@@ -619,6 +621,8 @@
             if (state.recentPokemonIds.length > 15) state.recentPokemonIds.shift();
 
             state.hitsOnCurrent = 0;
+            // Alle drei Formate in gemischter Reihenfolge für dieses Pokémon vorbereiten
+            state.mixedQueue = ['same_initial', 'syllables', 'missing_first'].sort(() => Math.random() - 0.5);
             renderPokemonCard();
         }
 
@@ -662,14 +666,13 @@
             const syllables = splitGermanSyllables(p.de);
             let mode = state.gameMode;
             if (mode === 'mixed') {
-                const modes = ['same_initial', 'missing_first'];
-                if (syllables.length >= 2 && syllables.length <= 4) {
-                    modes.push('syllables');
+                if (!Array.isArray(state.mixedQueue) || state.mixedQueue.length === 0) {
+                    state.mixedQueue = ['same_initial', 'syllables', 'missing_first'].sort(() => Math.random() - 0.5);
                 }
-                mode = modes[randInt(0, modes.length - 1)];
+                mode = state.mixedQueue[0];
             }
 
-            // Wenn Silben gewählt wurde, das Wort aber nur 1 Silbe hat, auf Gleicher Anlaut ausweichen
+            // Wenn Silben gewählt wurde, das Wort aber außerhalb 1–4 Silben liegt, auf Gleicher Anlaut ausweichen
             if (mode === 'syllables' && (syllables.length < 1 || syllables.length > 4)) {
                 mode = 'same_initial';
             }
@@ -814,7 +817,7 @@
                     btn.addEventListener('click', () => {
                         const idx = Number(btn.dataset.sylIdx);
                         SoundFX.play('clap');
-                        speakGerman(task.syllables[idx], 0.85);
+                        speakGerman(task.syllables[idx], 0.85, true);
                         btn.classList.add('bg-amber-100', 'border-amber-400');
                         setTimeout(() => btn.classList.remove('bg-amber-100', 'border-amber-400'), 300);
                     });
@@ -906,6 +909,9 @@
             if (chosen === task.answer) {
                 state.isLocked = true;
                 state.hitsOnCurrent++;
+                if (Array.isArray(state.mixedQueue) && state.mixedQueue.length > 0) {
+                    state.mixedQueue.shift();
+                }
                 renderCatchBalls();
 
                 btn.classList.remove('bg-white', 'hover:bg-slate-50', 'text-slate-900', 'border-slate-200');
@@ -1002,7 +1008,7 @@
                     state.letterCase = savedCase;
                 }
                 const savedSpeech = localStorage.getItem(STORAGE_SPEECH_KEY);
-                if (['auto', 'manual'].includes(savedSpeech)) {
+                if (['off', 'auto'].includes(savedSpeech)) {
                     state.speechMode = savedSpeech;
                 }
             } catch (e) {}
@@ -1159,16 +1165,16 @@
                 });
             });
 
-            // Großer Vorlese-Knopf unter dem Pokémon
+            // Großer Vorlese-Knopf unter dem Pokémon (funktioniert immer bei bewusstem Antippen)
             document.getElementById('speak-pokemon-btn').addEventListener('click', () => {
                 if (!state.currentPokemon) return;
-                speakGerman(state.currentPokemon.de, 0.85);
+                speakGerman(state.currentPokemon.de, 0.85, true);
             });
 
-            // Aufgaben-Vorlese-Knopf
+            // Aufgaben-Vorlese-Knopf (funktioniert immer bei bewusstem Antippen)
             document.getElementById('speak-task-btn').addEventListener('click', () => {
                 if (!state.currentTask) return;
-                speakGerman(state.currentTask.speakPrompt, 0.86);
+                speakGerman(state.currentTask.speakPrompt, 0.86, true);
             });
 
             document.getElementById('skip-pokemon-btn').addEventListener('click', () => {
