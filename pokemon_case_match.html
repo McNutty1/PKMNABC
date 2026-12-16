@@ -7,7 +7,6 @@
     <script src="https://cdn.tailwindcss.com"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
     <script src="data/pokemon_data.js"></script>
-    <script src="data/Pokemon_data.js"></script>
     <script src="nav.js"></script>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -459,21 +458,41 @@
          * und aktualisiert die verfügbaren Entwicklungs-Paare.
          */
         async function loadActivePokemonPool(preserveSelection = false) {
+            console.group('[pokemon_case_match] Lade Pokémon-Pool');
+            console.log('window.PokemonPoolStore vorhanden:', !!window.PokemonPoolStore);
+            console.log('window.POKEMON_DATA Typ/Länge:', Array.isArray(window.POKEMON_DATA) ? window.POKEMON_DATA.length : typeof window.POKEMON_DATA);
+
             let rawList = [];
-            if (window.PokemonPoolStore && typeof window.PokemonPoolStore.getPokemonList === 'function') {
-                rawList = await window.PokemonPoolStore.getPokemonList();
+            try {
+                if (window.PokemonPoolStore && typeof window.PokemonPoolStore.getPokemonList === 'function') {
+                    rawList = await window.PokemonPoolStore.getPokemonList();
+                    console.log('PokemonPoolStore.getPokemonList() Ergebnis:', Array.isArray(rawList) ? rawList.length : rawList);
+                }
+            } catch (err) {
+                console.error('Fehler bei PokemonPoolStore.getPokemonList():', err);
             }
+
             if (!Array.isArray(rawList) || rawList.length === 0) {
                 const fallbackSource = window.POKEMON_DATA || window.pokemonData || window.POKEMON_CURATED_200;
+                console.warn('rawList leer -> nutze fallbackSource:', Array.isArray(fallbackSource) ? fallbackSource.length : 'FALLBACK_POKEMON');
                 rawList = Array.isArray(fallbackSource) && fallbackSource.length > 0 ? fallbackSource : FALLBACK_POKEMON;
+            }
+
+            if (rawList.length > 0) {
+                console.log('Beispiel-Eintrag[0]:', rawList[0]);
             }
 
             const poolMode = window.PokemonPoolStore ? window.PokemonPoolStore.getMode() : 'top250';
             let pairsMap = buildEvolutionPairsByLetter(rawList);
+            console.log('Gefundene Buchstaben aus rawList:', Object.keys(pairsMap));
+
             if (Object.keys(pairsMap).length === 0) {
+                console.warn('Keine Entwicklungs-Paare in rawList gefunden! Prüfe preevolutionId / id Typen. Greife auf FALLBACK_POKEMON zurück.');
                 pairsMap = buildEvolutionPairsByLetter(FALLBACK_POKEMON);
             }
             const letters = Object.keys(pairsMap).sort((a, b) => a.localeCompare(b, 'de'));
+            console.log('Aktive Buchstaben:', letters);
+            console.groupEnd();
 
             const totalPairCount = letters.reduce((sum, l) => sum + pairsMap[l].length, 0);
             const poolBadge = document.getElementById('pool-badge');
