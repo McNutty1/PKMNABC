@@ -1,0 +1,811 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Pokémon Geheimcode-Entwickler – Zahlenfolgen</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
+    <script src="data/pokemon_data.js"></script>
+    <script src="nav.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Questrial&display=swap" rel="stylesheet">
+
+    <!-- iOS Home-Bildschirm Icons & Favicons -->
+    <link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png">
+    <link rel="apple-touch-icon" sizes="167x167" href="icons/apple-touch-icon-167x167.png">
+    <link rel="apple-touch-icon" sizes="152x152" href="icons/apple-touch-icon-152x152.png">
+    <link rel="apple-touch-icon" sizes="120x120" href="icons/apple-touch-icon-120x120.png">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="default">
+    <meta name="apple-mobile-web-app-title" content="Poké Geheimcode">
+    <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32x32.png">
+    <link rel="icon" type="image/png" sizes="16x16" href="icons/favicon-16x16.png">
+    <link rel="shortcut icon" href="icons/favicon.ico" type="image/x-icon">
+
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f8fafc;
+            touch-action: manipulation;
+            -webkit-user-select: none;
+            user-select: none;
+        }
+        .poster-font {
+            font-family: 'Questrial', 'Century Gothic', 'Trebuchet MS', sans-serif;
+        }
+        @keyframes popSuccess {
+            0% { transform: scale(0.95); }
+            50% { transform: scale(1.04); }
+            100% { transform: scale(1); }
+        }
+        @keyframes shakeError {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-6px); }
+            75% { transform: translateX(6px); }
+        }
+        .animate-pop-win {
+            animation: popSuccess 0.35s ease-out;
+        }
+        .animate-shake-err {
+            animation: shakeError 0.34s ease-in-out;
+        }
+    </style>
+</head>
+<body class="text-slate-800 min-h-screen flex flex-col">
+
+    <!-- Kompakte Steuerungs-, Status- & einklappbare Einstellungsleiste (Tablet-optimiert) -->
+    <section class="bg-white border-b border-slate-200 sticky top-0 z-30">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 py-2.5 space-y-2.5">
+            <!-- Zeile 1: Immer sichtbare Hauptleiste -->
+            <div class="flex flex-wrap items-center justify-between gap-2.5">
+                <div class="flex items-center gap-3 min-w-0">
+                    <span class="w-9 h-9 rounded-lg bg-slate-900 text-amber-400 font-bold text-base flex items-center justify-center shrink-0 poster-font">
+                        123
+                    </span>
+                    <div class="min-w-0">
+                        <h1 class="text-base sm:text-lg font-bold text-slate-900 leading-tight truncate">Pokémon Geheimcode-Entwickler</h1>
+                        <p id="pool-badge" class="text-xs text-slate-500 truncate">Pool: Bekannte Pokémon • Zahlenfolgen knacken</p>
+                    </div>
+                </div>
+
+                <!-- Spielstand -->
+                <div class="flex items-center gap-4 sm:gap-6 order-3 md:order-2 w-full md:w-auto justify-between md:justify-center pt-2 md:pt-0 border-t md:border-t-0 border-slate-100">
+                    <div class="flex items-baseline gap-1.5">
+                        <span class="text-xs font-medium text-slate-500">Runde:</span>
+                        <span id="stat-round" class="text-sm sm:text-base font-bold text-slate-900 tabular-nums">1 / 8</span>
+                    </div>
+                    <div class="flex items-baseline gap-1.5">
+                        <span class="text-xs font-medium text-slate-500">Serie:</span>
+                        <span id="stat-streak" class="text-sm sm:text-base font-bold text-blue-700 tabular-nums">0</span>
+                    </div>
+                    <div class="flex items-baseline gap-1.5">
+                        <span class="text-xs font-medium text-slate-500">Sterne:</span>
+                        <span id="stat-stars" class="text-sm sm:text-base font-bold text-emerald-600 tabular-nums">0</span>
+                    </div>
+                </div>
+
+                <!-- Hauptaktionen -->
+                <div class="flex items-center gap-2 order-2 md:order-3">
+                    <button id="btn-toggle-settings" type="button" aria-expanded="false" aria-controls="settings-drawer" class="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 font-medium text-xs sm:text-sm border border-slate-300 transition flex items-center gap-1.5 cursor-pointer">
+                        <span>Einstellungen</span>
+                        <span id="settings-chevron" class="text-[10px]">▼</span>
+                    </button>
+                    <button id="btn-sound" type="button" title="Ton an/aus" class="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 font-medium text-xs sm:text-sm border border-slate-300 transition cursor-pointer">
+                        Ton an
+                    </button>
+                    <button id="btn-restart" type="button" class="px-3.5 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white font-semibold text-xs sm:text-sm transition cursor-pointer">
+                        Neues Spiel
+                    </button>
+                </div>
+            </div>
+
+            <!-- Einklappbare Einstellungen (Standardmäßig eingeklappt für maximale Spielfläche auf Tablets) -->
+            <div id="settings-drawer" class="hidden pt-2.5 border-t border-slate-100 space-y-2.5 text-xs sm:text-sm">
+                <div class="flex flex-wrap items-center justify-between gap-2.5">
+                    <div class="flex flex-wrap items-center gap-2">
+                        <!-- Schwierigkeitsstufe / Zahlenraum (7–10 Jahre) -->
+                        <select id="opt-level" aria-label="Schwierigkeit wählen" class="bg-white border border-slate-300 text-slate-700 text-xs sm:text-sm rounded-lg px-2.5 py-1.5 focus:outline-none focus:ring-2 focus:ring-blue-500 cursor-pointer">
+                            <option value="easy">Stufe 1: Bis 100 (+ / − in kleinen Schritten)</option>
+                            <option value="medium" selected>Stufe 2: Bis 250 (+, −, Verdoppeln &amp; 1×1)</option>
+                            <option value="pro">Stufe 3: Bis 1.000 (Profi-Muster &amp; gemischt)</option>
+                        </select>
+
+                        <!-- Rundenanzahl -->
+                        <select id="opt-rounds" aria-label="Rundenanzahl" class="bg-white border border-slate-300 text-slate-700 text-xs sm:text-sm rounded-lg px-2.5 py-1.5 focus:outline-none focus:ring-2 focus:ring-blue-500 cursor-pointer">
+                            <option value="5">5 Runden</option>
+                            <option value="8" selected>8 Runden</option>
+                            <option value="12">12 Runden</option>
+                        </select>
+
+                        <!-- Option: Regel-Hinweis einblenden -->
+                        <label class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-700 text-xs font-medium cursor-pointer select-none">
+                            <input id="toggle-rule-hint" type="checkbox" class="w-3.5 h-3.5 rounded text-blue-600 focus:ring-blue-500 border-slate-300 cursor-pointer">
+                            <span>Rechenregel immer zeigen</span>
+                        </label>
+                    </div>
+
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Hauptbereich -->
+    <main class="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 py-4 sm:py-5 flex flex-col justify-between gap-5">
+
+        <!-- Aufgaben-Banner -->
+        <div class="bg-white rounded-2xl p-4 sm:p-5 shadow-2xs border border-slate-200 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
+            <div>
+                <div class="flex flex-wrap items-center gap-2 mb-1">
+                    <span id="sequence-type-pill" class="px-2.5 py-0.5 rounded-md bg-blue-50 text-blue-800 border border-blue-200 text-xs font-semibold">
+                        Entwicklungs-Zahlenfolge
+                    </span>
+                    <span id="rule-pill" class="px-2.5 py-0.5 rounded-md bg-slate-100 text-slate-700 border border-slate-200 text-xs font-medium">
+                        Regel: ?
+                    </span>
+                </div>
+                <h2 id="prompt-heading" class="text-base sm:text-xl font-bold text-slate-900">
+                    Welche Zahl gehört in das geheime Entwicklungs-Feld?
+                </h2>
+                <p id="prompt-sub" class="text-xs sm:text-sm text-slate-500">
+                    Entdecke das Muster von Schritt zu Schritt und tippe unten den passenden Pokéball an.
+                </p>
+            </div>
+
+            <div class="flex items-center gap-2 shrink-0">
+                <button id="btn-hint" type="button" class="px-3.5 py-2 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-300 text-xs sm:text-sm font-semibold transition cursor-pointer active:scale-95">
+                    💡 Tipp zeigen
+                </button>
+                <button id="btn-next-round" type="button" class="hidden px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs sm:text-sm shadow-sm transition items-center gap-1.5 cursor-pointer">
+                    <span>Nächster Code</span>
+                    <span>→</span>
+                </button>
+            </div>
+        </div>
+
+        <!-- Entwicklungs-Zahlenreihe (4 Stationen mit Pfeilen) -->
+        <div class="bg-white rounded-2xl p-4 sm:p-6 shadow-2xs border border-slate-200">
+            <div id="sequence-track" class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 items-stretch">
+                <!-- 4 Entwicklungs-Stationen werden dynamisch gerendert -->
+            </div>
+        </div>
+
+        <!-- Antwort-Auswahl (4 Zahlen-Kacheln / Pokéball-Codes) -->
+        <div class="bg-white rounded-2xl p-4 sm:p-6 shadow-2xs border border-slate-200 space-y-3">
+            <div class="text-center">
+                <span class="inline-block px-3 py-1 rounded-lg bg-slate-100 border border-slate-200 text-slate-600 font-bold text-xs tracking-wide uppercase">
+                    Wähle die fehlende Geheimzahl
+                </span>
+            </div>
+            <div id="choices-grid" class="grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-4 max-w-4xl mx-auto">
+                <!-- 4 Auswahlmöglichkeiten werden dynamisch gerendert -->
+            </div>
+        </div>
+
+    </main>
+
+    <!-- Abschluss-Modal -->
+    <div id="finish-modal" class="fixed inset-0 bg-slate-900/70 backdrop-blur-xs z-50 hidden items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-md w-full p-6 text-center shadow-xl border border-slate-200 relative">
+            <button id="btn-close-modal" type="button" aria-label="Schließen" class="absolute top-3.5 right-3.5 w-8 h-8 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-600 font-semibold flex items-center justify-center cursor-pointer">
+                ✕
+            </button>
+            <div class="w-12 h-12 mx-auto mb-3 rounded-xl bg-emerald-100 text-emerald-700 flex items-center justify-center text-2xl font-bold">
+                ✓
+            </div>
+            <h2 class="text-xl font-bold text-slate-900 mb-1">Alle Geheimcodes geknackt!</h2>
+            <p id="finish-summary" class="text-sm text-slate-600 mb-5">Du hast alle Zahlenfolgen gelöst!</p>
+            <div class="flex gap-2.5">
+                <button id="btn-dismiss-modal" type="button" class="flex-1 py-2.5 px-4 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-sm border border-slate-300 cursor-pointer">
+                    Ansehen
+                </button>
+                <button id="btn-play-again" type="button" class="flex-1 py-2.5 px-4 rounded-lg bg-blue-600 hover:bg-blue-700 text-white font-semibold text-sm cursor-pointer">
+                    Nochmal spielen
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Fallback-Pokémon mit Entwicklungsreihen (preevolutionId), falls data/pokemon_data.js nicht erreichbar sein sollte
+        const FALLBACK_POKEMON = [
+            { id: 1, de: "Bisasam", top250: true, preevolutionId: null },
+            { id: 2, de: "Bisaknosp", top250: true, preevolutionId: 1 },
+            { id: 3, de: "Bisaflor", top250: true, preevolutionId: 2 },
+            { id: 4, de: "Glumanda", top250: true, preevolutionId: null },
+            { id: 5, de: "Glutexo", top250: true, preevolutionId: 4 },
+            { id: 6, de: "Glurak", top250: true, preevolutionId: 5 },
+            { id: 7, de: "Schiggy", top250: true, preevolutionId: null },
+            { id: 8, de: "Schillok", top250: true, preevolutionId: 7 },
+            { id: 9, de: "Turtok", top250: true, preevolutionId: 8 },
+            { id: 10, de: "Raupy", top250: true, preevolutionId: null },
+            { id: 11, de: "Safcon", top250: true, preevolutionId: 10 },
+            { id: 12, de: "Smettbo", top250: true, preevolutionId: 11 },
+            { id: 16, de: "Taubsi", top250: true, preevolutionId: null },
+            { id: 17, de: "Tauboga", top250: true, preevolutionId: 16 },
+            { id: 18, de: "Tauboss", top250: true, preevolutionId: 17 },
+            { id: 25, de: "Pikachu", top250: true, preevolutionId: 172 },
+            { id: 26, de: "Raichu", top250: true, preevolutionId: 25 },
+            { id: 60, de: "Quapsel", top250: true, preevolutionId: null },
+            { id: 61, de: "Quaputzi", top250: true, preevolutionId: 60 },
+            { id: 62, de: "Quappo", top250: true, preevolutionId: 61 },
+            { id: 63, de: "Abra", top250: true, preevolutionId: null },
+            { id: 64, de: "Kadabra", top250: true, preevolutionId: 63 },
+            { id: 65, de: "Simsala", top250: true, preevolutionId: 64 },
+            { id: 66, de: "Machollo", top250: true, preevolutionId: null },
+            { id: 67, de: "Maschock", top250: true, preevolutionId: 66 },
+            { id: 68, de: "Machomei", top250: true, preevolutionId: 67 },
+            { id: 92, de: "Nebulak", top250: true, preevolutionId: null },
+            { id: 93, de: "Alpollo", top250: true, preevolutionId: 92 },
+            { id: 94, de: "Gengar", top250: true, preevolutionId: 93 },
+            { id: 147, de: "Dratini", top250: true, preevolutionId: null },
+            { id: 148, de: "Dragonir", top250: true, preevolutionId: 147 },
+            { id: 149, de: "Dragoran", top250: true, preevolutionId: 148 },
+            { id: 172, de: "Pichu", top250: true, preevolutionId: null },
+            { id: 443, de: "Kaumalat", top250: true, preevolutionId: null },
+            { id: 444, de: "Knarksel", top250: true, preevolutionId: 443 },
+            { id: 445, de: "Knakrack", top250: true, preevolutionId: 444 },
+            { id: 810, de: "Chimpep", top250: true, preevolutionId: null },
+            { id: 811, de: "Chimstix", top250: true, preevolutionId: 810 },
+            { id: 812, de: "Gortrom", top250: true, preevolutionId: 811 }
+        ];
+
+        const state = {
+            level: 'medium', // 'easy' | 'medium' | 'pro'
+            totalRounds: 8,
+            alwaysShowRule: false,
+            hintUsedThisRound: false,
+            soundOn: true,
+
+            round: 1,
+            stars: 0,
+            streak: 0,
+            roundHadMistake: false,
+            roundSolved: false,
+
+            // Pool aus pokemon_data.js (gesteuert über nav.js -> window.PokemonPoolStore)
+            poolMode: 'top250',
+            activePoolList: [],
+            evolutionChains: [], // Ketten aus 3–4 Pokémon für die visuelle Darstellung
+
+            // Aktuelle Runden-Aufgabe
+            currentTask: null // { numbers: [n0,n1,n2,n3], missingIndex, answer, ruleLabel, explanation, mons: [...], choices: [...] }
+        };
+
+        function getArtworkUrl(id) {
+            return `https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/${id}.png`;
+        }
+
+        function getPoolModeLabel(mode) {
+            return mode === 'all' ? 'Alle Pokémon' : 'Bekannte Pokémon';
+        }
+
+        function shuffle(arr) {
+            const copy = [...arr];
+            for (let i = copy.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [copy[i], copy[j]] = [copy[j], copy[i]];
+            }
+            return copy;
+        }
+
+        function randInt(min, max) {
+            return Math.floor(Math.random() * (max - min + 1)) + min;
+        }
+
+        function playTone(type) {
+            if (!state.soundOn || typeof Tone === 'undefined') return;
+            try {
+                if (Tone.context.state !== 'running') Tone.start();
+                const synth = new Tone.Synth().toDestination();
+                const now = Tone.now();
+                if (type === 'win') {
+                    synth.triggerAttackRelease('C5', '16n', now);
+                    synth.triggerAttackRelease('E5', '16n', now + 0.08);
+                    synth.triggerAttackRelease('G5', '16n', now + 0.16);
+                    synth.triggerAttackRelease('C6', '8n', now + 0.24);
+                } else if (type === 'wrong') {
+                    synth.triggerAttackRelease('E3', '8n', now);
+                } else {
+                    synth.triggerAttackRelease('A4', '32n', now);
+                }
+            } catch (e) {}
+        }
+
+        /**
+         * Baut aus `preevolutionId` Entwicklungs-Ketten (3er- oder 2er-Ketten, ergänzt auf 4 Stationen),
+         * damit die Zahlenfolge visuell an echte Pokémon-Entwicklungen gekoppelt ist.
+         */
+        function buildEvolutionChains(activeList) {
+            const fullSource = Array.isArray(window.POKEMON_DATA) && window.POKEMON_DATA.length > 0
+                ? window.POKEMON_DATA
+                : activeList;
+
+            const activeIds = new Set(activeList.map(p => p.id));
+            const byId = new Map(fullSource.map(p => [p.id, p]));
+
+            // Finde Endstufen im aktiven Pool und laufe ihre Vorentwicklungen hoch
+            const chains = [];
+            activeList.forEach(p => {
+                const chain = [p];
+                let curr = p;
+                const visited = new Set([p.id]);
+                while (curr && curr.preevolutionId && byId.has(curr.preevolutionId) && !visited.has(curr.preevolutionId)) {
+                    visited.add(curr.preevolutionId);
+                    const prev = byId.get(curr.preevolutionId);
+                    if (activeIds.has(prev.id)) {
+                        chain.unshift(prev);
+                    }
+                    curr = prev;
+                }
+                if (chain.length >= 2) {
+                    chains.push(chain);
+                }
+            });
+
+            return chains;
+        }
+
+        /**
+         * Lädt den aktiven Pokémon-Pool über window.PokemonPoolStore (gesteuert durch nav.js)
+         */
+        async function loadActivePokemonPool() {
+            let rawList = [];
+
+            if (window.PokemonPoolStore && typeof window.PokemonPoolStore.getPokemonList === 'function') {
+                state.poolMode = window.PokemonPoolStore.getMode();
+                rawList = await window.PokemonPoolStore.getPokemonList();
+            } else {
+                const fullSource = Array.isArray(window.POKEMON_DATA) && window.POKEMON_DATA.length > 0
+                    ? window.POKEMON_DATA
+                    : FALLBACK_POKEMON;
+                rawList = state.poolMode === 'all'
+                    ? fullSource
+                    : fullSource.filter(p => p.top250 === true);
+            }
+
+            state.activePoolList = rawList.length > 0 ? rawList : FALLBACK_POKEMON;
+            state.evolutionChains = buildEvolutionChains(state.activePoolList);
+
+            const poolBadge = document.getElementById('pool-badge');
+            if (poolBadge) {
+                poolBadge.textContent = `${getPoolModeLabel(state.poolMode)} • Zahlenfolgen knacken`;
+            }
+        }
+
+        /**
+         * Wählt 4 passende Pokémon für die 4 Stationen der Zahlenfolge aus (bevorzugt eine echte Entwicklungsreihe)
+         */
+        function pickFourStationPokemon() {
+            const threeChains = state.evolutionChains.filter(c => c.length >= 3);
+            if (threeChains.length > 0) {
+                const baseChain = threeChains[Math.floor(Math.random() * threeChains.length)].slice(0, 3);
+                const usedIds = new Set(baseChain.map(p => p.id));
+                const extraCandidates = state.activePoolList.filter(p => !usedIds.has(p.id));
+                const extra = extraCandidates.length > 0
+                    ? extraCandidates[Math.floor(Math.random() * extraCandidates.length)]
+                    : baseChain[baseChain.length - 1];
+                return [...baseChain, extra];
+            }
+            return shuffle(state.activePoolList).slice(0, 4);
+        }
+
+        /**
+         * Generiert eine altersgerechte Zahlenfolge (4 Zahlen) inkl. Regeltext & plausiblen Ablenkern
+         */
+        function generateSequenceTask() {
+            let numbers = [];
+            let ruleLabel = '';
+            let explanation = '';
+            let typeLabel = '';
+
+            if (state.level === 'easy') {
+                // Stufe 1 (ca. 7–8 Jahre): Zahlenraum bis 100 (+2, +3, +4, +5, +10, -2, -5, -10)
+                const isAdd = Math.random() < 0.72;
+                if (isAdd) {
+                    const step = [2, 3, 4, 5, 10][randInt(0, 4)];
+                    const start = step === 10 ? randInt(1, 6) * 10 : randInt(2, 45);
+                    numbers = [start, start + step, start + 2 * step, start + 3 * step];
+                    ruleLabel = `Immer +${step}`;
+                    explanation = `Von Schritt zu Schritt wird immer ${step} dazugerechnet (+${step}).`;
+                    typeLabel = `Schrittfolge (+${step})`;
+                } else {
+                    const step = [2, 5, 10][randInt(0, 2)];
+                    const start = step === 10 ? randInt(5, 9) * 10 : randInt(25, 70);
+                    numbers = [start, start - step, start - 2 * step, start - 3 * step];
+                    ruleLabel = `Immer −${step}`;
+                    explanation = `Von Schritt zu Schritt wird immer ${step} abgezogen (−${step}).`;
+                    typeLabel = `Rückwärts-Folge (−${step})`;
+                }
+            } else if (state.level === 'medium') {
+                // Stufe 2 (ca. 8–9 Jahre): Bis 250 (+6/+7/+8/+9/+15/+20, −6/−8/−12, Verdoppeln ·2, Halbieren :2)
+                const patternType = randInt(0, 3);
+                if (patternType === 0) {
+                    const step = [6, 7, 8, 9, 12, 15, 25][randInt(0, 6)];
+                    const start = randInt(5, 120);
+                    numbers = [start, start + step, start + 2 * step, start + 3 * step];
+                    ruleLabel = `Immer +${step}`;
+                    explanation = `Jede Zahl ist um ${step} größer als die vorherige (+${step}).`;
+                    typeLabel = `Plus-Reihe (+${step})`;
+                } else if (patternType === 1) {
+                    const step = [6, 7, 8, 9, 12, 15][randInt(0, 5)];
+                    const start = randInt(55, 190);
+                    numbers = [start, start - step, start - 2 * step, start - 3 * step];
+                    ruleLabel = `Immer −${step}`;
+                    explanation = `Jede Zahl ist um ${step} kleiner als die vorherige (−${step}).`;
+                    typeLabel = `Minus-Reihe (−${step})`;
+                } else if (patternType === 2) {
+                    // Verdoppeln (· 2)
+                    const start = randInt(3, 28);
+                    numbers = [start, start * 2, start * 4, start * 8];
+                    ruleLabel = 'Immer verdoppeln (· 2)';
+                    explanation = 'Jede Zahl wird verdoppelt (mal 2 gerechnet).';
+                    typeLabel = 'Verdopplungs-Code (· 2)';
+                } else {
+                    // Halbieren (: 2)
+                    const endVal = randInt(4, 25);
+                    numbers = [endVal * 8, endVal * 4, endVal * 2, endVal];
+                    ruleLabel = 'Immer halbieren (: 2)';
+                    explanation = 'Jede Zahl wird halbiert (durch 2 geteilt).';
+                    typeLabel = 'Halbierungs-Code (: 2)';
+                }
+            } else {
+                // Stufe 3 (ca. 9–10 Jahre): Bis 1.000 (große Schritte, Verdoppeln/Halbieren, wachsende Schritte +10/+20/+30)
+                const patternType = randInt(0, 3);
+                if (patternType === 0) {
+                    const step = [25, 35, 45, 50, 75, 110, 125][randInt(0, 6)];
+                    const start = randInt(20, 480);
+                    numbers = [start, start + step, start + 2 * step, start + 3 * step];
+                    ruleLabel = `Immer +${step}`;
+                    explanation = `Von Zahl zu Zahl kommen immer ${step} dazu (+${step}).`;
+                    typeLabel = `1000er-Sprünge (+${step})`;
+                } else if (patternType === 1) {
+                    const step = [25, 30, 40, 50, 65, 80][randInt(0, 5)];
+                    const start = randInt(320, 950);
+                    numbers = [start, start - step, start - 2 * step, start - 3 * step];
+                    ruleLabel = `Immer −${step}`;
+                    explanation = `Von Zahl zu Zahl werden immer ${step} abgezogen (−${step}).`;
+                    typeLabel = `1000er-Rücksprünge (−${step})`;
+                } else if (patternType === 2) {
+                    // Verdoppeln bis 1000
+                    const start = randInt(12, 115);
+                    numbers = [start, start * 2, start * 4, start * 8];
+                    ruleLabel = 'Immer verdoppeln (· 2)';
+                    explanation = 'Jede Zahl wird verdoppelt (· 2).';
+                    typeLabel = 'Verdopplungs-Code (· 2)';
+                } else {
+                    // Wachsende Abstände: +d, +2d, +3d
+                    const d = [5, 10, 15, 20][randInt(0, 3)];
+                    const start = randInt(10, 150);
+                    numbers = [start, start + d, start + 3 * d, start + 6 * d];
+                    ruleLabel = `+${d}, dann +${2 * d}, dann +${3 * d}`;
+                    explanation = `Der Schritt wächst jedes Mal um ${d}: erst +${d}, dann +${2 * d}, dann +${3 * d}.`;
+                    typeLabel = 'Wachsende Sprünge';
+                }
+            }
+
+            // Fehlendes Feld: Meistens Position 2 oder 3 (damit die Regel aus mindestens zwei Nachbarn erkennbar ist),
+            // in Stufe 2 & 3 gelegentlich auch Position 1.
+            const possibleSlots = state.level === 'easy' ? [2, 3] : [1, 2, 3];
+            const missingIndex = possibleSlots[randInt(0, possibleSlots.length - 1)];
+            const answer = numbers[missingIndex];
+
+            // 3 typische Rechenfehler / Nachbarzahlen als Ablenker erzeugen
+            const distractorSet = new Set();
+            const stepDiff = Math.abs(numbers[1] - numbers[0]) || 5;
+            const candidates = [
+                answer + stepDiff,
+                answer - stepDiff,
+                answer + 10,
+                answer - 10,
+                answer + 1,
+                answer - 1,
+                answer + 2,
+                answer - 2,
+                Math.round(answer * 1.5)
+            ];
+
+            for (const cand of shuffle(candidates)) {
+                if (cand > 0 && cand !== answer && !numbers.includes(cand)) {
+                    distractorSet.add(cand);
+                }
+                if (distractorSet.size >= 3) break;
+            }
+            while (distractorSet.size < 3) {
+                const fallbackCand = answer + randInt(3, 19);
+                if (fallbackCand !== answer) distractorSet.add(fallbackCand);
+            }
+
+            const choices = shuffle([answer, ...distractorSet]).map(val => ({
+                value: val,
+                eliminated: false
+            }));
+
+            return {
+                numbers,
+                missingIndex,
+                answer,
+                ruleLabel,
+                explanation,
+                typeLabel,
+                mons: pickFourStationPokemon(),
+                choices
+            };
+        }
+
+        function updateHeaderStats() {
+            document.getElementById('stat-round').textContent = `${state.round} / ${state.totalRounds}`;
+            document.getElementById('stat-streak').textContent = String(state.streak);
+            document.getElementById('stat-stars').textContent = String(state.stars);
+        }
+
+        function startNewGame() {
+            hideFinishModal();
+            state.round = 1;
+            state.stars = 0;
+            state.streak = 0;
+            setupRound();
+        }
+
+        function setupRound() {
+            state.roundHadMistake = false;
+            state.roundSolved = false;
+            state.hintUsedThisRound = false;
+            state.currentTask = generateSequenceTask();
+
+            const btnNext = document.getElementById('btn-next-round');
+            btnNext.classList.add('hidden');
+            btnNext.classList.remove('flex');
+
+            const btnHint = document.getElementById('btn-hint');
+            btnHint.disabled = false;
+            btnHint.classList.remove('opacity-50');
+
+            document.getElementById('sequence-type-pill').textContent = state.currentTask.typeLabel;
+            document.getElementById('prompt-heading').textContent =
+                'Welche Zahl gehört in das geheime Entwicklungs-Feld?';
+            document.getElementById('prompt-sub').textContent =
+                'Entdecke das Muster von Schritt zu Schritt und tippe unten die fehlende Zahl an.';
+
+            updateRulePill();
+            updateHeaderStats();
+            renderSequenceTrack();
+            renderChoices();
+        }
+
+        function updateRulePill() {
+            const pill = document.getElementById('rule-pill');
+            if (!pill || !state.currentTask) return;
+
+            if (state.roundSolved || state.alwaysShowRule || state.hintUsedThisRound) {
+                pill.className = 'px-2.5 py-0.5 rounded-md bg-amber-50 text-amber-900 border border-amber-300 text-xs font-semibold';
+                pill.textContent = `Regel: ${state.currentTask.ruleLabel}`;
+            } else {
+                pill.className = 'px-2.5 py-0.5 rounded-md bg-slate-100 text-slate-600 border border-slate-200 text-xs font-medium';
+                pill.textContent = 'Regel: Finde das Muster!';
+            }
+        }
+
+        function renderSequenceTrack() {
+            const track = document.getElementById('sequence-track');
+            if (!track || !state.currentTask) return;
+            track.innerHTML = '';
+
+            const { numbers, missingIndex, mons } = state.currentTask;
+
+            numbers.forEach((num, idx) => {
+                const poke = mons[idx] || FALLBACK_POKEMON[idx];
+                const isMissing = idx === missingIndex;
+                const isRevealed = !isMissing || state.roundSolved;
+
+                const card = document.createElement('div');
+                let cardClasses = 'bg-slate-50/70 border-slate-200';
+                if (isMissing && !state.roundSolved) {
+                    cardClasses = 'bg-amber-50/70 border-amber-400 border-dashed ring-2 ring-amber-200/70';
+                } else if (isMissing && state.roundSolved) {
+                    cardClasses = 'animate-pop-win bg-emerald-50 border-emerald-500 ring-2 ring-emerald-200';
+                }
+
+                card.className = `relative rounded-2xl border-2 p-3.5 sm:p-4 flex flex-col items-center justify-between text-center transition ${cardClasses}`;
+
+                const stepBadge = `<span class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Schritt ${idx + 1}</span>`;
+
+                const spriteClass = isRevealed
+                    ? 'w-16 h-16 sm:w-20 sm:h-20 object-contain drop-shadow-2xs transition-all duration-300'
+                    : 'w-16 h-16 sm:w-20 sm:h-20 object-contain brightness-0 opacity-20 transition-all duration-300';
+
+                const numberBox = isRevealed
+                    ? `<div class="mt-2 px-4 py-1.5 rounded-xl ${isMissing ? 'bg-emerald-600 text-white' : 'bg-white border border-slate-300 text-slate-900'} poster-font text-2xl sm:text-3xl font-bold tabular-nums shadow-2xs">
+                           ${num}
+                       </div>`
+                    : `<div class="mt-2 px-5 py-1.5 rounded-xl bg-amber-400 text-slate-950 poster-font text-2xl sm:text-3xl font-extrabold shadow-2xs">
+                           ?
+                       </div>`;
+
+                const nameLabel = isRevealed
+                    ? `<span class="mt-1.5 text-xs font-medium text-slate-600 truncate max-w-full">${poke.de}</span>`
+                    : `<span class="mt-1.5 text-xs font-semibold text-amber-800">Gesuchter Code</span>`;
+
+                // Pfeil-Indikator nach rechts (außer bei der letzten Karte)
+                const arrowHtml = idx < 3
+                    ? `<span class="hidden lg:flex absolute -right-3.5 top-1/2 -translate-y-1/2 z-10 w-6 h-6 rounded-full bg-white border border-slate-300 text-slate-600 text-xs font-bold items-center justify-center shadow-2xs">→</span>`
+                    : '';
+
+                card.innerHTML = `
+                    ${arrowHtml}
+                    ${stepBadge}
+                    <div class="my-1.5 flex items-center justify-center">
+                        <img src="${getArtworkUrl(poke.id)}" alt="${poke.de}" class="${spriteClass} pointer-events-none">
+                    </div>
+                    ${numberBox}
+                    ${nameLabel}
+                `;
+
+                track.appendChild(card);
+            });
+        }
+
+        function renderChoices() {
+            const grid = document.getElementById('choices-grid');
+            if (!grid || !state.currentTask) return;
+            grid.innerHTML = '';
+
+            state.currentTask.choices.forEach((choice, idx) => {
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.disabled = state.roundSolved || choice.eliminated;
+
+                let btnClasses = 'bg-white border-slate-200 hover:border-blue-500 hover:bg-blue-50/40 text-slate-900 shadow-2xs';
+                if (state.roundSolved && choice.value === state.currentTask.answer) {
+                    btnClasses = 'bg-emerald-50 border-emerald-500 text-emerald-800 ring-2 ring-emerald-200 cursor-default';
+                } else if (choice.eliminated) {
+                    btnClasses = 'bg-rose-50/70 border-rose-300 text-rose-400 line-through opacity-55 cursor-not-allowed';
+                }
+
+                btn.className = `rounded-2xl border-2 py-4 px-3 flex flex-col items-center justify-center gap-1 transition cursor-pointer active:scale-95 ${btnClasses}`;
+                btn.innerHTML = `
+                    <span class="poster-font text-2xl sm:text-4xl font-bold tabular-nums leading-none">${choice.value}</span>
+                `;
+
+                btn.addEventListener('click', () => handleChoiceClick(idx, btn));
+                grid.appendChild(btn);
+            });
+        }
+
+        function handleChoiceClick(choiceIdx, btnEl) {
+            if (state.roundSolved || !state.currentTask) return;
+            const choice = state.currentTask.choices[choiceIdx];
+            if (!choice || choice.eliminated) return;
+
+            if (choice.value === state.currentTask.answer) {
+                state.roundSolved = true;
+                if (!state.roundHadMistake) {
+                    state.stars++;
+                    state.streak++;
+                } else {
+                    state.streak = 0;
+                }
+
+                playTone('win');
+                updateRulePill();
+                updateHeaderStats();
+                renderSequenceTrack();
+                renderChoices();
+
+                document.getElementById('prompt-heading').textContent =
+                    `Richtig! Die fehlende Zahl ist ${state.currentTask.answer}.`;
+                document.getElementById('prompt-sub').textContent = state.currentTask.explanation;
+
+                if (state.round < state.totalRounds) {
+                    const btnNext = document.getElementById('btn-next-round');
+                    btnNext.classList.remove('hidden');
+                    btnNext.classList.add('flex');
+                } else {
+                    setTimeout(() => {
+                        document.getElementById('finish-summary').textContent =
+                            `Du hast alle ${state.totalRounds} Zahlenfolgen gelöst und ${state.stars} Sterne gesammelt!`;
+                        const modal = document.getElementById('finish-modal');
+                        modal.classList.remove('hidden');
+                        modal.classList.add('flex');
+                    }, 900);
+                }
+            } else {
+                state.roundHadMistake = true;
+                state.streak = 0;
+                choice.eliminated = true;
+                playTone('wrong');
+                updateHeaderStats();
+
+                btnEl.classList.add('animate-shake-err');
+                setTimeout(() => renderChoices(), 340);
+            }
+        }
+
+        function toggleSettingsDrawer() {
+            const drawer = document.getElementById('settings-drawer');
+            const btn = document.getElementById('btn-toggle-settings');
+            const chevron = document.getElementById('settings-chevron');
+            if (!drawer || !btn || !chevron) return;
+
+            const isHidden = drawer.classList.contains('hidden');
+            if (isHidden) {
+                drawer.classList.remove('hidden');
+                btn.setAttribute('aria-expanded', 'true');
+                chevron.textContent = '▲';
+            } else {
+                drawer.classList.add('hidden');
+                btn.setAttribute('aria-expanded', 'false');
+                chevron.textContent = '▼';
+            }
+        }
+
+        function hideFinishModal() {
+            const modal = document.getElementById('finish-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        window.addEventListener('DOMContentLoaded', async () => {
+            await loadActivePokemonPool();
+
+            document.getElementById('btn-toggle-settings').addEventListener('click', toggleSettingsDrawer);
+
+            document.getElementById('opt-level').addEventListener('change', (e) => {
+                state.level = e.target.value;
+                startNewGame();
+            });
+
+            document.getElementById('opt-rounds').addEventListener('change', (e) => {
+                state.totalRounds = parseInt(e.target.value, 10) || 8;
+                startNewGame();
+            });
+
+            document.getElementById('toggle-rule-hint').addEventListener('change', (e) => {
+                state.alwaysShowRule = e.target.checked;
+                updateRulePill();
+            });
+
+            document.getElementById('btn-hint').addEventListener('click', () => {
+                if (state.roundSolved || state.hintUsedThisRound) return;
+                state.hintUsedThisRound = true;
+                updateRulePill();
+                const btnHint = document.getElementById('btn-hint');
+                btnHint.disabled = true;
+                btnHint.classList.add('opacity-50');
+                if (state.currentTask) {
+                    document.getElementById('prompt-sub').textContent = `Tipp: ${state.currentTask.explanation}`;
+                }
+            });
+
+            document.getElementById('btn-next-round').addEventListener('click', () => {
+                if (state.round < state.totalRounds) {
+                    state.round++;
+                    setupRound();
+                }
+            });
+
+            document.getElementById('btn-sound').addEventListener('click', (e) => {
+                state.soundOn = !state.soundOn;
+                e.currentTarget.textContent = state.soundOn ? 'Ton an' : 'Ton aus';
+            });
+
+            // Reagiert auf den globalen Pool-Schalter in nav.js
+            window.addEventListener('pokemonPoolChanged', async () => {
+                await loadActivePokemonPool();
+                startNewGame();
+            });
+
+            document.getElementById('btn-restart').addEventListener('click', startNewGame);
+            document.getElementById('btn-play-again').addEventListener('click', startNewGame);
+            document.getElementById('btn-close-modal').addEventListener('click', hideFinishModal);
+            document.getElementById('btn-dismiss-modal').addEventListener('click', hideFinishModal);
+            document.getElementById('finish-modal').addEventListener('click', (e) => {
+                if (e.target.id === 'finish-modal') hideFinishModal();
+            });
+
+            startNewGame();
+        });
+    </script>
+</body>
+</html>
