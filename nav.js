@@ -98,137 +98,322 @@ const POKEMON_APPS = [
         accentBg: 'bg-amber-50 border-amber-200'
     }
 ];
+
 /**
- * Zentrale Daten-Verwaltung: "curated" (Bekannte 200 mit Lautschrift) vs. "all" (Alle 1.025 Pokémon)
+ * Zentrale Daten-Verwaltung (ausschließlich über lokale pokemon_data.js):
+ * - "top100": Beliebteste 100 Pokémon (popularityRank <= 100 oder erste 100 mit top250: true)
+ * - "top250": Alle bekannten Pokémon (top250 === true)
+ * - "all": Alle 1.025 Pokémon aus pokemon_data.js
  */
 window.PokemonPoolStore = {
     STORAGE_KEY: 'poke_pool_mode',
     getMode() {
-        return localStorage.getItem(this.STORAGE_KEY) || 'curated'; // Default: Bekannte 200
+        const saved = localStorage.getItem(this.STORAGE_KEY);
+        if (saved === 'curated') return 'top250'; // Abwärtskompatibilität
+        return saved || 'top250';
     },
     setMode(mode) {
         localStorage.setItem(this.STORAGE_KEY, mode);
         window.dispatchEvent(new CustomEvent('pokemonPoolChanged', { detail: { mode } }));
     },
-    async ensureCuratedLoaded() {
-        if (Array.isArray(window.POKEMON_CURATED_200) && window.POKEMON_CURATED_200.length > 0) {
-            return window.POKEMON_CURATED_200;
+    _extractDataset() {
+        // Unterstützt verschiedene mögliche Variablennamen in pokemon_data.js
+        const candidates = [
+            window.POKEMON_DATA,
+            window.POKEMON_CURATED_200,
+            window.pokemonData,
+            window.POKEMON_LIST
+        ];
+        for (const list of candidates) {
+            if (Array.isArray(list) && list.length > 0) {
+                return list;
+            }
+        }
+        return [];
+    },
+    async ensureDataLoaded() {
+        const existing = this._extractDataset();
+        if (existing.length > 0) {
+            return existing;
         }
         return new Promise((resolve) => {
-            const script = document.createElement('script');
-            script.src = 'data/pokemon_data.js';
-            script.onload = () => resolve(window.POKEMON_CURATED_200 || []);
-            script.onerror = () => resolve([]);
-            document.head.appendChild(script);
+            const tryPaths = ['data/pokemon_data.js', 'pokemon_data.js'];
+            let idx = 0;
+
+            const loadNext = () => {
+                const found = this._extractDataset();
+                if (found.length > 0) {
+                    return resolve(found);
+                }
+                if (idx >= tryPaths.length) {
+                    return resolve([]);
+                }
+                const script = document.createElement('script');
+                script.src = tryPaths[idx++];
+                script.onload = () => {
+                    const loaded = this._extractDataset();
+                    if (loaded.length > 0) {
+                        resolve(loaded);
+                    } else {
+                        loadNext();
+                    }
+                };
+                script.onerror = loadNext;
+                document.head.appendChild(script);
+            };
+
+            loadNext();
         });
     },
     async getPokemonList() {
         const mode = this.getMode();
-        const curated = await this.ensureCuratedLoaded();
-        if (mode === 'curated' && curated.length > 0) {
-            return curated;
+        const rawList = await this.ensureDataLoaded();
+
+        const normalized = rawList.map(p => ({
+            id: p.id,
+            de: p.de || p.en || '',
+            en: p.en || p.de || '',
+            sound: p.sound || '',
+            top250: Boolean(p.top250),
+            popularityRank: typeof p.popularityRank === 'number' ? p.popularityRank : null
+        }));
+
+        if (mode === 'top100') {
+            const ranked = normalized
+                .filter(p => p.popularityRank !== null && p.popularityRank <= 100)
+                .sort((a, b) => a.popularityRank - b.popularityRank);
+            if (ranked.length > 0) return ranked;
+            return normalized.filter(p => p.top250).slice(0, 100);
         }
-        // "all": Lädt alle 1.025 Pokémon und reichert sie mit den Lauten aus der kuratierten Liste an
-        const soundById = new Map(curated.map(p => [p.id, p.sound]));
-        try {
-            const csvUrl = 'https://raw.githubusercontent.com/PokeAPI/pokeapi/master/data/v2/csv/pokemon_species_names.csv';
-            const res = await fetch(csvUrl);
-            if (!res.ok) throw new Error('CSV Fehler');
-            const text = await res.text();
-            const lines = text.split(/\r?\n/);
-            const map = new Map();
-            for (let i = 1; i < lines.length; i++) {
-                const line = lines[i];
-                if (!line) continue;
-                const c1 = line.indexOf(',');
-                const c2 = line.indexOf(',', c1 + 1);
-                if (c1 === -1 || c2 === -1) continue;
-                const id = parseInt(line.slice(0, c1), 10);
-                const langId = parseInt(line.slice(c1 + 1, c2), 10);
-                if ((langId === 6 || langId === 9) && id >= 1 && id <= 1025) {
-                    const rest = line.slice(c2 + 1);
-                    const name = rest.startsWith('"')
-                        ? rest.slice(1, rest.indexOf('"', 1))
-                        : (rest.indexOf(',') === -1 ? rest : rest.slice(0, rest.indexOf(',')));
-                    if (!map.has(id)) map.set(id, { id, de: '', en: '', sound: soundById.get(id) || '' });
-                    if (langId === 6) map.get(id).de = name;
-                    if (langId === 9) map.get(id).en = name;
-                }
+
+        if (mode === 'top250') {
+            const known = normalized.filter(p => p.top250 === true);
+            if (known.length > 0) {
+                return known.sort((a, b) => (a.popularityRank ?? 9999) - (b.popularityRank ?? 9999));
             }
-            return Array.from(map.values()).map(p => ({
-                ...p,
-                de: p.de || p.en,
-                en: p.en || p.de
-            }));
-        } catch (e) {
-            return curated;
         }
+
+        return normalized;
     }
 };
 
-// Lädt data/pokemon_data.js direkt vorab
-window.PokemonPoolStore.ensureCuratedLoaded();
+/**
+ * Zentrale Daten-Verwaltung (ausschließlich über lokale pokemon_data.js):
+ * - "top250": Nur Pokémon mit top250 === true ("Bekannte Pokémon")
+ * - "all": Alle Pokémon aus pokemon_data.js
+ */
+window.PokemonPoolStore = {
+    STORAGE_KEY: 'poke_pool_mode',
+    getMode() {
+        const saved = localStorage.getItem(this.STORAGE_KEY);
+        return saved === 'all' ? 'all' : 'top250';
+    },
+    setMode(mode) {
+        const normalized = mode === 'all' ? 'all' : 'top250';
+        localStorage.setItem(this.STORAGE_KEY, normalized);
+        window.dispatchEvent(new CustomEvent('pokemonPoolChanged', { detail: { mode: normalized } }));
+    },
+    _extractDataset() {
+        // Unterstützt verschiedene mögliche Variablennamen in pokemon_data.js
+        const candidates = [
+            window.POKEMON_DATA,
+            window.POKEMON_CURATED_200,
+            window.pokemonData,
+            window.POKEMON_LIST
+        ];
+        for (const list of candidates) {
+            if (Array.isArray(list) && list.length > 0) {
+                return list;
+            }
+        }
+        return [];
+    },
+    async ensureDataLoaded() {
+        const existing = this._extractDataset();
+        if (existing.length > 0) {
+            return existing;
+        }
+        return new Promise((resolve) => {
+            const tryPaths = ['data/pokemon_data.js', 'pokemon_data.js'];
+            let idx = 0;
+
+            const loadNext = () => {
+                const found = this._extractDataset();
+                if (found.length > 0) {
+                    return resolve(found);
+                }
+                if (idx >= tryPaths.length) {
+                    return resolve([]);
+                }
+                const script = document.createElement('script');
+                script.src = tryPaths[idx++];
+                script.onload = () => {
+                    const loaded = this._extractDataset();
+                    if (loaded.length > 0) {
+                        resolve(loaded);
+                    } else {
+                        loadNext();
+                    }
+                };
+                script.onerror = loadNext;
+                document.head.appendChild(script);
+            };
+
+            loadNext();
+        });
+    },
+    async getPokemonList() {
+        const mode = this.getMode();
+        const rawList = await this.ensureDataLoaded();
+
+        const normalized = rawList.map(p => ({
+            id: p.id,
+            de: p.de || p.en || '',
+            en: p.en || p.de || '',
+            sound: p.sound || '',
+            top250: Boolean(p.top250),
+            popularityRank: typeof p.popularityRank === 'number' ? p.popularityRank : null
+        }));
+
+        if (mode === 'top250') {
+            return normalized.filter(p => p.top250 === true);
+        }
+
+        return normalized;
+    }
+};
+
+// Lädt pokemon_data.js direkt vorab
+window.PokemonPoolStore.ensureDataLoaded();
 
 (function initSharedPokemonHeader() {
-    // Ermittelt die aktuell geöffnete Datei (z.B. "pokemon_memory_game.html")
+    // Ermittelt die aktuell geöffnete Datei (z.B. "pokemon_memory_game_3.html")
     const currentPath = window.location.pathname.split('/').pop() || 'index.html';
     const isHomePage = currentPath === '' || currentPath === 'index.html';
 
-    // Erzeugt eine einheitliche Navigationsleiste ganz oben auf jeder Unterseite
-    function injectGlobalTopBar() {
-        // Auf der Startseite selbst brauchen wir keine "Zurück zur Startseite"-Leiste
-        if (isHomePage) return;
+    // Schließt das Hamburger-Menü bei Klick außerhalb oder per Escape
+    function closeGamesMenu() {
+        const dropdown = document.getElementById('poke-games-dropdown');
+        const toggleBtn = document.getElementById('poke-games-toggle');
+        if (dropdown) {
+            dropdown.classList.add('hidden');
+        }
+        if (toggleBtn) {
+            toggleBtn.setAttribute('aria-expanded', 'false');
+        }
+    }
 
-        // Verhindert doppeltes Einfügen
+    // Erzeugt eine kompakte Navigationsleiste mit Hamburger-Menü für Spiele/Tools und top250-Umschalter
+    function injectGlobalTopBar() {
+        if (isHomePage) return;
         if (document.getElementById('poke-global-nav')) return;
 
         const nav = document.createElement('nav');
         nav.id = 'poke-global-nav';
         nav.setAttribute('aria-label', 'Hauptnavigation');
-        nav.className = 'bg-slate-900 text-white border-b border-slate-800 text-xs sm:text-sm';
+        nav.className = 'bg-slate-900 text-white border-b border-slate-800 text-xs sm:text-sm relative z-40';
 
         const appLinksHtml = POKEMON_APPS.map(app => {
             const isActive = currentPath === app.href;
             const activeClasses = isActive
-                ? 'bg-blue-600 text-white font-bold shadow-xs'
-                : 'text-slate-300 hover:text-white hover:bg-slate-800 font-medium';
+                ? 'bg-blue-600 text-white font-bold'
+                : 'text-slate-200 hover:text-white hover:bg-slate-800 font-medium';
             return `
-                <a href="${app.href}" class="px-2.5 py-1.5 rounded-lg transition whitespace-nowrap flex items-center gap-1.5 ${activeClasses}">
-                    <span>${app.badge}</span>
-                    <span>${app.shortTitle}</span>
+                <a href="${app.href}" class="px-3 py-2 rounded-xl transition flex items-center gap-2.5 ${activeClasses}">
+                    <span class="w-6 h-6 rounded-lg bg-gradient-to-br ${app.gradient} flex items-center justify-center text-xs shrink-0 shadow-xs">${app.badge}</span>
+                    <div class="min-w-0">
+                        <div class="truncate leading-tight">${app.shortTitle}</div>
+                        <div class="text-[11px] text-slate-400 truncate hidden sm:block">${app.category}</div>
+                    </div>
                 </a>
             `;
         }).join('');
 
         const currentPoolMode = window.PokemonPoolStore.getMode();
+        const isTop250 = currentPoolMode === 'top250';
 
         nav.innerHTML = `
-            <div class="max-w-7xl mx-auto px-4 sm:px-6 py-2 flex items-center justify-between gap-3 overflow-x-auto">
-                <a href="index.html" class="flex items-center gap-2 font-bold text-amber-400 hover:text-amber-300 transition whitespace-nowrap shrink-0">
-                    <span class="w-6 h-6 rounded-md bg-amber-400 text-slate-900 font-extrabold text-xs flex items-center justify-center shadow-xs">⌂</span>
-                    <span>Startseite</span>
-                </a>
-                <div class="flex items-center gap-1.5">
-                    ${appLinksHtml}
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 py-2 flex items-center justify-between gap-2">
+                <div class="flex items-center gap-2">
+                    <a href="index.html" class="flex items-center gap-2 px-2.5 py-1.5 rounded-lg font-bold text-amber-400 hover:text-amber-300 hover:bg-slate-800 transition whitespace-nowrap shrink-0">
+                        <span class="w-6 h-6 rounded-md bg-amber-400 text-slate-900 font-extrabold text-xs flex items-center justify-center shadow-xs">⌂</span>
+                        <span>Startseite</span>
+                    </a>
+
+                    <div class="relative">
+                        <button id="poke-games-toggle" type="button" aria-expanded="false" aria-controls="poke-games-dropdown" class="flex items-center gap-2 px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-100 font-semibold border border-slate-700 transition cursor-pointer whitespace-nowrap">
+                            <span class="text-sm leading-none">☰</span>
+                            <span>Spiele &amp; Tools</span>
+                        </button>
+
+                        <div id="poke-games-dropdown" class="hidden absolute left-0 mt-2 w-72 max-w-[90vw] rounded-2xl bg-slate-900 border border-slate-700 shadow-2xl p-2 z-50">
+                            <div class="px-3 py-1.5 text-[11px] font-bold uppercase tracking-wider text-slate-400">
+                                Alle Lernspiele &amp; Tools
+                            </div>
+                            <div class="space-y-1 max-h-[70vh] overflow-y-auto">
+                                ${appLinksHtml}
+                            </div>
+                        </div>
+                    </div>
                 </div>
-                <div class="flex items-center gap-1.5 shrink-0 pl-2 border-l border-slate-700">
-                    <label for="global-pool-select" class="text-[11px] text-slate-400 hidden md:inline">Pokémon-Pool:</label>
-                    <select id="global-pool-select" title="Pokémon-Auswahl für alle Seiten umschalten" class="bg-slate-800 text-amber-300 border border-slate-700 rounded-lg px-2 py-1 text-xs font-semibold cursor-pointer focus:outline-none focus:ring-1 focus:ring-amber-400">
-                        <option value="curated" ${currentPoolMode === 'curated' ? 'selected' : ''}>⭐ Bekannte 200</option>
-                        <option value="all" ${currentPoolMode === 'all' ? 'selected' : ''}>🌐 Alle 1.025</option>
-                    </select>
+
+                <div class="flex items-center gap-2 shrink-0">
+                    <button id="global-pool-toggle" type="button" data-mode="${isTop250 ? 'top250' : 'all'}" class="flex items-center gap-1.5 px-3 py-1.5 rounded-lg border text-xs font-bold transition cursor-pointer whitespace-nowrap ${isTop250
+                        ? 'bg-amber-400/15 text-amber-300 border-amber-400/40 hover:bg-amber-400/25'
+                        : 'bg-slate-800 text-slate-200 border-slate-700 hover:bg-slate-700'}">
+                        <span>${isTop250 ? '⭐' : '🌐'}</span>
+                    </button>
                 </div>
             </div>
         `;
 
         document.body.insertBefore(nav, document.body.firstChild);
 
-        const poolSelect = document.getElementById('global-pool-select');
-        if (poolSelect) {
-            poolSelect.addEventListener('change', (e) => {
-                window.PokemonPoolStore.setMode(e.target.value);
+        const toggleBtn = document.getElementById('poke-games-toggle');
+        const dropdown = document.getElementById('poke-games-dropdown');
+        if (toggleBtn && dropdown) {
+            toggleBtn.addEventListener('click', (e) => {
+                e.stopPropagation();
+                const isHidden = dropdown.classList.contains('hidden');
+                if (isHidden) {
+                    dropdown.classList.remove('hidden');
+                    toggleBtn.setAttribute('aria-expanded', 'true');
+                } else {
+                    closeGamesMenu();
+                }
+            });
+
+            document.addEventListener('click', (e) => {
+                if (!nav.contains(e.target)) {
+                    closeGamesMenu();
+                }
+            });
+
+            document.addEventListener('keydown', (e) => {
+                if (e.key === 'Escape') {
+                    closeGamesMenu();
+                }
             });
         }
+
+        const poolToggle = document.getElementById('global-pool-toggle');
+        if (poolToggle) {
+            poolToggle.addEventListener('click', () => {
+                const nextMode = window.PokemonPoolStore.getMode() === 'top250' ? 'all' : 'top250';
+                window.PokemonPoolStore.setMode(nextMode);
+            });
+        }
+
+        window.addEventListener('pokemonPoolChanged', (e) => {
+            if (!poolToggle) return;
+            const activeMode = e.detail && e.detail.mode === 'all' ? 'all' : 'top250';
+            const topActive = activeMode === 'top250';
+            poolToggle.dataset.mode = activeMode;
+            poolToggle.textContent = topActive ? '⭐' : '🌐';
+            poolToggle.className = `flex items-center gap-1.5 px-3 py-1.5 rounded-lg border text-xs font-bold transition cursor-pointer whitespace-nowrap ${topActive
+                ? 'bg-amber-400/15 text-amber-300 border-amber-400/40 hover:bg-amber-400/25'
+                : 'bg-slate-800 text-slate-200 border-slate-700 hover:bg-slate-700'}`;
+        });
     }
 
     if (document.readyState === 'loading') {
