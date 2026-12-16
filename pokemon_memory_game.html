@@ -84,126 +84,196 @@
 
     <!-- Kompakte, kombinierte Steuerungs-, Einstellungs- & Statusleiste -->
     <section class="bg-white border-b border-slate-200 sticky top-0 z-30">
-        <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3 space-y-3">
-            <!-- Zeile 1: Titel, Modus-Anzeige, Aktionen & Spielstand -->
-            <div class="flex flex-wrap items-center justify-between gap-3">
-                <div class="flex items-center gap-3 min-w-0">
-                    <span class="w-9 h-9 rounded-lg bg-slate-900 text-amber-400 font-bold text-base flex items-center justify-center shrink-0 poster-font">
+        <div class="max-w-7xl mx-auto px-3 sm:px-6 py-2.5 sm:py-3 space-y-2 lg:space-y-3">
+            <!-- Zeile 1: Titel, Spielstand & Hauptaktionen -->
+            <div class="flex items-center justify-between gap-2 sm:gap-3">
+                <div class="flex items-center gap-2.5 min-w-0">
+                    <span class="w-8 h-8 sm:w-9 sm:h-9 rounded-lg bg-slate-900 text-amber-400 font-bold text-sm sm:text-base flex items-center justify-center shrink-0 poster-font">
                         Aa
                     </span>
                     <div class="min-w-0">
-                        <h1 class="text-base sm:text-lg font-bold text-slate-900 leading-tight truncate">Pokémon Memory</h1>
-                        <p id="source-badge" class="text-xs text-slate-500 truncate">Finde alle zusammengehörenden Paare</p>
+                        <h1 class="text-sm sm:text-lg font-bold text-slate-900 leading-tight truncate">Pokémon Memory</h1>
+                        <p id="source-badge" class="text-[11px] sm:text-xs text-slate-500 truncate hidden sm:block">Finde alle zusammengehörenden Paare</p>
                     </div>
                 </div>
 
-                <!-- Spielstand (1 Spieler oder 2 Spieler) -->
-                <div class="flex items-center gap-4 sm:gap-6 order-3 lg:order-2 w-full lg:w-auto justify-between lg:justify-center pt-2 lg:pt-0 border-t lg:border-t-0 border-slate-100">
-                    <div id="solo-stats" class="flex items-center gap-5 sm:gap-7">
+                <!-- Spielstand Desktop (ab lg direkt in Zeile 1) -->
+                <div class="hidden lg:flex items-center gap-6">
+                    <div id="solo-stats-desktop" class="flex items-center gap-7">
                         <div class="flex items-baseline gap-1.5">
                             <span class="text-xs font-medium text-slate-500">Paare:</span>
-                            <span id="stat-pairs" class="text-sm sm:text-base font-bold text-emerald-600 tabular-nums">0 / 9</span>
+                            <span data-stat="pairs" class="text-base font-bold text-emerald-600 tabular-nums">0 / 9</span>
                         </div>
                         <div class="flex items-baseline gap-1.5">
                             <span class="text-xs font-medium text-slate-500">Züge:</span>
-                            <span id="stat-moves" class="text-sm sm:text-base font-bold text-slate-800 tabular-nums">0</span>
+                            <span data-stat="moves" class="text-base font-bold text-slate-800 tabular-nums">0</span>
                         </div>
                         <div class="flex items-baseline gap-1.5">
                             <span class="text-xs font-medium text-slate-500">Zeit:</span>
-                            <span id="stat-time" class="text-sm sm:text-base font-bold text-slate-800 tabular-nums">00:00</span>
+                            <span data-stat="time" class="text-base font-bold text-slate-800 tabular-nums">00:00</span>
                         </div>
                     </div>
 
-                    <div id="multi-stats" class="hidden items-center gap-2">
-                        <div id="p1-box" class="px-3 py-1 rounded-lg border border-blue-600 bg-blue-50 text-xs sm:text-sm font-semibold text-blue-900">
-                            <span>Spieler 1:</span> <strong id="p1-score">0</strong>
+                    <div id="multi-stats-desktop" class="hidden items-center gap-2">
+                        <div data-p1-box class="px-3 py-1 rounded-lg border border-blue-600 bg-blue-50 text-sm font-semibold text-blue-900">
+                            <span>Spieler 1:</span> <strong data-p1-score>0</strong>
                         </div>
-                        <div id="p2-box" class="px-3 py-1 rounded-lg border border-slate-200 bg-slate-50 text-xs sm:text-sm font-medium text-slate-600">
-                            <span>Spieler 2:</span> <strong id="p2-score">0</strong>
+                        <div data-p2-box class="px-3 py-1 rounded-lg border border-slate-200 bg-slate-50 text-sm font-medium text-slate-600">
+                            <span>Spieler 2:</span> <strong data-p2-score>0</strong>
                         </div>
                     </div>
                 </div>
 
-                <!-- Hauptaktionen -->
-                <div class="flex items-center gap-2 order-2 lg:order-3">
-                    <button id="btn-random-pokemon" type="button" class="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 font-medium text-xs sm:text-sm border border-slate-300 transition cursor-pointer">
-                        Zufällige Pokémon
+                <!-- Hauptaktionen + Mobil-Button für Flyover-Einstellungen -->
+                <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
+                    <button id="btn-open-settings" type="button" aria-label="Einstellungen öffnen" aria-controls="settings-panel" aria-expanded="false" class="lg:hidden px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 font-semibold text-xs border border-slate-300 transition flex items-center gap-1.5 cursor-pointer">
+                        <svg class="w-4 h-4 text-slate-700" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M10.5 6h9.75M10.5 6a1.5 1.5 0 11-3 0m3 0a1.5 1.5 0 10-3 0M3.75 6H7.5m3 12h9.75m-9.75 0a1.5 1.5 0 01-3 0m3 0a1.5 1.5 0 00-3 0m-3.75 0H7.5m9-6h3.75m-3.75 0a1.5 1.5 0 01-3 0m3 0a1.5 1.5 0 00-3 0m-9.75 0h9.75"/>
+                        </svg>
+                        <span>Filter &amp; Optionen</span>
                     </button>
-                    <button id="btn-restart" type="button" class="px-3.5 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white font-semibold text-xs sm:text-sm transition cursor-pointer">
-                        Neues Spiel
+                    <button id="btn-random-pokemon" type="button" title="Neue zufällige Pokémon mischen" class="px-2.5 sm:px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 font-medium text-xs sm:text-sm border border-slate-300 transition cursor-pointer">
+                        <span class="hidden sm:inline">Zufällige Pokémon</span>
+                        <span class="sm:hidden">Mischen</span>
                     </button>
-                </div>
-            </div>
-
-            <!-- Zeile 2: Integrierte Einstellungsleiste -->
-            <div class="flex flex-wrap items-center justify-between gap-2.5 pt-2.5 border-t border-slate-100 text-xs sm:text-sm">
-                <div class="flex flex-wrap items-center gap-2">
-                    <!-- Lernmodus: Buchstaben vs. Anlaute -->
-                    <div class="inline-flex rounded-lg bg-slate-100 p-0.5 border border-slate-200">
-                        <button id="filter-mode-letters" type="button" class="px-2.5 py-1 rounded-md text-xs font-semibold bg-white text-slate-900 shadow-2xs transition cursor-pointer">
-                            Buchstaben (A–Z)
-                        </button>
-                        <button id="filter-mode-sounds" type="button" class="px-2.5 py-1 rounded-md text-xs font-medium text-slate-600 hover:text-slate-900 transition cursor-pointer">
-                            Anlaute
-                        </button>
-                    </div>
-
-                    <!-- Karten-Variante (im Buchstaben-Modus) -->
-                    <select id="game-variant" aria-label="Spielvariante" class="bg-white border border-slate-300 text-slate-700 text-xs sm:text-sm rounded-lg px-2.5 py-1.5 focus:outline-none focus:ring-2 focus:ring-blue-500 cursor-pointer disabled:bg-slate-100 disabled:text-slate-400 disabled:cursor-not-allowed">
-                        <option value="letter-pokemon">Aa ↔ Pokémon</option>
-                        <option value="identical">2× Gleiches Pokémon</option>
-                    </select>
-
-                    <!-- Paar-Anzahl -->
-                    <select id="game-pairs" aria-label="Anzahl Paare" class="bg-white border border-slate-300 text-slate-700 text-xs sm:text-sm rounded-lg px-2.5 py-1.5 focus:outline-none focus:ring-2 focus:ring-blue-500 cursor-pointer">
-                        <option value="6">6 Paare</option>
-                        <option value="9" selected>9 Paare</option>
-                        <option value="12">12 Paare</option>
-                        <option value="18">18 Paare</option>
-                        <option value="26">Alle Paare</option>
-                    </select>
-
-                    <!-- Spieleranzahl -->
-                    <select id="game-players" aria-label="Spieleranzahl" class="bg-white border border-slate-300 text-slate-700 text-xs sm:text-sm rounded-lg px-2.5 py-1.5 focus:outline-none focus:ring-2 focus:ring-blue-500 cursor-pointer">
-                        <option value="1">1 Spieler</option>
-                        <option value="2">2 Spieler</option>
-                    </select>
-
-                    <!-- Namen anzeigen -->
-                    <label class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-700 text-xs font-medium cursor-pointer select-none">
-                        <input id="toggle-names" type="checkbox" class="w-3.5 h-3.5 rounded text-blue-600 focus:ring-blue-500 border-slate-300 cursor-pointer">
-                        <span>Namen</span>
-                    </label>
-                </div>
-
-                <!-- Ausklapp-Schalter für Buchstaben-/Anlaut-Auswahl -->
-                <div class="flex items-center gap-2">
-                    <span id="active-filter-summary" class="text-xs text-slate-500 hidden sm:inline"></span>
-                    <button id="btn-toggle-filter-drawer" type="button" aria-expanded="false" aria-controls="filter-drawer" class="px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 font-medium text-xs border border-slate-300 transition flex items-center gap-1.5 cursor-pointer">
-                        <span>Auswahl anpassen</span>
-                        <span id="drawer-chevron" class="text-[10px]">▼</span>
+                    <button id="btn-restart" type="button" class="px-3 sm:px-3.5 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white font-semibold text-xs sm:text-sm transition cursor-pointer">
+                        Neu
                     </button>
                 </div>
             </div>
 
-            <!-- Zeile 3 (ausklappbar): Einzelauswahl für Buchstaben oder Anlaute -->
-            <div id="filter-drawer" class="hidden pt-2.5 border-t border-slate-100 space-y-2">
-                <div class="flex flex-wrap items-center justify-between gap-2">
+            <!-- Kompakte Statuszeile nur auf Mobil/Tablet (< lg) -->
+            <div class="flex lg:hidden items-center justify-between pt-1.5 border-t border-slate-100 text-xs">
+                <div id="solo-stats-mobile" class="flex items-center justify-between w-full">
+                    <div class="flex items-baseline gap-1">
+                        <span class="text-slate-500">Paare:</span>
+                        <span data-stat="pairs" class="font-bold text-emerald-600 tabular-nums">0 / 9</span>
+                    </div>
+                    <div class="flex items-baseline gap-1">
+                        <span class="text-slate-500">Züge:</span>
+                        <span data-stat="moves" class="font-bold text-slate-800 tabular-nums">0</span>
+                    </div>
+                    <div class="flex items-baseline gap-1">
+                        <span class="text-slate-500">Zeit:</span>
+                        <span data-stat="time" class="font-bold text-slate-800 tabular-nums">00:00</span>
+                    </div>
+                </div>
+
+                <div id="multi-stats-mobile" class="hidden items-center gap-2 w-full">
+                    <div data-p1-box class="flex-1 text-center px-2 py-1 rounded-lg border border-blue-600 bg-blue-50 font-semibold text-blue-900 truncate">
+                        <span>Spieler 1:</span> <strong data-p1-score>0</strong>
+                    </div>
+                    <div data-p2-box class="flex-1 text-center px-2 py-1 rounded-lg border border-slate-200 bg-slate-50 font-medium text-slate-600 truncate">
+                        <span>Spieler 2:</span> <strong data-p2-score>0</strong>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Backdrop für das mobile Seiten-Flyover -->
+            <div id="settings-backdrop" class="fixed inset-0 bg-slate-900/50 backdrop-blur-[1px] z-40 hidden lg:hidden transition-opacity"></div>
+
+            <!-- Einstellungs-Panel: Mobil (< lg) als seitliches Flyover von rechts, ab lg direkt integriert -->
+            <div id="settings-panel" class="fixed inset-y-0 right-0 z-50 w-[88vw] max-w-sm bg-white shadow-2xl border-l border-slate-200 flex flex-col transform translate-x-full transition-transform duration-300 ease-out lg:static lg:inset-auto lg:z-auto lg:w-full lg:max-w-none lg:bg-transparent lg:shadow-none lg:border-0 lg:border-t lg:border-slate-100 lg:translate-x-0 lg:pt-2.5">
+                <!-- Flyover-Kopfzeile (nur Mobil) -->
+                <div class="flex lg:hidden items-center justify-between px-4 py-3.5 border-b border-slate-200 bg-slate-50 shrink-0">
                     <div class="flex items-center gap-2">
-                        <span id="filter-selection-info" class="text-xs font-medium text-slate-600">Alle aktiv</span>
+                        <span class="w-7 h-7 rounded-lg bg-slate-900 text-amber-400 font-bold text-xs flex items-center justify-center poster-font">Aa</span>
+                        <h2 class="text-sm font-bold text-slate-900">Spieleinstellungen</h2>
                     </div>
-                    <div class="flex items-center gap-1.5">
-                        <button id="btn-filter-all" type="button" class="px-2.5 py-1 rounded-md bg-slate-100 hover:bg-slate-200 text-slate-700 font-medium text-xs border border-slate-300 cursor-pointer">
-                            Alle aktivieren
-                        </button>
-                        <button id="btn-filter-none" type="button" class="px-2.5 py-1 rounded-md bg-slate-100 hover:bg-slate-200 text-slate-700 font-medium text-xs border border-slate-300 cursor-pointer">
-                            Alle deaktivieren
-                        </button>
+                    <button id="btn-close-settings" type="button" aria-label="Einstellungen schließen" class="w-8 h-8 rounded-lg bg-white hover:bg-slate-200 text-slate-700 font-bold border border-slate-300 flex items-center justify-center cursor-pointer">
+                        ✕
+                    </button>
+                </div>
+
+                <!-- Scrollbarer Inhalt des Flyovers (auf Desktop normale Leiste) -->
+                <div class="flex-1 overflow-y-auto p-4 lg:p-0 space-y-4 lg:space-y-2.5">
+                    <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3 lg:gap-2.5 text-xs sm:text-sm">
+                        <div class="flex flex-col lg:flex-row lg:flex-wrap lg:items-center gap-3 lg:gap-2">
+                            <!-- Lernmodus: Buchstaben vs. Anlaute -->
+                            <div class="space-y-1 lg:space-y-0">
+                                <span class="block lg:hidden text-[11px] font-semibold uppercase tracking-wider text-slate-500">Lernmodus</span>
+                                <div class="grid grid-cols-2 lg:inline-flex rounded-lg bg-slate-100 p-0.5 border border-slate-200">
+                                    <button id="filter-mode-letters" type="button" class="px-2.5 py-1.5 lg:py-1 rounded-md text-xs font-semibold bg-white text-slate-900 shadow-2xs transition cursor-pointer">
+                                        Buchstaben (A–Z)
+                                    </button>
+                                    <button id="filter-mode-sounds" type="button" class="px-2.5 py-1.5 lg:py-1 rounded-md text-xs font-medium text-slate-600 hover:text-slate-900 transition cursor-pointer">
+                                        Anlaute
+                                    </button>
+                                </div>
+                            </div>
+
+                            <!-- Karten-Variante (im Buchstaben-Modus) -->
+                            <div class="space-y-1 lg:space-y-0">
+                                <label for="game-variant" class="block lg:hidden text-[11px] font-semibold uppercase tracking-wider text-slate-500">Karten-Paare</label>
+                                <select id="game-variant" aria-label="Spielvariante" class="w-full lg:w-auto bg-white border border-slate-300 text-slate-700 text-xs sm:text-sm rounded-lg px-2.5 py-2 lg:py-1.5 focus:outline-none focus:ring-2 focus:ring-blue-500 cursor-pointer disabled:bg-slate-100 disabled:text-slate-400 disabled:cursor-not-allowed">
+                                    <option value="letter-pokemon">Aa ↔ Pokémon</option>
+                                    <option value="identical">2× Gleiches Pokémon</option>
+                                </select>
+                            </div>
+
+                            <!-- Paar-Anzahl -->
+                            <div class="space-y-1 lg:space-y-0">
+                                <label for="game-pairs" class="block lg:hidden text-[11px] font-semibold uppercase tracking-wider text-slate-500">Anzahl Paare</label>
+                                <select id="game-pairs" aria-label="Anzahl Paare" class="w-full lg:w-auto bg-white border border-slate-300 text-slate-700 text-xs sm:text-sm rounded-lg px-2.5 py-2 lg:py-1.5 focus:outline-none focus:ring-2 focus:ring-blue-500 cursor-pointer">
+                                    <option value="6">6 Paare</option>
+                                    <option value="9" selected>9 Paare</option>
+                                    <option value="12">12 Paare</option>
+                                    <option value="18">18 Paare</option>
+                                    <option value="26">Alle Paare</option>
+                                </select>
+                            </div>
+
+                            <!-- Spieleranzahl -->
+                            <div class="space-y-1 lg:space-y-0">
+                                <label for="game-players" class="block lg:hidden text-[11px] font-semibold uppercase tracking-wider text-slate-500">Spieler</label>
+                                <select id="game-players" aria-label="Spieleranzahl" class="w-full lg:w-auto bg-white border border-slate-300 text-slate-700 text-xs sm:text-sm rounded-lg px-2.5 py-2 lg:py-1.5 focus:outline-none focus:ring-2 focus:ring-blue-500 cursor-pointer">
+                                    <option value="1">1 Spieler</option>
+                                    <option value="2">2 Spieler</option>
+                                </select>
+                            </div>
+
+                            <!-- Namen anzeigen -->
+                            <label class="inline-flex items-center justify-between lg:justify-start gap-2 px-3 py-2 lg:px-2.5 lg:py-1.5 rounded-lg border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-700 text-xs font-medium cursor-pointer select-none">
+                                <span>Pokémon-Namen anzeigen</span>
+                                <input id="toggle-names" type="checkbox" class="w-4 h-4 lg:w-3.5 lg:h-3.5 rounded text-blue-600 focus:ring-blue-500 border-slate-300 cursor-pointer">
+                            </label>
+                        </div>
+
+                        <!-- Desktop Ausklapp-Schalter für Buchstaben-/Anlaut-Auswahl -->
+                        <div class="hidden lg:flex items-center gap-2">
+                            <span id="active-filter-summary" class="text-xs text-slate-500"></span>
+                            <button id="btn-toggle-filter-drawer" type="button" aria-expanded="false" aria-controls="filter-drawer" class="px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 font-medium text-xs border border-slate-300 transition flex items-center gap-1.5 cursor-pointer">
+                                <span>Auswahl anpassen</span>
+                                <span id="drawer-chevron" class="text-[10px]">▼</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Buchstaben- oder Anlaut-Auswahl (Mobil direkt im Flyover sichtbar, Desktop ausklappbar) -->
+                    <div id="filter-drawer" class="block lg:hidden pt-3 lg:pt-2.5 border-t border-slate-200 lg:border-slate-100 space-y-2.5 lg:space-y-2">
+                        <div class="flex flex-wrap items-center justify-between gap-2">
+                            <span id="filter-selection-info" class="text-xs font-semibold text-slate-700">Alle aktiv</span>
+                            <div class="flex items-center gap-1.5">
+                                <button id="btn-filter-all" type="button" class="px-2.5 py-1 rounded-md bg-slate-100 hover:bg-slate-200 text-slate-700 font-medium text-xs border border-slate-300 cursor-pointer">
+                                    Alle aktivieren
+                                </button>
+                                <button id="btn-filter-none" type="button" class="px-2.5 py-1 rounded-md bg-slate-100 hover:bg-slate-200 text-slate-700 font-medium text-xs border border-slate-300 cursor-pointer">
+                                    Alle deaktivieren
+                                </button>
+                            </div>
+                        </div>
+
+                        <div id="filter-chips-container" class="flex flex-wrap gap-1.5 max-h-56 lg:max-h-40 overflow-y-auto py-0.5">
+                            <!-- Dynamische Buchstaben- oder Anlaut-Buttons -->
+                        </div>
                     </div>
                 </div>
 
-                <div id="filter-chips-container" class="flex flex-wrap gap-1.5 max-h-40 overflow-y-auto py-0.5">
-                    <!-- Dynamische Buchstaben- oder Anlaut-Buttons -->
+                <!-- Flyover-Fußzeile (nur Mobil) -->
+                <div class="lg:hidden p-3.5 border-t border-slate-200 bg-slate-50 shrink-0">
+                    <button id="btn-apply-settings" type="button" class="w-full py-2.5 px-4 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-semibold text-sm shadow-xs transition cursor-pointer">
+                        Fertig &amp; Spielen
+                    </button>
                 </div>
             </div>
         </div>
@@ -364,11 +434,14 @@
             if (!drawer || !btn || !chevron) return;
 
             if (open) {
-                drawer.classList.remove('hidden');
+                drawer.classList.remove('hidden', 'lg:hidden');
+                drawer.classList.add('block');
                 btn.setAttribute('aria-expanded', 'true');
                 chevron.textContent = '▲';
             } else {
-                drawer.classList.add('hidden');
+                // Auf Mobil (< lg) bleibt der Bereich im Flyover sichtbar, auf Desktop wird er eingeklappt
+                drawer.classList.remove('hidden');
+                drawer.classList.add('block', 'lg:hidden');
                 btn.setAttribute('aria-expanded', 'false');
                 chevron.textContent = '▼';
             }
@@ -377,7 +450,29 @@
         function toggleFilterDrawer() {
             const drawer = document.getElementById('filter-drawer');
             if (!drawer) return;
-            setFilterDrawerOpen(drawer.classList.contains('hidden'));
+            const isDesktopHidden = drawer.classList.contains('lg:hidden');
+            setFilterDrawerOpen(isDesktopHidden);
+        }
+
+        function setMobileSettingsOpen(open) {
+            const panel = document.getElementById('settings-panel');
+            const backdrop = document.getElementById('settings-backdrop');
+            const openBtn = document.getElementById('btn-open-settings');
+            if (!panel || !backdrop) return;
+
+            if (open) {
+                backdrop.classList.remove('hidden');
+                panel.classList.remove('translate-x-full');
+                panel.classList.add('translate-x-0');
+                if (openBtn) openBtn.setAttribute('aria-expanded', 'true');
+                document.body.style.overflow = 'hidden';
+            } else {
+                backdrop.classList.add('hidden');
+                panel.classList.remove('translate-x-0');
+                panel.classList.add('translate-x-full');
+                if (openBtn) openBtn.setAttribute('aria-expanded', 'false');
+                document.body.style.overflow = '';
+            }
         }
 
         async function loadActivePokemonPool(forceReload = false) {
@@ -739,7 +834,9 @@
             gameState.timerInterval = null;
             gameState.timerRunning = false;
             gameState.seconds = 0;
-            document.getElementById('stat-time').textContent = '00:00';
+            document.querySelectorAll('[data-stat="time"]').forEach(el => {
+                el.textContent = '00:00';
+            });
         }
 
         function formatTime(sec) {
@@ -753,41 +850,75 @@
             gameState.timerRunning = true;
             gameState.timerInterval = setInterval(() => {
                 gameState.seconds++;
-                document.getElementById('stat-time').textContent = formatTime(gameState.seconds);
+                const formatted = formatTime(gameState.seconds);
+                document.querySelectorAll('[data-stat="time"]').forEach(el => {
+                    el.textContent = formatted;
+                });
             }, 1000);
         }
 
         function updateScoreboard() {
-            document.getElementById('stat-pairs').textContent = `${gameState.matchedPairs} / ${gameState.effectivePairsCount}`;
-            document.getElementById('stat-moves').textContent = String(gameState.moves);
+            document.querySelectorAll('[data-stat="pairs"]').forEach(el => {
+                el.textContent = `${gameState.matchedPairs} / ${gameState.effectivePairsCount}`;
+            });
+            document.querySelectorAll('[data-stat="moves"]').forEach(el => {
+                el.textContent = String(gameState.moves);
+            });
 
-            const soloStats = document.getElementById('solo-stats');
-            const multiStats = document.getElementById('multi-stats');
+            const soloDesktop = document.getElementById('solo-stats-desktop');
+            const multiDesktop = document.getElementById('multi-stats-desktop');
+            const soloMobile = document.getElementById('solo-stats-mobile');
+            const multiMobile = document.getElementById('multi-stats-mobile');
+
             if (gameState.players === 1) {
-                soloStats.classList.remove('hidden');
-                multiStats.classList.add('hidden');
-                multiStats.classList.remove('flex');
-            } else {
-                soloStats.classList.add('hidden');
-                multiStats.classList.remove('hidden');
-                multiStats.classList.add('flex');
-
-                document.getElementById('p1-score').textContent = `${gameState.scores[1]} Paare`;
-                document.getElementById('p2-score').textContent = `${gameState.scores[2]} Paare`;
-
-                const p1Box = document.getElementById('p1-box');
-                const p2Box = document.getElementById('p2-box');
-                if (gameState.currentPlayer === 1) {
-                    p1Box.className = 'px-3 py-1 rounded-lg border border-blue-600 bg-blue-50 text-xs sm:text-sm font-semibold text-blue-900';
-                    p1Box.querySelector('span').textContent = 'Spieler 1 (am Zug):';
-                    p2Box.className = 'px-3 py-1 rounded-lg border border-slate-200 bg-slate-50 text-xs sm:text-sm font-medium text-slate-600';
-                    p2Box.querySelector('span').textContent = 'Spieler 2:';
-                } else {
-                    p2Box.className = 'px-3 py-1 rounded-lg border border-rose-600 bg-rose-50 text-xs sm:text-sm font-semibold text-rose-900';
-                    p2Box.querySelector('span').textContent = 'Spieler 2 (am Zug):';
-                    p1Box.className = 'px-3 py-1 rounded-lg border border-slate-200 bg-slate-50 text-xs sm:text-sm font-medium text-slate-600';
-                    p1Box.querySelector('span').textContent = 'Spieler 1:';
+                if (soloDesktop) soloDesktop.classList.remove('hidden');
+                if (multiDesktop) {
+                    multiDesktop.classList.add('hidden');
+                    multiDesktop.classList.remove('flex');
                 }
+                if (soloMobile) soloMobile.classList.remove('hidden');
+                if (multiMobile) {
+                    multiMobile.classList.add('hidden');
+                    multiMobile.classList.remove('flex');
+                }
+            } else {
+                if (soloDesktop) soloDesktop.classList.add('hidden');
+                if (multiDesktop) {
+                    multiDesktop.classList.remove('hidden');
+                    multiDesktop.classList.add('flex');
+                }
+                if (soloMobile) soloMobile.classList.add('hidden');
+                if (multiMobile) {
+                    multiMobile.classList.remove('hidden');
+                    multiMobile.classList.add('flex');
+                }
+
+                document.querySelectorAll('[data-p1-score]').forEach(el => {
+                    el.textContent = `${gameState.scores[1]}`;
+                });
+                document.querySelectorAll('[data-p2-score]').forEach(el => {
+                    el.textContent = `${gameState.scores[2]}`;
+                });
+
+                document.querySelectorAll('[data-p1-box]').forEach(p1Box => {
+                    if (gameState.currentPlayer === 1) {
+                        p1Box.className = 'flex-1 lg:flex-initial text-center px-2.5 lg:px-3 py-1 rounded-lg border border-blue-600 bg-blue-50 text-xs sm:text-sm font-semibold text-blue-900 truncate';
+                        p1Box.querySelector('span').textContent = 'Spieler 1 (am Zug):';
+                    } else {
+                        p1Box.className = 'flex-1 lg:flex-initial text-center px-2.5 lg:px-3 py-1 rounded-lg border border-slate-200 bg-slate-50 text-xs sm:text-sm font-medium text-slate-600 truncate';
+                        p1Box.querySelector('span').textContent = 'Spieler 1:';
+                    }
+                });
+
+                document.querySelectorAll('[data-p2-box]').forEach(p2Box => {
+                    if (gameState.currentPlayer === 2) {
+                        p2Box.className = 'flex-1 lg:flex-initial text-center px-2.5 lg:px-3 py-1 rounded-lg border border-rose-600 bg-rose-50 text-xs sm:text-sm font-semibold text-rose-900 truncate';
+                        p2Box.querySelector('span').textContent = 'Spieler 2 (am Zug):';
+                    } else {
+                        p2Box.className = 'flex-1 lg:flex-initial text-center px-2.5 lg:px-3 py-1 rounded-lg border border-slate-200 bg-slate-50 text-xs sm:text-sm font-medium text-slate-600 truncate';
+                        p2Box.querySelector('span').textContent = 'Spieler 2:';
+                    }
+                });
             }
         }
 
@@ -1138,6 +1269,13 @@
             renderFilterChips();
 
             document.getElementById('btn-toggle-filter-drawer').addEventListener('click', toggleFilterDrawer);
+            document.getElementById('btn-open-settings').addEventListener('click', () => setMobileSettingsOpen(true));
+            document.getElementById('btn-close-settings').addEventListener('click', () => setMobileSettingsOpen(false));
+            document.getElementById('btn-apply-settings').addEventListener('click', () => setMobileSettingsOpen(false));
+            document.getElementById('settings-backdrop').addEventListener('click', () => setMobileSettingsOpen(false));
+            document.addEventListener('keydown', (e) => {
+                if (e.key === 'Escape') setMobileSettingsOpen(false);
+            });
             document.getElementById('filter-mode-letters').addEventListener('click', () => setFilterMode('letters'));
             document.getElementById('filter-mode-sounds').addEventListener('click', () => setFilterMode('sounds'));
 
@@ -1146,6 +1284,16 @@
                     gameState.selectedLetters = new Set(ALPHABET);
                 } else {
                     gameState.selectedSounds = new Set(gameState.availableSounds);
+                }
+                renderFilterChips();
+                initGame();
+            });
+
+            document.getElementById('btn-filter-none').addEventListener('click', () => {
+                if (gameState.filterMode === 'letters') {
+                    gameState.selectedLetters.clear();
+                } else {
+                    gameState.selectedSounds.clear();
                 }
                 renderFilterChips();
                 initGame();
