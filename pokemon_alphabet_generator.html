@@ -467,24 +467,24 @@
         };
 
         // Anwendungszustand
-        const state = {
+const state = {
             mode: 'poster', // 'poster' oder 'memory'
             memorySubMode: 'letters', // 'letters' (A-Z) oder 'sounds' (Anlaute aus pokemon_data.js)
             soundVariant: 'same', // 'different' (2 verschiedene Pokémon) oder 'same' (2x das gleiche Pokémon)
             lang: 'de', // 'de' oder 'en'
             showLines: true,
             logoSubtitle: 'Tonis Alphabet',
-            memoryVariant: 'letter-pokemon', // 'letter-pokemon' oder 'identical' (im Buchstaben-Modus)
+            memoryVariant: 'letter-pokemon', // 'letter-pokemon' oder 'identical'
             memoryShowNames: false,
             memoryIncludeBacks: false,
-            allPokemon: [], // Liste aller Objekte: { id, de, en, sound, top250, popularityRank, spriteUrl }
-            byLetter: { de: {}, en: {} }, // Gruppiert nach Anfangsbuchstabe A-Z
-            selected: {}, // { A: pokemonObj, B: pokemonObj, ... }
-            enabledLetters: new Set(), // Standardmäßig alle deaktiviert im Memory-Modus!
-            soundsList: [], // Sortierte Liste aller verfügbaren Anlaute
-            bySound: {}, // { 'Sch': [poke1, poke2, ...], ... }
-            selectedSoundPairs: {}, // { 'Sch': [poke1, poke2], ... }
-            enabledSounds: new Set() // Standardmäßig alle deaktiviert im Memory-Modus!
+            allPokemon: [],
+            byLetter: { de: {}, en: {} },
+            selected: {},
+            enabledLetters: new Set(),
+            soundsList: [],
+            bySound: {},
+            selectedSoundPokemon: {}, // { 'Sch': [poke1, poke2, poke3, ...], ... }
+            enabledSounds: new Set()
         };
 
         // Minimaler Fallback-Datensatz (inkl. Anlaute), falls data/pokemon_data.js nicht geladen werden konnte
@@ -717,6 +717,29 @@
         /**
          * Lädt die Vorlage (für Buchstaben A-Z sowie Start-Pokémon pro Anlaut)
          */
+/**
+         * Hilfsfunktion: Berechnet die fertigen Kartenpaare für einen Anlaut
+         */
+        function getSoundPairsForSound(sound) {
+            const list = state.selectedSoundPokemon[sound] || [];
+            const pairs = [];
+            if (state.soundVariant === 'same') {
+                list.forEach(p => {
+                    if (p) pairs.push([p, p]);
+                });
+            } else {
+                for (let i = 0; i + 1 < list.length; i += 2) {
+                    if (list[i] && list[i + 1]) {
+                        pairs.push([list[i], list[i + 1]]);
+                    }
+                }
+            }
+            return pairs;
+        }
+
+        /**
+         * Lädt die Vorlage (für Buchstaben A-Z sowie Start-Pokémon pro Anlaut)
+         */
         function applyPreset(notify = true, keepValidSelections = false) {
             const presetMap = state.lang === 'de' ? PRESET_IDS_DE : PRESET_IDS_EN;
 
@@ -739,22 +762,23 @@
 
             state.soundsList.forEach(snd => {
                 const candidates = state.bySound[snd] || [];
-                const currentPair = state.selectedSoundPairs[snd];
+                const currentList = state.selectedSoundPokemon[snd];
+                const minNeeded = state.soundVariant === 'same' ? 1 : 2;
 
-                if (
-                    keepValidSelections &&
-                    Array.isArray(currentPair) &&
-                    currentPair[0] &&
-                    candidates.some(c => c.id === currentPair[0].id) &&
-                    (state.soundVariant === 'same' || (currentPair[1] && candidates.some(c => c.id === currentPair[1].id)))
-                ) {
-                    return;
+                if (keepValidSelections && Array.isArray(currentList)) {
+                    const validFiltered = currentList.filter(p => p && candidates.some(c => c.id === p.id));
+                    if (validFiltered.length >= minNeeded) {
+                        state.selectedSoundPokemon[snd] = validFiltered;
+                        return;
+                    }
                 }
 
-                if (candidates.length >= 2) {
-                    state.selectedSoundPairs[snd] = [candidates[0], candidates[1]];
-                } else if (candidates.length === 1) {
-                    state.selectedSoundPairs[snd] = [candidates[0], candidates[0]];
+                if (state.soundVariant === 'same') {
+                    state.selectedSoundPokemon[snd] = candidates.length >= 1 ? [candidates[0]] : [];
+                } else {
+                    state.selectedSoundPokemon[snd] = candidates.length >= 2
+                        ? [candidates[0], candidates[1]]
+                        : (candidates.length === 1 ? [candidates[0]] : []);
                 }
             });
 
@@ -766,27 +790,35 @@
         }
 
         /**
-         * Wählt für jeden Buchstaben bzw. jedes Anlaut-Paar zufällige Pokémon aus
+         * Wählt für jeden Buchstaben bzw. jedes Anlaut-Slot-Set zufällige Pokémon aus
          */
         function randomizeAll() {
             if (state.mode === 'memory' && state.memorySubMode === 'sounds') {
                 state.soundsList.forEach(snd => {
                     const candidates = state.bySound[snd] || [];
-                    if (state.soundVariant === 'same' && candidates.length >= 1) {
-                        const chosen = candidates[Math.floor(Math.random() * candidates.length)];
-                        state.selectedSoundPairs[snd] = [chosen, chosen];
-                    } else if (candidates.length >= 2) {
-                        const idx1 = Math.floor(Math.random() * candidates.length);
-                        let idx2 = Math.floor(Math.random() * (candidates.length - 1));
-                        if (idx2 >= idx1) idx2++;
-                        state.selectedSoundPairs[snd] = [candidates[idx1], candidates[idx2]];
-                    }
+                    const currentCount = (state.selectedSoundPokemon[snd] || []).length || (state.soundVariant === 'same' ? 1 : 2);
+                    const targetCount = Math.min(currentCount, candidates.length);
+                    const shuffled = [...candidates].sort(() => Math.random() - 0.5);
+                    state.selectedSoundPokemon[snd] = shuffled.slice(0, targetCount);
                 });
                 renderControls();
                 renderActiveView();
                 showToast('Zufällige Pokémon für alle Anlaute gewählt!', 'success');
                 return;
             }
+
+            ALPHABET.forEach(letter => {
+                const candidates = state.byLetter[state.lang][letter] || [];
+                if (candidates.length > 0) {
+                    const randIdx = Math.floor(Math.random() * candidates.length);
+                    state.selected[letter] = candidates[randIdx];
+                }
+            });
+
+            renderControls();
+            renderActiveView();
+            showToast('Zufällige Pokémon-Auswahl erstellt!', 'success');
+        }
 
             ALPHABET.forEach(letter => {
                 const candidates = state.byLetter[state.lang][letter] || [];
@@ -918,7 +950,7 @@
         /**
          * Aktualisiert den Zähler der ausgewählten Buchstaben / Anlaute
          */
-        function updateMemoryCounter() {
+function updateMemoryCounter() {
             const counterEl = document.getElementById('memory-selection-counter');
             if (!counterEl) return;
 
@@ -926,9 +958,61 @@
                 const count = state.enabledLetters.size;
                 counterEl.textContent = `${count} von ${ALPHABET.length} Buchstaben aktiv (${count} Paare • ${count * 2} Karten)`;
             } else {
-                const count = state.enabledSounds.size;
-                counterEl.textContent = `${count} von ${state.soundsList.length} Anlauten aktiv (${count} Paare • ${count * 2} Karten)`;
+                const activeSoundsCount = state.enabledSounds.size;
+                let pairCount = 0;
+                state.soundsList.forEach(snd => {
+                    if (state.enabledSounds.has(snd)) {
+                        pairCount += getSoundPairsForSound(snd).length;
+                    }
+                });
+                counterEl.textContent = `${activeSoundsCount} Anlaut${activeSoundsCount === 1 ? '' : 'e'} aktiv (${pairCount} Paare • ${pairCount * 2} Karten)`;
             }
+        }
+
+        function buildMemoryCardsList() {
+            const cards = [];
+
+            if (state.memorySubMode === 'sounds') {
+                state.soundsList.forEach(sound => {
+                    if (!state.enabledSounds.has(sound)) return;
+                    const pairs = getSoundPairsForSound(sound);
+
+                    pairs.forEach(([poke1, poke2]) => {
+                        cards.push({
+                            type: 'sound-pokemon',
+                            sound,
+                            letter: sound,
+                            pokeName: poke1.de,
+                            poke: poke1
+                        });
+                        cards.push({
+                            type: 'sound-pokemon',
+                            sound,
+                            letter: sound,
+                            pokeName: poke2.de,
+                            poke: poke2
+                        });
+                    });
+                });
+                return cards;
+            }
+
+            // Buchstaben-Modus bleibt unverändert
+            ALPHABET.forEach(letter => {
+                if (!state.enabledLetters.has(letter)) return;
+                const poke = state.selected[letter];
+                const pokeName = poke ? poke[state.lang] : letter;
+
+                if (state.memoryVariant === 'letter-pokemon') {
+                    cards.push({ type: 'letter', letter, pokeName, poke });
+                    cards.push({ type: 'pokemon', letter, pokeName, poke });
+                } else {
+                    cards.push({ type: 'combined', letter, pokeName, poke });
+                    cards.push({ type: 'combined', letter, pokeName, poke });
+                }
+            });
+
+            return cards;
         }
 
         /**
@@ -1186,26 +1270,29 @@
             const listBadge = document.getElementById('list-count-badge');
             container.innerHTML = '';
 
-            // FALL 1: Memory-Modus -> Anlaute (2 verschiedene Pokémon oder 2x gleiches Pokémon)
+// FALL 1: Memory-Modus -> Anlaute (mehrere Pokémon / Paare pro Anlaut wählbar)
             if (state.mode === 'memory' && state.memorySubMode === 'sounds') {
                 listHeading.textContent = state.soundVariant === 'same'
                     ? 'Anlaute & Pokémon wählen (2× gleich)'
                     : 'Anlaute & Pokémon-Paare wählen';
                 listBadge.textContent = `${state.enabledSounds.size} / ${state.soundsList.length} aktiv`;
 
+                const minSlots = state.soundVariant === 'same' ? 1 : 2;
+                const stepSlots = state.soundVariant === 'same' ? 1 : 2;
+
                 state.soundsList.forEach(sound => {
                     const candidates = state.bySound[sound] || [];
-                    const pair = state.selectedSoundPairs[sound] || [candidates[0], candidates[1] || candidates[0]];
-                    const poke1 = pair[0];
-                    const poke2 = state.soundVariant === 'same' ? pair[0] : (pair[1] || pair[0]);
+                    if (!Array.isArray(state.selectedSoundPokemon[sound]) || state.selectedSoundPokemon[sound].length === 0) {
+                        state.selectedSoundPokemon[sound] = candidates.slice(0, minSlots);
+                    }
+                    const selectedList = state.selectedSoundPokemon[sound];
                     const isChecked = state.enabledSounds.has(sound);
 
                     if (filterText) {
                         const matchesSound = sound.toLowerCase().includes(filterText);
-                        const matchesPair = (poke1 && poke1.de.toLowerCase().includes(filterText)) ||
-                            (poke2 && poke2.de.toLowerCase().includes(filterText));
+                        const matchesSelected = selectedList.some(p => p && p.de.toLowerCase().includes(filterText));
                         const matchesAny = candidates.some(c => c.de.toLowerCase().includes(filterText));
-                        if (!matchesSound && !matchesPair && !matchesAny) return;
+                        if (!matchesSound && !matchesSelected && !matchesAny) return;
                     }
 
                     const card = document.createElement('div');
@@ -1215,7 +1302,7 @@
                             : 'bg-slate-50/80 border-slate-200 opacity-85 hover:opacity-100'
                     }`;
 
-                    // Kopfzeile: Checkbox + Anlaut-Badge + Zufalls-Button
+                    // Kopfzeile: Checkbox + Anlaut-Badge + Paar-Info + Zufalls-Button
                     const topRow = document.createElement('div');
                     topRow.className = 'flex items-center justify-between gap-2';
 
@@ -1234,9 +1321,10 @@
                     }`;
                     badge.textContent = sound;
 
+                    const pairCount = getSoundPairsForSound(sound).length;
                     const countHint = document.createElement('span');
                     countHint.className = 'text-xs text-slate-500 truncate';
-                    countHint.textContent = `${candidates.length} Pokémon`;
+                    countHint.textContent = `${pairCount} Paar${pairCount === 1 ? '' : 'e'} • ${candidates.length} verf.`;
 
                     leftLabel.appendChild(checkbox);
                     leftLabel.appendChild(badge);
@@ -1252,14 +1340,18 @@
                     topRow.appendChild(diceBtn);
                     card.appendChild(topRow);
 
-                    // Entweder 1 Dropdown (bei "2× gleiches Pokémon") oder 2 Dropdowns (bei "2 verschiedene Pokémon")
-                    const slotsToRender = state.soundVariant === 'same' ? [0] : [0, 1];
-                    const pairSelectors = [];
-
-                    slotsToRender.forEach(slotIndex => {
-                        const currentPoke = slotIndex === 0 ? poke1 : poke2;
+                    // Alle gewählten Pokémon-Slots rendern
+                    selectedList.forEach((currentPoke, slotIndex) => {
                         const subRow = document.createElement('div');
-                        subRow.className = 'flex items-center gap-2 pl-6';
+                        subRow.className = 'flex items-center gap-1.5 pl-6';
+
+                        // Bei "2 verschiedene Pokémon" Paar-Nummer anzeigen
+                        if (state.soundVariant === 'different') {
+                            const pairTag = document.createElement('span');
+                            pairTag.className = 'text-[10px] font-bold text-slate-400 w-6 shrink-0';
+                            pairTag.textContent = `P${Math.floor(slotIndex / 2) + 1}`;
+                            subRow.appendChild(pairTag);
+                        }
 
                         const thumbWrapper = document.createElement('div');
                         thumbWrapper.className = 'w-8 h-8 rounded-md bg-white border border-slate-200 flex items-center justify-center shrink-0 overflow-hidden p-0.5';
@@ -1278,12 +1370,19 @@
                         select.className = 'flex-1 min-w-0 bg-white border border-slate-300 text-slate-800 text-xs sm:text-sm rounded-lg px-2 py-1 focus:outline-none focus:ring-2 focus:ring-blue-500 cursor-pointer';
                         select.setAttribute('aria-label', `Pokémon ${slotIndex + 1} für Anlaut ${sound}`);
 
+                        // Doppelte Auswahl innerhalb desselben Anlauts vermeiden
+                        const usedIdsOther = new Set(
+                            selectedList.filter((_, idx) => idx !== slotIndex).map(p => p && p.id)
+                        );
+
                         candidates.forEach(p => {
                             const opt = document.createElement('option');
                             opt.value = p.id;
                             opt.textContent = `#${String(p.id).padStart(3, '0')} ${p.de}`;
                             if (currentPoke && p.id === currentPoke.id) {
                                 opt.selected = true;
+                            } else if (usedIdsOther.has(p.id)) {
+                                opt.disabled = true;
                             }
                             select.appendChild(opt);
                         });
@@ -1292,79 +1391,85 @@
                             const chosenId = parseInt(e.target.value, 10);
                             const chosenPoke = candidates.find(p => p.id === chosenId);
                             if (chosenPoke) {
-                                if (state.soundVariant === 'same') {
-                                    state.selectedSoundPairs[sound] = [chosenPoke, chosenPoke];
-                                } else {
-                                    const updatedPair = [...(state.selectedSoundPairs[sound] || [poke1, poke2])];
-                                    updatedPair[slotIndex] = chosenPoke;
-                                    const otherSlot = slotIndex === 0 ? 1 : 0;
-                                    if (updatedPair[otherSlot] && updatedPair[otherSlot].id === chosenPoke.id && candidates.length > 1) {
-                                        const alt = candidates.find(p => p.id !== chosenPoke.id);
-                                        if (alt) {
-                                            updatedPair[otherSlot] = alt;
-                                            if (pairSelectors[otherSlot]) {
-                                                pairSelectors[otherSlot].select.value = alt.id;
-                                                pairSelectors[otherSlot].thumbImg.src = alt.spriteUrl;
-                                            }
-                                        }
-                                    }
-                                    state.selectedSoundPairs[sound] = updatedPair;
-                                }
-                                thumbImg.src = chosenPoke.spriteUrl;
+                                state.selectedSoundPokemon[sound][slotIndex] = chosenPoke;
                                 if (!state.enabledSounds.has(sound)) {
                                     state.enabledSounds.add(sound);
-                                    checkbox.checked = true;
-                                    card.className = 'p-2.5 rounded-lg border transition flex flex-col gap-2 bg-emerald-50/60 border-emerald-300';
-                                    badge.className = 'px-2.5 h-7 rounded-md border font-bold text-xs sm:text-sm flex items-center justify-center shrink-0 poster-font bg-emerald-600 text-white border-emerald-700';
-                                    listBadge.textContent = `${state.enabledSounds.size} / ${state.soundsList.length} aktiv`;
                                 }
+                                renderControls();
                                 renderActiveView();
                             }
                         });
 
-                        pairSelectors.push({ select, thumbImg });
                         subRow.appendChild(thumbWrapper);
                         subRow.appendChild(select);
+
+                        // Entfernen-Button, falls mehr als das Minimum gewählt ist
+                        if (selectedList.length > minSlots) {
+                            const removeBtn = document.createElement('button');
+                            removeBtn.type = 'button';
+                            removeBtn.title = state.soundVariant === 'different' ? 'Paar entfernen' : 'Pokémon entfernen';
+                            removeBtn.className = 'w-7 h-7 rounded-md text-slate-400 hover:text-rose-600 hover:bg-rose-50 border border-transparent hover:border-rose-200 flex items-center justify-center shrink-0 transition cursor-pointer';
+                            removeBtn.innerHTML = `<svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>`;
+                            removeBtn.addEventListener('click', () => {
+                                if (state.soundVariant === 'different') {
+                                    // Entfernt das komplette 2er-Paar, damit keine unvollständige Karte übrig bleibt
+                                    const pairStart = Math.floor(slotIndex / 2) * 2;
+                                    state.selectedSoundPokemon[sound].splice(pairStart, 2);
+                                } else {
+                                    state.selectedSoundPokemon[sound].splice(slotIndex, 1);
+                                }
+                                renderControls();
+                                renderActiveView();
+                            });
+                            subRow.appendChild(removeBtn);
+                        }
+
                         card.appendChild(subRow);
                     });
+
+                    // Button zum Hinzufügen weiterer Pokémon / Paare für diesen Anlaut
+                    const usedIds = new Set(selectedList.map(p => p && p.id));
+                    const remaining = candidates.filter(c => !usedIds.has(c.id));
+
+                    if (remaining.length >= stepSlots) {
+                        const addRow = document.createElement('div');
+                        addRow.className = 'pl-6 pt-0.5';
+
+                        const addBtn = document.createElement('button');
+                        addBtn.type = 'button';
+                        addBtn.className = 'text-xs font-medium text-emerald-700 hover:text-emerald-800 hover:bg-emerald-100/70 px-2.5 py-1 rounded-md border border-dashed border-emerald-300 transition flex items-center gap-1 cursor-pointer';
+                        addBtn.innerHTML = `<span>+ ${state.soundVariant === 'different' ? 'Weiteres Paar hinzufügen' : 'Weiteres Pokémon hinzufügen'}</span>`;
+
+                        addBtn.addEventListener('click', () => {
+                            const toAdd = remaining.slice(0, stepSlots);
+                            state.selectedSoundPokemon[sound].push(...toAdd);
+                            if (!state.enabledSounds.has(sound)) {
+                                state.enabledSounds.add(sound);
+                            }
+                            renderControls();
+                            renderActiveView();
+                        });
+
+                        addRow.appendChild(addBtn);
+                        card.appendChild(addRow);
+                    }
 
                     checkbox.addEventListener('change', (e) => {
                         if (e.target.checked) {
                             state.enabledSounds.add(sound);
-                            card.className = 'p-2.5 rounded-lg border transition flex flex-col gap-2 bg-emerald-50/60 border-emerald-300';
-                            badge.className = 'px-2.5 h-7 rounded-md border font-bold text-xs sm:text-sm flex items-center justify-center shrink-0 poster-font bg-emerald-600 text-white border-emerald-700';
                         } else {
                             state.enabledSounds.delete(sound);
-                            card.className = 'p-2.5 rounded-lg border transition flex flex-col gap-2 bg-slate-50/80 border-slate-200 opacity-85 hover:opacity-100';
-                            badge.className = 'px-2.5 h-7 rounded-md border font-bold text-xs sm:text-sm flex items-center justify-center shrink-0 poster-font bg-white text-slate-800 border-slate-300';
                         }
-                        listBadge.textContent = `${state.enabledSounds.size} / ${state.soundsList.length} aktiv`;
+                        renderControls();
                         renderActiveView();
                     });
 
                     diceBtn.addEventListener('click', () => {
-                        if (state.soundVariant === 'same' && candidates.length >= 1) {
-                            const chosen = candidates[Math.floor(Math.random() * candidates.length)];
-                            state.selectedSoundPairs[sound] = [chosen, chosen];
-                            if (pairSelectors[0]) {
-                                pairSelectors[0].select.value = chosen.id;
-                                pairSelectors[0].thumbImg.src = chosen.spriteUrl;
-                            }
-                            renderActiveView();
-                        } else if (candidates.length >= 2) {
-                            const idx1 = Math.floor(Math.random() * candidates.length);
-                            let idx2 = Math.floor(Math.random() * (candidates.length - 1));
-                            if (idx2 >= idx1) idx2++;
-                            const newPair = [candidates[idx1], candidates[idx2]];
-                            state.selectedSoundPairs[sound] = newPair;
-                            [0, 1].forEach(i => {
-                                if (pairSelectors[i]) {
-                                    pairSelectors[i].select.value = newPair[i].id;
-                                    pairSelectors[i].thumbImg.src = newPair[i].spriteUrl;
-                                }
-                            });
-                            renderActiveView();
-                        }
+                        const count = Math.min(selectedList.length, candidates.length);
+                        const shuffled = [...candidates].sort(() => Math.random() - 0.5);
+                        state.selectedSoundPokemon[sound] = shuffled.slice(0, count);
+                        renderControls();
+                        renderActiveView();
                     });
 
                     container.appendChild(card);
@@ -2311,7 +2416,7 @@
             });
 
             // Übertragung an pokemon_memory_game.html (unterstützt sowohl Buchstaben- als auch Anlaut-Modus!)
-            document.getElementById('btn-play-memory').addEventListener('click', () => {
+document.getElementById('btn-play-memory').addEventListener('click', () => {
                 if (state.memorySubMode === 'sounds') {
                     const activeSounds = state.soundsList.filter(s => state.enabledSounds.has(s));
                     if (activeSounds.length === 0) {
@@ -2319,37 +2424,46 @@
                         return;
                     }
 
-                    const payload = {
-                        lang: 'de',
-                        subMode: 'sounds',
-                        soundVariant: state.soundVariant,
-                        variant: 'sound-pokemon',
-                        pairs: activeSounds.length,
-                        showNames: state.memoryShowNames,
-                        sounds: activeSounds,
-                        soundPairs: {},
-                        selected: {}
-                    };
+                    const allPairs = [];
+                    const soundPairsMap = {};
+                    const selectedMap = {};
 
                     activeSounds.forEach(snd => {
-                        const pair = state.selectedSoundPairs[snd] || [];
-                        const firstPoke = pair[0];
-                        const secondPoke = state.soundVariant === 'same' ? pair[0] : (pair[1] || pair[0]);
-                        if (firstPoke && secondPoke) {
-                            payload.soundPairs[snd] = [
+                        const pairs = getSoundPairsForSound(snd);
+                        soundPairsMap[snd] = [];
+
+                        pairs.forEach(([firstPoke, secondPoke], idx) => {
+                            const pairData = [
                                 { id: firstPoke.id, de: firstPoke.de, en: firstPoke.en, sound: snd },
                                 { id: secondPoke.id, de: secondPoke.de, en: secondPoke.en, sound: snd }
                             ];
-                            payload.selected[snd] = {
+                            soundPairsMap[snd].push(...pairData);
+                            allPairs.push({ sound: snd, pairIndex: idx, pokemon: pairData });
+
+                            const slotKey = pairs.length > 1 ? `${snd}_${idx + 1}` : snd;
+                            selectedMap[slotKey] = {
                                 id: firstPoke.id,
                                 de: firstPoke.de,
                                 en: firstPoke.en,
                                 sound: snd,
                                 pairIds: [firstPoke.id, secondPoke.id],
-                                pairPokemon: payload.soundPairs[snd]
+                                pairPokemon: pairData
                             };
-                        }
+                        });
                     });
+
+                    const payload = {
+                        lang: 'de',
+                        subMode: 'sounds',
+                        soundVariant: state.soundVariant,
+                        variant: 'sound-pokemon',
+                        pairs: allPairs.length,
+                        showNames: state.memoryShowNames,
+                        sounds: activeSounds,
+                        soundPairs: soundPairsMap,
+                        allSoundPairs: allPairs,
+                        selected: selectedMap
+                    };
 
                     const encoded = encodeURIComponent(JSON.stringify(payload));
                     window.open(`pokemon_memory_game.html#data=${encoded}`, '_blank');
