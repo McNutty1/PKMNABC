@@ -7,6 +7,7 @@
     <script src="https://cdn.tailwindcss.com"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
     <script src="data/pokemon_data.js"></script>
+    <script src="data/Pokemon_data.js"></script>
     <script src="nav.js"></script>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -204,7 +205,7 @@
             <!-- Rechte Spalte: Kleinbuchstaben (Vorentwicklung) -->
             <div class="flex flex-col gap-2.5 sm:gap-3.5">
                 <div class="text-center pb-0.5">
-                    <span class="inline-block px-3 py-1 rounded-lg bg-amber-50 border border-amber-200 text-amber-900 font-bold text-xs tracking-wide uppercase">
+                    <span class="inline-block px-3 py-1 rounded-lg bg-amber-50 border border-amber-200 text-amber-900 font-bold text-xs tracking-wide lowercase">
                         Kleinbuchstaben (a–z)
                     </span>
                 </div>
@@ -395,8 +396,9 @@
          * innerhalb derselben Entwicklungsreihe, die denselben deutschen Anfangsbuchstaben besitzen.
          */
         function buildEvolutionPairsByLetter(activeList) {
-            const fullSource = Array.isArray(window.POKEMON_DATA) && window.POKEMON_DATA.length > 0
-                ? window.POKEMON_DATA
+            const globalData = window.POKEMON_DATA || window.pokemonData || window.POKEMON_LIST;
+            const fullSource = Array.isArray(globalData) && globalData.length > 0
+                ? globalData
                 : activeList;
 
             const activeIdSet = new Set(activeList.map(p => p.id));
@@ -460,13 +462,17 @@
             let rawList = [];
             if (window.PokemonPoolStore && typeof window.PokemonPoolStore.getPokemonList === 'function') {
                 rawList = await window.PokemonPoolStore.getPokemonList();
-            } else {
-                const fallbackSource = window.POKEMON_DATA || window.POKEMON_CURATED_200 || window.pokemonData;
-                rawList = Array.isArray(fallbackSource) ? fallbackSource : FALLBACK_POKEMON;
+            }
+            if (!Array.isArray(rawList) || rawList.length === 0) {
+                const fallbackSource = window.POKEMON_DATA || window.pokemonData || window.POKEMON_CURATED_200;
+                rawList = Array.isArray(fallbackSource) && fallbackSource.length > 0 ? fallbackSource : FALLBACK_POKEMON;
             }
 
             const poolMode = window.PokemonPoolStore ? window.PokemonPoolStore.getMode() : 'top250';
-            const pairsMap = buildEvolutionPairsByLetter(rawList);
+            let pairsMap = buildEvolutionPairsByLetter(rawList);
+            if (Object.keys(pairsMap).length === 0) {
+                pairsMap = buildEvolutionPairsByLetter(FALLBACK_POKEMON);
+            }
             const letters = Object.keys(pairsMap).sort((a, b) => a.localeCompare(b, 'de'));
 
             const totalPairCount = letters.reduce((sum, l) => sum + pairsMap[l].length, 0);
