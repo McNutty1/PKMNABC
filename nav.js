@@ -336,7 +336,7 @@ window.PokemonPoolStore.ensureDataLoaded();
             <div class="max-w-7xl mx-auto px-4 sm:px-6 py-2 flex items-center justify-between gap-2">
                 <div class="flex items-center gap-2">
                     <a href="index.html" class="flex items-center gap-2 px-2.5 py-1.5 rounded-lg font-bold text-amber-400 hover:text-amber-300 hover:bg-slate-800 transition whitespace-nowrap shrink-0">
-                        <span class="w-6 h-6 rounded-md bg-amber-400 text-slate-900 font-extrabold text-xs flex items-center justify-center shadow-xs">⌂</span>
+                        <span class="w-6 h-6 rounded-md bg-amber-400 text-slate-900 font-extrabold text-xs flex items-center justify-center shadow-xs">🏠</span>
                         <span>Startseite</span>
                     </a>
 
