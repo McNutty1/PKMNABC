@@ -467,7 +467,7 @@
         };
 
         // Anwendungszustand
-const state = {
+        const state = {
             mode: 'poster', // 'poster' oder 'memory'
             memorySubMode: 'letters', // 'letters' (A-Z) oder 'sounds' (Anlaute aus pokemon_data.js)
             soundVariant: 'same', // 'different' (2 verschiedene Pokémon) oder 'same' (2x das gleiche Pokémon)
@@ -715,9 +715,6 @@ const state = {
         }
 
         /**
-         * Lädt die Vorlage (für Buchstaben A-Z sowie Start-Pokémon pro Anlaut)
-         */
-/**
          * Hilfsfunktion: Berechnet die fertigen Kartenpaare für einen Anlaut
          */
         function getSoundPairsForSound(sound) {
@@ -806,19 +803,6 @@ const state = {
                 showToast('Zufällige Pokémon für alle Anlaute gewählt!', 'success');
                 return;
             }
-
-            ALPHABET.forEach(letter => {
-                const candidates = state.byLetter[state.lang][letter] || [];
-                if (candidates.length > 0) {
-                    const randIdx = Math.floor(Math.random() * candidates.length);
-                    state.selected[letter] = candidates[randIdx];
-                }
-            });
-
-            renderControls();
-            renderActiveView();
-            showToast('Zufällige Pokémon-Auswahl erstellt!', 'success');
-        }
 
             ALPHABET.forEach(letter => {
                 const candidates = state.byLetter[state.lang][letter] || [];
@@ -950,7 +934,7 @@ const state = {
         /**
          * Aktualisiert den Zähler der ausgewählten Buchstaben / Anlaute
          */
-function updateMemoryCounter() {
+        function updateMemoryCounter() {
             const counterEl = document.getElementById('memory-selection-counter');
             if (!counterEl) return;
 
@@ -969,6 +953,9 @@ function updateMemoryCounter() {
             }
         }
 
+        /**
+         * Erzeugt die Liste aller Memory-Karten basierend auf aktivem Memory-Submodus (Buchstaben vs. Anlaute)
+         */
         function buildMemoryCardsList() {
             const cards = [];
 
@@ -993,84 +980,6 @@ function updateMemoryCounter() {
                             poke: poke2
                         });
                     });
-                });
-                return cards;
-            }
-
-            // Buchstaben-Modus bleibt unverändert
-            ALPHABET.forEach(letter => {
-                if (!state.enabledLetters.has(letter)) return;
-                const poke = state.selected[letter];
-                const pokeName = poke ? poke[state.lang] : letter;
-
-                if (state.memoryVariant === 'letter-pokemon') {
-                    cards.push({ type: 'letter', letter, pokeName, poke });
-                    cards.push({ type: 'pokemon', letter, pokeName, poke });
-                } else {
-                    cards.push({ type: 'combined', letter, pokeName, poke });
-                    cards.push({ type: 'combined', letter, pokeName, poke });
-                }
-            });
-
-            return cards;
-        }
-
-        /**
-         * Aktualisiert je nach aktivem Modus entweder das Poster oder die Memory-Bögen
-         */
-        function renderActiveView() {
-            const metaLeft = document.getElementById('preview-meta-left');
-            const metaRight = document.getElementById('preview-meta-right');
-
-            if (state.mode === 'poster') {
-                metaLeft.textContent = 'Live-Vorschau (DIN A4 Hochformat • 3×9 Raster)';
-                metaRight.textContent = 'Export-Auflösung: 2480 × 3508 px (300 DPI)';
-                renderPosterPreview();
-            } else {
-                updateMemoryCounter();
-                const cards = buildMemoryCardsList();
-                const frontPages = Math.max(1, Math.ceil(cards.length / 18));
-                const totalPages = cards.length === 0 ? 0 : frontPages + (state.memoryIncludeBacks ? 1 : 0);
-                metaLeft.textContent = cards.length === 0
-                    ? 'Memory-Vorschau (Noch keine Buchstaben/Anlaute ausgewählt)'
-                    : `Memory-Druckbögen (${cards.length} Karten • ${totalPages} DIN-A4-Seite${totalPages > 1 ? 'n' : ''})`;
-                metaRight.textContent = '3×6 Karten pro Blatt • Schnittlinien';
-                renderMemoryPreview();
-            }
-        }
-
-        /**
-         * Erzeugt die Liste aller Memory-Karten basierend auf aktivem Memory-Submodus (Buchstaben vs. Anlaute)
-         */
-        function buildMemoryCardsList() {
-            const cards = [];
-
-            if (state.memorySubMode === 'sounds') {
-                // Anlaut-Modus: Entweder 2 verschiedene Pokémon oder 2x das gleiche Pokémon pro aktiviertem Anlaut
-                state.soundsList.forEach(sound => {
-                    if (!state.enabledSounds.has(sound)) return;
-                    const pair = state.selectedSoundPairs[sound] || [];
-                    const poke1 = pair[0];
-                    const poke2 = state.soundVariant === 'same' ? pair[0] : (pair[1] || pair[0]);
-
-                    if (poke1) {
-                        cards.push({
-                            type: 'sound-pokemon',
-                            sound,
-                            letter: sound,
-                            pokeName: poke1.de,
-                            poke: poke1
-                        });
-                    }
-                    if (poke2) {
-                        cards.push({
-                            type: 'sound-pokemon',
-                            sound,
-                            letter: sound,
-                            pokeName: poke2.de,
-                            poke: poke2
-                        });
-                    }
                 });
                 return cards;
             }
@@ -1114,6 +1023,30 @@ function updateMemoryCounter() {
             });
 
             return cards;
+        }
+
+        /**
+         * Aktualisiert je nach aktivem Modus entweder das Poster oder die Memory-Bögen
+         */
+        function renderActiveView() {
+            const metaLeft = document.getElementById('preview-meta-left');
+            const metaRight = document.getElementById('preview-meta-right');
+
+            if (state.mode === 'poster') {
+                metaLeft.textContent = 'Live-Vorschau (DIN A4 Hochformat • 3×9 Raster)';
+                metaRight.textContent = 'Export-Auflösung: 2480 × 3508 px (300 DPI)';
+                renderPosterPreview();
+            } else {
+                updateMemoryCounter();
+                const cards = buildMemoryCardsList();
+                const frontPages = Math.max(1, Math.ceil(cards.length / 18));
+                const totalPages = cards.length === 0 ? 0 : frontPages + (state.memoryIncludeBacks ? 1 : 0);
+                metaLeft.textContent = cards.length === 0
+                    ? 'Memory-Vorschau (Noch keine Buchstaben/Anlaute ausgewählt)'
+                    : `Memory-Druckbögen (${cards.length} Karten • ${totalPages} DIN-A4-Seite${totalPages > 1 ? 'n' : ''})`;
+                metaRight.textContent = '3×6 Karten pro Blatt • Schnittlinien';
+                renderMemoryPreview();
+            }
         }
 
         /**
@@ -1187,7 +1120,7 @@ function updateMemoryCounter() {
                                 ${nameFooterHtml}
                             `;
                         } else if (cardData.type === 'sound-pokemon') {
-                            // Anlaut-Modus: Zwei verschiedene Pokémon-Karten pro Anlaut (reines Bild, optional Name unten)
+                            // Anlaut-Modus: Pokémon-Karten pro Anlaut (reines Bild, optional Name unten)
                             const imgHtml = cardData.poke
                                 ? `<img src="${cardData.poke.spriteUrl}" alt="${cardData.pokeName}" crossOrigin="anonymous" class="${state.memoryShowNames ? 'max-w-[84%] max-h-[84%]' : 'max-w-[92%] max-h-[92%]'} object-contain drop-shadow-[0_2px_3px_rgba(0,0,0,0.14)]" onerror="this.src='https://placehold.co/200x200/ffffff/334155?text=${encodeURIComponent(cardData.pokeName)}'">`
                                 : '';
@@ -1260,8 +1193,8 @@ function updateMemoryCounter() {
         /**
          * Rendert die Steuerelemente in der linken Spalte:
          * - Im Poster-Modus: 26 Buchstaben A–Z mit Pokémon-Auswahl
-         * - Im Memory-Buchstaben-Modus: 26 Buchstaben A–Z mit Checkbox (standardmäßig deaktiviert) + Pokémon-Auswahl
-         * - Im Memory-Anlaut-Modus: Alle Anlaute aus pokemon_data.js mit Checkbox (standardmäßig deaktiviert) + 2 Pokémon-Dropdowns
+         * - Im Memory-Buchstaben-Modus: 26 Buchstaben A–Z mit Checkbox + Pokémon-Auswahl
+         * - Im Memory-Anlaut-Modus: Alle Anlaute aus pokemon_data.js mit Checkbox + beliebig vielen Pokémon-Paaren
          */
         function renderControls() {
             const container = document.getElementById('alphabet-controls');
@@ -1270,7 +1203,7 @@ function updateMemoryCounter() {
             const listBadge = document.getElementById('list-count-badge');
             container.innerHTML = '';
 
-// FALL 1: Memory-Modus -> Anlaute (mehrere Pokémon / Paare pro Anlaut wählbar)
+            // FALL 1: Memory-Modus -> Anlaute (mehrere Pokémon / Paare pro Anlaut wählbar)
             if (state.mode === 'memory' && state.memorySubMode === 'sounds') {
                 listHeading.textContent = state.soundVariant === 'same'
                     ? 'Anlaute & Pokémon wählen (2× gleich)'
@@ -2416,7 +2349,7 @@ function updateMemoryCounter() {
             });
 
             // Übertragung an pokemon_memory_game.html (unterstützt sowohl Buchstaben- als auch Anlaut-Modus!)
-document.getElementById('btn-play-memory').addEventListener('click', () => {
+            document.getElementById('btn-play-memory').addEventListener('click', () => {
                 if (state.memorySubMode === 'sounds') {
                     const activeSounds = state.soundsList.filter(s => state.enabledSounds.has(s));
                     if (activeSounds.length === 0) {
