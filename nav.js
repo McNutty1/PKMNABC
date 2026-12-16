@@ -109,7 +109,31 @@ const POKEMON_APPS = [
     gradient: 'from-rose-500 to-amber-500',
     accentText: 'text-rose-700',
     accentBg: 'bg-rose-50 border-rose-200'
-	}	
+	},{
+    id: 'english-arena',
+    title: 'Pokémon English Arena',
+    shortTitle: 'English Arena',
+    description: 'Englische Namen, Sätze & Spelling üben.',
+    image: 'images/preview-english.png',
+    href: 'pokemon_english_arena.html',
+    category: 'Englisch',
+    badge: '🇬🇧',
+    gradient: 'from-indigo-500 to-sky-600',
+    accentText: 'text-indigo-700',
+    accentBg: 'bg-indigo-50 border-indigo-200'
+},{
+    id: 'preschool-reading',
+    title: 'Pokémon Buchstaben-Spaß',
+    shortTitle: 'Vorschul-Lesen',
+    description: 'Anlaute hören, Silben klatschen & erste Buchstaben.',
+    image: 'images/preview-preschool.png',
+    href: 'pokemon_preschool_reading.html',
+    category: 'Vorschule',
+    badge: '🐣',
+    gradient: 'from-amber-400 to-yellow-500',
+    accentText: 'text-amber-800',
+    accentBg: 'bg-amber-50 border-amber-200'
+}	
 ];
 /**
  * Zentrale Daten-Verwaltung (ausschließlich über lokale pokemon_data.js):
