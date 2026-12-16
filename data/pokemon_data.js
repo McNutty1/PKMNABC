@@ -964,7 +964,7 @@ window.POKEMON_DATA = [
     "id": 121,
     "de": "Starmie",
     "en": "Starmie",
-    "sound": "[ʃ]",
+    "sound": "[s]",
     "top250": true,
     "popularityRank": null
   },
@@ -996,7 +996,7 @@ window.POKEMON_DATA = [
     "id": 125,
     "de": "Elektek",
     "en": "Electabuzz",
-    "sound": "[ɛ]",
+    "sound": "[e]",
     "top250": true,
     "popularityRank": null
   },
@@ -1060,7 +1060,7 @@ window.POKEMON_DATA = [
     "id": 133,
     "de": "Evoli",
     "en": "Eevee",
-    "sound": "[ɛ]",
+    "sound": "[e]",
     "top250": true,
     "popularityRank": 20
   },
@@ -1788,7 +1788,7 @@ window.POKEMON_DATA = [
     "id": 224,
     "de": "Octillery",
     "en": "Octillery",
-    "sound": "[o]",
+    "sound": "[ɔ]",
     "top250": null,
     "popularityRank": null
   },
@@ -1908,7 +1908,7 @@ window.POKEMON_DATA = [
     "id": 239,
     "de": "Elekid",
     "en": "Elekid",
-    "sound": "[ɛ]",
+    "sound": "[e]",
     "top250": null,
     "popularityRank": null
   },
@@ -2396,7 +2396,7 @@ window.POKEMON_DATA = [
     "id": 300,
     "de": "Eneco",
     "en": "Skitty",
-    "sound": "[ɛ]",
+    "sound": "[e]",
     "top250": null,
     "popularityRank": null
   },
@@ -2404,7 +2404,7 @@ window.POKEMON_DATA = [
     "id": 301,
     "de": "Enekoro",
     "en": "Delcatty",
-    "sound": "[ɛ]",
+    "sound": "[e]",
     "top250": null,
     "popularityRank": null
   },
@@ -2820,7 +2820,7 @@ window.POKEMON_DATA = [
     "id": 353,
     "de": "Shuppet",
     "en": "Shuppet",
-    "sound": "[​ʃ]",
+    "sound": "[ʃ]",
     "top250": null,
     "popularityRank": null
   },
@@ -3092,7 +3092,7 @@ window.POKEMON_DATA = [
     "id": 387,
     "de": "Chelast",
     "en": "Turtwig",
-    "sound": "[t​ʃ]",
+    "sound": "[tʃ]",
     "top250": true,
     "popularityRank": null
   },
@@ -3100,7 +3100,7 @@ window.POKEMON_DATA = [
     "id": 388,
     "de": "Chelcarain",
     "en": "Grotle",
-    "sound": "[t​ʃ]",
+    "sound": "[tʃ]",
     "top250": null,
     "popularityRank": null
   },
@@ -3108,7 +3108,7 @@ window.POKEMON_DATA = [
     "id": 389,
     "de": "Chelterrar",
     "en": "Torterra",
-    "sound": "[t​ʃ]",
+    "sound": "[tʃ]",
     "top250": true,
     "popularityRank": null
   },
@@ -3164,7 +3164,7 @@ window.POKEMON_DATA = [
     "id": 396,
     "de": "Staralili",
     "en": "Starly",
-    "sound": "[ʃ]",
+    "sound": "[s]",
     "top250": null,
     "popularityRank": null
   },
@@ -3172,7 +3172,7 @@ window.POKEMON_DATA = [
     "id": 397,
     "de": "Staravia",
     "en": "Staravia",
-    "sound": "[ʃ]",
+    "sound": "[s]",
     "top250": null,
     "popularityRank": null
   },
@@ -3180,7 +3180,7 @@ window.POKEMON_DATA = [
     "id": 398,
     "de": "Staraptor",
     "en": "Staraptor",
-    "sound": "[ʃ]",
+    "sound": "[s]",
     "top250": true,
     "popularityRank": null
   },
@@ -3444,7 +3444,7 @@ window.POKEMON_DATA = [
     "id": 431,
     "de": "Charmian",
     "en": "Glameow",
-    "sound": "[t​ʃ]",
+    "sound": "[tʃ]",
     "top250": null,
     "popularityRank": null
   },
@@ -3452,7 +3452,7 @@ window.POKEMON_DATA = [
     "id": 432,
     "de": "Shnurgarst",
     "en": "Purugly",
-    "sound": "[​ʃ]",
+    "sound": "[ʃ]",
     "top250": null,
     "popularityRank": null
   },
@@ -3668,7 +3668,7 @@ window.POKEMON_DATA = [
     "id": 459,
     "de": "Shnebedeck",
     "en": "Snover",
-    "sound": "[​ʃ]",
+    "sound": "[ʃ]",
     "top250": true,
     "popularityRank": null
   },
@@ -3724,7 +3724,7 @@ window.POKEMON_DATA = [
     "id": 466,
     "de": "Elevoltek",
     "en": "Electivire",
-    "sound": "[ɛ]",
+    "sound": "[e]",
     "top250": true,
     "popularityRank": null
   },
@@ -3932,7 +3932,7 @@ window.POKEMON_DATA = [
     "id": 492,
     "de": "Shaymin",
     "en": "Shaymin",
-    "sound": "[​ʃ]",
+    "sound": "[ʃ]",
     "top250": true,
     "popularityRank": null
   },
@@ -4004,7 +4004,7 @@ window.POKEMON_DATA = [
     "id": 501,
     "de": "Ottaro",
     "en": "Oshawott",
-    "sound": "[o]", //kurzes o?
+    "sound": "[ɔ]", 
     "top250": true,
     "popularityRank": null
   },
@@ -4172,7 +4172,7 @@ window.POKEMON_DATA = [
     "id": 522,
     "de": "Elezeba",
     "en": "Blitzle",
-    "sound": "[ɛ]",
+    "sound": "[e]",
     "top250": true,
     "popularityRank": null
   },
@@ -4372,7 +4372,7 @@ window.POKEMON_DATA = [
     "id": 547,
     "de": "Elfun",
     "en": "Whimsicott",
-    "sound": "[e]",
+    "sound": "[ɛ]",
     "top250": true,
     "popularityRank": null
   },
@@ -4484,7 +4484,7 @@ window.POKEMON_DATA = [
     "id": 561,
     "de": "Symvolara",
     "en": "Sigilyph",
-    "sound": "[s]",
+    "sound": "[z]",
     "top250": null,
     "popularityRank": null
   },
@@ -4500,7 +4500,7 @@ window.POKEMON_DATA = [
     "id": 563,
     "de": "Echnatoll",
     "en": "Cofagrigus",
-    "sound": "[e]",
+    "sound": "[ɛ]",
     "top250": null,
     "popularityRank": null
   },
@@ -4580,7 +4580,7 @@ window.POKEMON_DATA = [
     "id": 573,
     "de": "Chillabell",
     "en": "Cinccino",
-    "sound": "[t​ʃ]",
+    "sound": "[tʃ]",
     "top250": null,
     "popularityRank": null
   },
@@ -4652,7 +4652,7 @@ window.POKEMON_DATA = [
     "id": 582,
     "de": "Gelatini",
     "en": "Vanillite",
-    "sound": "[ʒ]",
+    "sound": "[​ʒ]",
     "top250": null,
     "popularityRank": null
   },
@@ -4660,7 +4660,7 @@ window.POKEMON_DATA = [
     "id": 583,
     "de": "Gelatroppo",
     "en": "Vanillish",
-    "sound": "[ʒ]",
+    "sound": "[​ʒ]",
     "top250": null,
     "popularityRank": null
   },
@@ -4668,7 +4668,7 @@ window.POKEMON_DATA = [
     "id": 584,
     "de": "Gelatwino",
     "en": "Vanilluxe",
-    "sound": "[ʒ]",
+    "sound": "[​ʒ]",
     "top250": null,
     "popularityRank": null
   },
@@ -4884,7 +4884,7 @@ window.POKEMON_DATA = [
     "id": 611,
     "de": "Sharfax",
     "en": "Fraxure",
-    "sound": "[​ʃ]",
+    "sound": "[ʃ]",
     "top250": null,
     "popularityRank": null
   },
@@ -4964,7 +4964,7 @@ window.POKEMON_DATA = [
     "id": 621,
     "de": "Shardrago",
     "en": "Druddigon",
-    "sound": "[​ʃ]",
+    "sound": "[ʃ]",
     "top250": null,
     "popularityRank": null
   },
@@ -5380,7 +5380,7 @@ window.POKEMON_DATA = [
     "id": 673,
     "de": "Chevrumm",
     "en": "Gogoat",
-    "sound": "[t​ʃ]",
+    "sound": "[tʃ]",
     "top250": null,
     "popularityRank": null
   },
@@ -5732,7 +5732,7 @@ window.POKEMON_DATA = [
     "id": 717,
     "de": "Yveltal",
     "en": "Yveltal",
-    "sound": "[j]",
+    "sound": "[i]",
     "top250": true,
     "popularityRank": null
   },
@@ -6932,7 +6932,7 @@ window.POKEMON_DATA = [
     "id": 867,
     "de": "Oghnatoll",
     "en": "Runerigus",
-    "sound": "[o]",
+    "sound": "[ɔ]",
     "top250": null,
     "popularityRank": null
   },
