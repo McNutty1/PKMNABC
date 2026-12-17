@@ -96,8 +96,19 @@ const POKEMON_APPS = [
         gradient: 'from-amber-500 to-orange-600',
         accentText: 'text-amber-700',
         accentBg: 'bg-amber-50 border-amber-200'
-    },
-	{
+    },{
+    id: 'preschool-reading',
+    title: 'Buchstaben Arena',
+    shortTitle: 'Buchstaben Arena',
+    description: 'Anlaute hören, Silben klatschen & erste Buchstaben.',
+    image: 'images/preview-preschool.png',
+    href: 'pokemon_preschool_reading.html',
+    category: 'Vorschule',
+    badge: '🐣',
+    gradient: 'from-amber-400 to-yellow-500',
+    accentText: 'text-amber-800',
+    accentBg: 'bg-amber-50 border-amber-200'
+},{
     id: 'math-arena',
     title: 'Mathe Arena',
     shortTitle: 'Mathe Arena',
@@ -121,18 +132,6 @@ const POKEMON_APPS = [
     gradient: 'from-indigo-500 to-sky-600',
     accentText: 'text-indigo-700',
     accentBg: 'bg-indigo-50 border-indigo-200'
-},{
-    id: 'preschool-reading',
-    title: 'Buchstaben Arena',
-    shortTitle: 'Buchstaben Arena',
-    description: 'Anlaute hören, Silben klatschen & erste Buchstaben.',
-    image: 'images/preview-preschool.png',
-    href: 'pokemon_preschool_reading.html',
-    category: 'Vorschule',
-    badge: '🐣',
-    gradient: 'from-amber-400 to-yellow-500',
-    accentText: 'text-amber-800',
-    accentBg: 'bg-amber-50 border-amber-200'
 },{
     id: 'geo-arena',
     title: 'Geografie Arena',
