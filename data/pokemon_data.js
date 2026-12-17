@@ -4,7 +4,7 @@ window.POKEMON_DATA = [
   { "id": 2, "de": "Bisaknosp", "en": "Ivysaur", "sound": "[b]", "top250": true, "popularityRank": null, "preevolutionId": 1 },
   { "id": 3, "de": "Bisaflor", "en": "Venusaur", "sound": "[b]", "top250": true, "popularityRank": null, "preevolutionId": 2 },
   { "id": 4, "de": "Glumanda", "en": "Charmander", "sound": "[g]", "top250": true, "popularityRank": null, "preevolutionId": null },
-  { "id": 5, "de": "Glutexo", "en": "Charmeleon", "sound": "[g]", "top250": null, "popularityRank": null, "preevolutionId": 4 },
+  { "id": 5, "de": "Glutexo", "en": "Charmeleon", "sound": "[g]", "top250": true, "popularityRank": null, "preevolutionId": 4 },
   { "id": 6, "de": "Glurak", "en": "Charizard", "sound": "[g]", "top250": true, "popularityRank": 1, "preevolutionId": 5 },
   { "id": 7, "de": "Schiggy", "en": "Squirtle", "sound": "[ʃ]", "top250": true, "popularityRank": null, "preevolutionId": null },
   { "id": 8, "de": "Schillok", "en": "Wartortle", "sound": "[ʃ]", "top250": true, "popularityRank": null, "preevolutionId": 7 },
