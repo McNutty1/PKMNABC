@@ -151,7 +151,7 @@ const POKEMON_APPS = [
     description: 'Schaue dir Pokémon und die Entwicklungen an.',
     image: 'images/preview-db.png',
     href: 'pokemon_data_manager.html',
-    category: 'Liste',
+    category: 'Kreativ-Tool',
     badge: '🦖',
     gradient: 'from-teal-500 to-cyan-600',
     accentText: 'text-teal-700',
