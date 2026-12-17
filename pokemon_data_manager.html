@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>Pokémon Datenbank-Manager</title>
+    <title>Pokémon Datenbank-Manager – pokemon_data.js</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <script src="data/pokemon_data.js"></script>
     <script src="nav.js"></script>
@@ -11,21 +11,11 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Questrial&display=swap" rel="stylesheet">
 
-    <!-- iOS Home-Bildschirm Icons (Apple Touch Icons) -->
+    <!-- iOS Home-Bildschirm Icons & Favicons -->
     <link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png">
-    <link rel="apple-touch-icon" sizes="167x167" href="icons/apple-touch-icon-167x167.png">
-    <link rel="apple-touch-icon" sizes="152x152" href="icons/apple-touch-icon-152x152.png">
-    <link rel="apple-touch-icon" sizes="120x120" href="icons/apple-touch-icon-120x120.png">
-
-    <!-- Web-App Name & Statusleiste unter iOS -->
-    <meta name="apple-mobile-web-app-capable" content="yes">
-    <meta name="apple-mobile-web-app-status-bar-style" content="default">
-    <meta name="apple-mobile-web-app-title" content="Pokémon-Liste">
-
-    <!-- Standard Favicons -->
     <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32x32.png">
-    <link rel="icon" type="image/png" sizes="16x16" href="icons/favicon-16x16.png">
     <link rel="shortcut icon" href="icons/favicon.ico" type="image/x-icon">
+
     <style>
         body {
             font-family: 'Inter', sans-serif;
@@ -82,6 +72,30 @@
                                 [b]
                             </button>
                         </div>
+
+                        <!-- Typen-Badges -->
+                        <div class="space-y-1.5">
+                            <span class="text-xs font-bold text-slate-500 uppercase tracking-wider block">Typ</span>
+                            <div id="modal-types-container" class="flex flex-wrap items-center justify-center sm:justify-start gap-2">
+                                <!-- Dynamische Typ-Badges -->
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Typ-Schwächen, Resistenzen & Immunitäten -->
+                <div id="modal-type-matchups" class="pt-5 border-t border-slate-200 space-y-3 hidden">
+                    <div id="modal-weaknesses-wrap" class="space-y-1.5 hidden">
+                        <span class="text-xs font-semibold text-rose-700">Schwächen (sehr effektiv)</span>
+                        <div id="modal-weaknesses-list" class="flex flex-wrap gap-1.5"></div>
+                    </div>
+                    <div id="modal-resistances-wrap" class="space-y-1.5 hidden">
+                        <span class="text-xs font-semibold text-emerald-700">Resistenzen (nicht sehr effektiv)</span>
+                        <div id="modal-resistances-list" class="flex flex-wrap gap-1.5"></div>
+                    </div>
+                    <div id="modal-immunities-wrap" class="space-y-1.5 hidden">
+                        <span class="text-xs font-semibold text-slate-600">Immunitäten (keine Wirkung)</span>
+                        <div id="modal-immunities-list" class="flex flex-wrap gap-1.5"></div>
                     </div>
                 </div>
 
@@ -129,6 +143,19 @@
                     <div id="sound-chips-container" class="flex flex-wrap gap-2">
                         <!-- Dynamische Anlaut-Chips -->
                     </div>
+                </div>
+
+                <!-- Bereich 1b: Typ-Filter (Einfachauswahl) -->
+                <div class="space-y-2.5 pt-4 border-t border-slate-200">
+                    <div class="flex items-center justify-between">
+                        <h3 class="text-sm font-bold text-slate-900">Nach Typ filtern</h3>
+                        <button id="btn-type-reset" type="button" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold border border-slate-200 cursor-pointer hidden">
+                            Alle Typen
+                        </button>
+                    </div>
+                    <select id="filter-type" aria-label="Nach Typ filtern" class="w-full bg-slate-50 border-2 border-slate-200 text-slate-800 text-sm font-semibold rounded-xl px-3.5 py-2.5 focus:bg-white focus:outline-none focus:border-blue-500 cursor-pointer">
+                        <option value="all">Alle Typen</option>
+                    </select>
                 </div>
 
                 <!-- Bereich 2: Sichtbare Pokémon umschalten -->
@@ -186,7 +213,7 @@
 
                 <!-- Großer Button zum Öffnen des FlyOver-Menüs -->
                 <button id="btn-open-flyover" type="button" class="px-4 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-semibold text-sm flex items-center gap-2 transition cursor-pointer shadow-xs shrink-0">
-                    <span>☰</span>
+                    <span>☰ Filter &amp; Export</span>
                     <span id="active-sound-badge" class="hidden px-2 py-0.5 rounded-full bg-amber-400 text-slate-950 text-xs font-bold">0</span>
                 </button>
             </div>
@@ -194,7 +221,7 @@
             <!-- Zeile 2: Große Suchleiste + ⭐/🌐 Filter -->
             <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5">
                 <div class="relative flex-1">
-                    <input id="search-input" type="text" placeholder="Buchstabe (z.B. B) oder Name / #Nummer eingeben..." class="w-full pl-11 pr-11 py-3 rounded-2xl bg-slate-50 border-2 border-slate-200 text-base sm:text-lg font-medium focus:bg-white focus:outline-none focus:border-blue-500 transition">
+                    <input id="search-input" type="text" placeholder="Name oder Nummer eingeben..." class="w-full pl-11 pr-11 py-3 rounded-2xl bg-slate-50 border-2 border-slate-200 text-base sm:text-lg font-medium focus:bg-white focus:outline-none focus:border-blue-500 transition">
                     <svg class="w-5 h-5 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
                     <button id="btn-clear-search" type="button" aria-label="Suche löschen" class="hidden absolute right-3 top-1/2 -translate-y-1/2 w-8 h-8 rounded-full bg-slate-200 hover:bg-slate-300 text-slate-600 font-bold text-sm items-center justify-center cursor-pointer">
                         ✕
@@ -217,6 +244,7 @@
         <!-- Kompakte Info-Leiste -->
         <div class="flex flex-wrap items-center justify-between gap-2 text-xs sm:text-sm text-slate-500 px-1">
             <span id="visible-count-info">Lade Pokémon-Daten...</span>
+            <span>Kachel antippen für Details • ⭐ / 🌐 zum Wechseln</span>
         </div>
 
         <!-- Container für große, kindgerechte Pokémon-Karten -->
@@ -233,20 +261,236 @@
     <script>
         // Kleiner Fallback, falls data/pokemon_data.js im Preview nicht direkt erreichbar ist
         const FALLBACK_POKEMON = [
-            { id: 1, de: "Bisasam", en: "Bulbasaur", sound: "[b]", top250: true, popularityRank: 13, preevolutionId: null },
-            { id: 2, de: "Bisaknosp", en: "Ivysaur", sound: "[b]", top250: true, popularityRank: null, preevolutionId: 1 },
-            { id: 3, de: "Bisaflor", en: "Venusaur", sound: "[b]", top250: true, popularityRank: null, preevolutionId: 2 },
-            { id: 4, de: "Glumanda", en: "Charmander", sound: "[g]", top250: true, popularityRank: null, preevolutionId: null },
-            { id: 5, de: "Glutexo", en: "Charmeleon", sound: "[g]", top250: null, popularityRank: null, preevolutionId: 4 },
-            { id: 6, de: "Glurak", en: "Charizard", sound: "[g]", top250: true, popularityRank: 1, preevolutionId: 5 },
-            { id: 7, de: "Schiggy", en: "Squirtle", sound: "[ʃ]", top250: true, popularityRank: null, preevolutionId: null },
-            { id: 8, de: "Schillok", en: "Wartortle", sound: "[ʃ]", top250: true, popularityRank: null, preevolutionId: 7 },
-            { id: 9, de: "Turtok", en: "Blastoise", sound: "[t]", top250: true, popularityRank: null, preevolutionId: 8 },
-            { id: 25, de: "Pikachu", en: "Pikachu", sound: "[p]", top250: true, popularityRank: 19, preevolutionId: 172 },
-            { id: 26, de: "Raichu", en: "Raichu", sound: "[r]", top250: true, popularityRank: null, preevolutionId: 25 },
-            { id: 172, de: "Pichu", en: "Pichu", sound: "[p]", top250: true, popularityRank: null, preevolutionId: null }
+            { id: 1, de: "Bisasam", en: "Bulbasaur", sound: "[b]", types: ["grass", "poison"], top250: true, popularityRank: 13, preevolutionId: null },
+            { id: 2, de: "Bisaknosp", en: "Ivysaur", sound: "[b]", types: ["grass", "poison"], top250: true, popularityRank: null, preevolutionId: 1 },
+            { id: 3, de: "Bisaflor", en: "Venusaur", sound: "[b]", types: ["grass", "poison"], top250: true, popularityRank: null, preevolutionId: 2 },
+            { id: 4, de: "Glumanda", en: "Charmander", sound: "[g]", types: ["fire"], top250: true, popularityRank: null, preevolutionId: null },
+            { id: 5, de: "Glutexo", en: "Charmeleon", sound: "[g]", types: ["fire"], top250: null, popularityRank: null, preevolutionId: 4 },
+            { id: 6, de: "Glurak", en: "Charizard", sound: "[g]", types: ["fire", "flying"], top250: true, popularityRank: 1, preevolutionId: 5 },
+            { id: 7, de: "Schiggy", en: "Squirtle", sound: "[ʃ]", types: ["water"], top250: true, popularityRank: null, preevolutionId: null },
+            { id: 8, de: "Schillok", en: "Wartortle", sound: "[ʃ]", types: ["water"], top250: true, popularityRank: null, preevolutionId: 7 },
+            { id: 9, de: "Turtok", en: "Blastoise", sound: "[t]", types: ["water"], top250: true, popularityRank: null, preevolutionId: 8 },
+            { id: 25, de: "Pikachu", en: "Pikachu", sound: "[p]", types: ["electric"], top250: true, popularityRank: 19, preevolutionId: 172 },
+            { id: 26, de: "Raichu", en: "Raichu", sound: "[r]", types: ["electric"], top250: true, popularityRank: null, preevolutionId: 25 },
+            { id: 172, de: "Pichu", en: "Pichu", sound: "[p]", types: ["electric"], top250: true, popularityRank: null, preevolutionId: null }
         ];
 
+        // Deutsche Typ-Namen & Farben
+        const TYPE_META = {
+            normal:   { de: "Normal",   bg: "bg-stone-200",   text: "text-stone-800",  border: "border-stone-300" },
+            fire:     { de: "Feuer",    bg: "bg-orange-500",  text: "text-white",      border: "border-orange-600" },
+            water:    { de: "Wasser",   bg: "bg-blue-500",    text: "text-white",      border: "border-blue-600" },
+            electric: { de: "Elektro",  bg: "bg-amber-400",   text: "text-amber-950",  border: "border-amber-500" },
+            grass:    { de: "Pflanze",  bg: "bg-emerald-500", text: "text-white",      border: "border-emerald-600" },
+            ice:      { de: "Eis",      bg: "bg-cyan-300",    text: "text-cyan-950",   border: "border-cyan-400" },
+            fighting: { de: "Kampf",    bg: "bg-red-700",     text: "text-white",      border: "border-red-800" },
+            poison:   { de: "Gift",     bg: "bg-purple-600",  text: "text-white",      border: "border-purple-700" },
+            ground:   { de: "Boden",    bg: "bg-amber-600",   text: "text-white",      border: "border-amber-700" },
+            flying:   { de: "Flug",     bg: "bg-indigo-400",  text: "text-white",      border: "border-indigo-500" },
+            psychic:  { de: "Psycho",   bg: "bg-pink-500",    text: "text-white",      border: "border-pink-600" },
+            bug:      { de: "Käfer",    bg: "bg-lime-500",    text: "text-lime-950",   border: "border-lime-600" },
+            rock:     { de: "Gestein",  bg: "bg-yellow-700",  text: "text-white",      border: "border-yellow-800" },
+            ghost:    { de: "Geist",    bg: "bg-violet-700",  text: "text-white",      border: "border-violet-800" },
+            dragon:   { de: "Drache",   bg: "bg-indigo-700",  text: "text-white",      border: "border-indigo-800" },
+            dark:     { de: "Unlicht",  bg: "bg-neutral-800", text: "text-white",      border: "border-neutral-900" },
+            steel:    { de: "Stahl",    bg: "bg-slate-400",   text: "text-slate-950",  border: "border-slate-500" },
+            fairy:    { de: "Fee",      bg: "bg-rose-300",    text: "text-rose-950",   border: "border-rose-400" }
+        };
+
+        // Verteidigungs-Effektivität (Schadensmultiplikator je Angreifer-Typ)
+        const TYPE_DEFENSE_CHART = {
+            normal:   { fighting: 2, ghost: 0 },
+            fire:     { fire: 0.5, water: 2, grass: 0.5, ice: 0.5, ground: 2, bug: 0.5, rock: 2, steel: 0.5, fairy: 0.5 },
+            water:    { fire: 0.5, water: 0.5, electric: 2, grass: 2, ice: 0.5, steel: 0.5 },
+            electric: { electric: 0.5, ground: 2, flying: 0.5, steel: 0.5 },
+            grass:    { fire: 2, water: 0.5, electric: 0.5, grass: 0.5, ice: 2, poison: 2, ground: 0.5, flying: 2, bug: 2 },
+            ice:      { fire: 2, ice: 0.5, fighting: 2, rock: 2, steel: 2 },
+            fighting: { flying: 2, psychic: 2, bug: 0.5, rock: 0.5, dark: 0.5, fairy: 2 },
+            poison:   { grass: 0.5, fighting: 0.5, poison: 0.5, ground: 2, psychic: 2, bug: 0.5, fairy: 0.5 },
+            ground:   { water: 2, electric: 0, grass: 2, ice: 2, poison: 0.5, rock: 0.5 },
+            flying:   { electric: 2, grass: 0.5, ice: 2, fighting: 0.5, ground: 0, bug: 0.5, rock: 2 },
+            psychic:  { fighting: 0.5, psychic: 0.5, bug: 2, ghost: 2, dark: 2 },
+            bug:      { fire: 2, grass: 0.5, fighting: 0.5, ground: 0.5, flying: 2, rock: 2 },
+            rock:     { normal: 0.5, fire: 0.5, water: 2, grass: 2, fighting: 2, poison: 0.5, ground: 2, flying: 0.5, steel: 2 },
+            ghost:    { normal: 0, fighting: 0, poison: 0.5, bug: 0.5, ghost: 2, dark: 2 },
+            dragon:   { fire: 0.5, water: 0.5, electric: 0.5, grass: 0.5, ice: 2, dragon: 2, fairy: 2 },
+            dark:     { fighting: 2, psychic: 0, bug: 2, ghost: 0.5, dark: 0.5, fairy: 2 },
+            steel:    { normal: 0.5, fire: 2, grass: 0.5, ice: 0.5, fighting: 2, poison: 0, ground: 2, flying: 0.5, psychic: 0.5, bug: 0.5, rock: 0.5, dragon: 0.5, steel: 0.5, fairy: 0.5 },
+            fairy:    { fighting: 0.5, poison: 2, bug: 0.5, dragon: 0, dark: 0.5, steel: 2 }
+        };
+
+        // Kompakte Inline-SVG-Symbole für alle 18 Typen (angelehnt an die offiziellen Typ-Icons)
+        const TYPE_ICON_PATHS = {
+            normal:   '<circle cx="12" cy="12" r="7" fill="none" stroke="currentColor" stroke-width="2.6"/><circle cx="12" cy="12" r="3" fill="currentColor"/>',
+            fighting: '<path fill="currentColor" d="M7 11V7a1.5 1.5 0 013 0v3h1V6a1.5 1.5 0 013 0v4h1V7a1.5 1.5 0 013 0v6c0 3.5-2.5 6-6 6s-6-2.5-6-6v-2a1 1 0 011-1h0z"/>',
+            flying:   '<path fill="currentColor" d="M4 17c4-6 9-10 16-11-3 3-4.5 6-5 9 1.5-1 3-1.5 4.5-1.5-3.5 3-7 4.5-11 4.5-.8 0-1.6-.1-2.5-.2L4 17z"/>',
+            poison:   '<circle cx="9.5" cy="9" r="3.5" fill="currentColor"/><circle cx="16.5" cy="11.5" r="2" fill="currentColor"/><path fill="currentColor" d="M4 19c1.5-2.5 4.5-3.5 8-3.5s6.5 1 8 3.5H4z"/>',
+            ground:   '<path fill="currentColor" d="M12 11l8 4-8 4-8-4 8-4zm-4-4.5a1.5 1.5 0 110 3 1.5 1.5 0 010-3zm8-1a1.5 1.5 0 110 3 1.5 1.5 0 010-3z"/>',
+            rock:     '<polygon fill="currentColor" points="12,3 19,7 20,15 14,20 7,19 4,12 7,6"/>',
+            bug:      '<ellipse cx="12" cy="13.5" rx="6" ry="7" fill="currentColor"/><line x1="12" y1="6.5" x2="12" y2="20.5" stroke="#000" stroke-opacity="0.25" stroke-width="1.5"/>',
+            ghost:    '<path fill="currentColor" d="M12 4a7 7 0 00-7 7v8l2.5-2 2.5 2 2-2 2 2 2.5-2 2.5 2v-8a7 7 0 00-7-7zm-2.5 7.5a1.3 1.3 0 110-2.6 1.3 1.3 0 010 2.6zm5 0a1.3 1.3 0 110-2.6 1.3 1.3 0 010 2.6z"/>',
+            steel:    '<polygon fill="currentColor" points="12,3 20,8 17,18 7,18 4,8"/><circle cx="12" cy="11.5" r="2.5" fill="#000" fill-opacity="0.2"/>',
+            fire:     '<path fill="currentColor" d="M12.5 3c1.5 3.5-1 5.5 1 7.5 1-1 1.5-2 1.5-3.5 3 2.5 4.5 5.5 3.5 9A6.5 6.5 0 0112 21a6.5 6.5 0 01-6.5-6.5c0-3.5 2.5-6.5 5.5-8.5.5 1 1 2 1.5 2.5 0-2 0-4 0-5.5z"/>',
+            water:    '<path fill="currentColor" d="M12 3.5C9 8 6 11.2 6 14.5a6 6 0 0012 0c0-3.3-3-6.5-6-11z"/>',
+            grass:    '<path fill="currentColor" d="M5 19c0-5 2-10 4-14-.5 5-.2 9.5 1 14H5zm5.5 0c.5-4.5 1.8-9 3.5-12.5 0 4.5.3 8.5 1.2 12.5h-4.7zm5.5 0c1-3.5 2.5-7 4-9.5-.2 3.5-.5 6.5-1.2 9.5H16z"/>',
+            electric: '<polygon fill="currentColor" points="13.5,3 6,13.5 11.5,13.5 10,21 18,10.5 12.5,10.5"/>',
+            psychic:  '<polygon fill="currentColor" points="12,3 15,8 20.5,8.5 17,13 18.5,18.5 12,16.5 5.5,18.5 7,13 3.5,8.5 9,8"/>',
+            ice:      '<path fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" d="M12 3v18M4.2 7.5l15.6 9M19.8 7.5l-15.6 9"/><circle cx="12" cy="12" r="2.2" fill="currentColor"/>',
+            dragon:   '<path fill="currentColor" d="M12 3l3 4 4-1-2 5 2 3-3 5-4-2-4 2-3-5 2-3-2-5 4 1 3-4z"/>',
+            dark:     '<path fill="currentColor" d="M15.5 4.5A8 8 0 1019.5 16a6.2 6.2 0 11-4-11.5z"/>',
+            fairy:    '<path fill="currentColor" d="M12 11c-2.5-4.5-6.5-5.5-8-3-1.5 2.5 1 6 5 6.5-2 1.5-2.5 4-1 5.5 1.5 1.5 3.5 0 4-2 .5 2 2.5 3.5 4 2 1.5-1.5 1-4-1-5.5 4-.5 6.5-4 5-6.5-1.5-2.5-5.5-1.5-8 3z"/>'
+        };
+
+        function getTypeIconSvg(typeKey, sizeClass = 'w-5 h-5') {
+            const path = TYPE_ICON_PATHS[typeKey] || '<circle cx="12" cy="12" r="6" fill="currentColor"/>';
+            return `<svg viewBox="0 0 24 24" class="${sizeClass} shrink-0" aria-hidden="true">${path}</svg>`;
+        }
+
+        function calculateDefenseMatchups(types) {
+            const weaknesses = [];
+            const resistances = [];
+            const immunities = [];
+
+            Object.keys(TYPE_META).forEach(atkType => {
+                let multiplier = 1;
+                types.forEach(defType => {
+                    const chart = TYPE_DEFENSE_CHART[defType];
+                    if (chart && chart[atkType] !== undefined) {
+                        multiplier *= chart[atkType];
+                    }
+                });
+
+                if (multiplier === 0) {
+                    immunities.push({ type: atkType, mult: 0 });
+                } else if (multiplier > 1) {
+                    weaknesses.push({ type: atkType, mult: multiplier });
+                } else if (multiplier < 1) {
+                    resistances.push({ type: atkType, mult: multiplier });
+                }
+            });
+
+            weaknesses.sort((a, b) => b.mult - a.mult);
+            resistances.sort((a, b) => a.mult - b.mult);
+            return { weaknesses, resistances, immunities };
+        }
+
+        function formatMultiplier(mult) {
+            if (mult === 0.5) return '½×';
+            if (mult === 0.25) return '¼×';
+            return `${mult}×`;
+        }
+
+        function renderTypeBadgeHtml(typeKey, mult = null, clickable = false) {
+            const meta = TYPE_META[typeKey] || { de: typeKey, bg: "bg-slate-200", text: "text-slate-800", border: "border-slate-300" };
+            const multHtml = mult !== null
+                ? `<span class="ml-1 px-1.5 py-0.5 rounded-lg bg-black/20 text-xs leading-none font-extrabold tabular-nums">${formatMultiplier(mult)}</span>`
+                : '';
+            const iconSize = mult !== null ? 'w-4 h-4' : 'w-5 h-5';
+            const sizeClasses = mult !== null ? 'px-3 py-1.5 text-sm gap-1.5' : 'px-4 py-2 text-base gap-2';
+            if (clickable) {
+                return `<button type="button" data-filter-type="${typeKey}" title="Alle Pokémon vom Typ ${meta.de} anzeigen" class="inline-flex items-center rounded-2xl border-2 font-bold shadow-xs transition hover:scale-105 active:scale-95 cursor-pointer ${sizeClasses} ${meta.bg} ${meta.text} ${meta.border}">${getTypeIconSvg(typeKey, iconSize)}<span>${meta.de}</span>${multHtml}</button>`;
+            }
+            return `<span class="inline-flex items-center rounded-2xl border-2 font-bold shadow-xs ${sizeClasses} ${meta.bg} ${meta.text} ${meta.border}">${getTypeIconSvg(typeKey, iconSize)}<span>${meta.de}</span>${multHtml}</span>`;
+        }
+
+        /**
+         * Aktualisiert den Typen- und Effektivitäts-Bereich im Detail-Modal
+         */
+        function renderModalTypesAndMatchups(poke) {
+            const typesContainer = document.getElementById('modal-types-container');
+            const matchupsSection = document.getElementById('modal-type-matchups');
+            const weakWrap = document.getElementById('modal-weaknesses-wrap');
+            const weakList = document.getElementById('modal-weaknesses-list');
+            const resWrap = document.getElementById('modal-resistances-wrap');
+            const resList = document.getElementById('modal-resistances-list');
+            const immWrap = document.getElementById('modal-immunities-wrap');
+            const immList = document.getElementById('modal-immunities-list');
+
+            if (!typesContainer || !matchupsSection) return;
+
+            const types = Array.isArray(poke && poke.types) ? poke.types.filter(t => TYPE_META[t]) : [];
+
+            if (types.length === 0) {
+                typesContainer.innerHTML = `<span class="text-xs text-slate-400 italic">Keine Typen hinterlegt.</span>`;
+                matchupsSection.classList.add('hidden');
+                return;
+            }
+
+            typesContainer.innerHTML = types.map(t => renderTypeBadgeHtml(t, null, true)).join('');
+            const { weaknesses, resistances, immunities } = calculateDefenseMatchups(types);
+
+            if (weaknesses.length > 0) {
+                weakList.innerHTML = weaknesses.map(w => renderTypeBadgeHtml(w.type, w.mult, true)).join('');
+                weakWrap.classList.remove('hidden');
+            } else {
+                weakWrap.classList.add('hidden');
+            }
+
+            if (resistances.length > 0) {
+                resList.innerHTML = resistances.map(r => renderTypeBadgeHtml(r.type, r.mult, true)).join('');
+                resWrap.classList.remove('hidden');
+            } else {
+                resWrap.classList.add('hidden');
+            }
+
+            if (immunities.length > 0) {
+                immList.innerHTML = immunities.map(i => renderTypeBadgeHtml(i.type, i.mult, true)).join('');
+                immWrap.classList.remove('hidden');
+            } else {
+                immWrap.classList.add('hidden');
+            }
+
+            // Klick auf ein Typ-Badge filtert direkt nach diesem Typ und schließt das Modal
+            document.querySelectorAll('#detail-modal-card [data-filter-type]').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    const typeKey = btn.getAttribute('data-filter-type');
+                    if (typeKey) {
+                        setTypeFilter(typeKey);
+                        closeDetailModal();
+                    }
+                });
+            });
+
+            matchupsSection.classList.remove('hidden');
+        }
+
+        function buildTypeFilterDropdown() {
+            const select = document.getElementById('filter-type');
+            if (!select) return;
+            const currentVal = state.filters.type || 'all';
+            const optionsHtml = ['<option value="all">Alle Typen</option>']
+                .concat(
+                    Object.keys(TYPE_META)
+                        .sort((a, b) => TYPE_META[a].de.localeCompare(TYPE_META[b].de, 'de'))
+                        .map(key => `<option value="${key}">${TYPE_META[key].de}</option>`)
+                );
+            select.innerHTML = optionsHtml.join('');
+            select.value = currentVal;
+        }
+
+        function setTypeFilter(typeKey) {
+            state.filters.type = typeKey || 'all';
+            const select = document.getElementById('filter-type');
+            if (select) select.value = state.filters.type;
+            const resetBtn = document.getElementById('btn-type-reset');
+            if (resetBtn) {
+                resetBtn.classList.toggle('hidden', state.filters.type === 'all');
+            }
+            updateFilterBadge();
+            applyFilters();
+        }
+
+        function updateFilterBadge() {
+            const badge = document.getElementById('active-sound-badge');
+            if (!badge) return;
+            const count = state.filters.sounds.size + (state.filters.type !== 'all' ? 1 : 0);
+            if (count > 0) {
+                badge.textContent = String(count);
+                badge.classList.remove('hidden');
+            } else {
+                badge.classList.add('hidden');
+            }
+        }
         const PAGE_SIZE = 48;
 
         const state = {
@@ -262,6 +506,7 @@
             filters: {
                 search: '',
                 top250: 'all',
+                type: 'all',
                 sounds: new Set() // Leer = alle Anlaute anzeigen
             }
         };
@@ -269,7 +514,7 @@
         function getArtworkUrl(id) {
             return `https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/${id}.png`;
         }
-       function showToast(message, type = 'info') {
+        function showToast(message, type = 'info') {
             const container = document.getElementById('toast-container');
             const toast = document.createElement('div');
             const colors = {
@@ -414,6 +659,7 @@
             };
 
             updateModalStarButton(poke);
+            renderModalTypesAndMatchups(poke);
 
             const evoContainer = document.getElementById('modal-evolution-container');
             evoContainer.innerHTML = buildEvolutionTreeHtml(poke);
@@ -455,26 +701,6 @@
                 updateModalStarButton(poke);
             }
             renderList();
-        }		
-		        /**
-         * FlyOver-Menü öffnen / schließen
-         */
-        function openFlyover() {
-            const overlay = document.getElementById('flyover-overlay');
-            const panel = document.getElementById('flyover-panel');
-            overlay.classList.remove('hidden');
-            requestAnimationFrame(() => {
-                panel.classList.remove('translate-x-full');
-            });
-        }
-
-        function closeFlyover() {
-            const overlay = document.getElementById('flyover-overlay');
-            const panel = document.getElementById('flyover-panel');
-            panel.classList.add('translate-x-full');
-            setTimeout(() => {
-                overlay.classList.add('hidden');
-            }, 220);
         }
 
         /**
@@ -508,7 +734,7 @@
             state.filters.sounds.clear();
             rebuildIndexes();
             buildSoundChips();
-
+            buildTypeFilterDropdown();
             const sourceLabel = document.getElementById('data-source-label');
             if (sourceLabel && sourceText) {
                 sourceLabel.textContent = sourceText;
@@ -535,7 +761,6 @@
         function renderSoundChips() {
             const container = document.getElementById('sound-chips-container');
             const info = document.getElementById('sound-filter-info');
-            const badge = document.getElementById('active-sound-badge');
             if (!container) return;
 
             const activeCount = state.filters.sounds.size;
@@ -544,15 +769,7 @@
                     ? 'Alle Anlaute werden angezeigt.'
                     : `${activeCount} Anlaut${activeCount === 1 ? '' : 'e'} ausgewählt.`;
             }
-            if (badge) {
-                if (activeCount > 0) {
-                    badge.textContent = String(activeCount);
-                    badge.classList.remove('hidden');
-                } else {
-                    badge.classList.add('hidden');
-                }
-            }
-
+            updateFilterBadge();
             container.innerHTML = state.allSounds.map(snd => {
                 const isActive = state.filters.sounds.has(snd);
                 return `
@@ -621,22 +838,7 @@
                 showToast('Ruf konnte nicht abgespielt werden.', 'warning');
             });
         }
-		        function updateStats() {
-            const total = state.data.length;
-            const starCount = state.data.filter(isStarred).length;
-            const changedCount = state.changedIds.size;
 
-            document.getElementById('stat-total').textContent = String(total);
-            document.getElementById('stat-top250').textContent = String(starCount);
-            document.getElementById('stat-changed').textContent = String(changedCount);
-
-            const changedWrap = document.getElementById('stat-changed-wrap');
-            if (changedCount > 0) {
-                changedWrap.classList.remove('hidden');
-            } else {
-                changedWrap.classList.add('hidden');
-            }
-        }
         function applyFilters() {
             const q = state.filters.search.trim().toLowerCase();
             const isSingleLetter = q.length === 1 && /^[a-zäöüß]$/i.test(q);
@@ -662,6 +864,10 @@
                     if (!state.filters.sounds.has(snd)) return false;
                 }
 
+                if (state.filters.type !== 'all') {
+                    if (!Array.isArray(p.types) || !p.types.includes(state.filters.type)) return false;
+                }
+
                 if (q) {
                     const deName = (p.de || '').toLowerCase();
                     const enName = (p.en || '').toLowerCase();
@@ -681,7 +887,7 @@
 
             state.renderLimit = PAGE_SIZE;
             renderList();
-        }		
+        }
         function openFlyover() {
             const overlay = document.getElementById('flyover-overlay');
             const panel = document.getElementById('flyover-panel');
@@ -698,7 +904,7 @@
             setTimeout(() => {
                 overlay.classList.add('hidden');
             }, 220);
-        }		
+        }
         function renderList() {
             const container = document.getElementById('pokemon-list-container');
             const info = document.getElementById('visible-count-info');
@@ -809,6 +1015,7 @@
                     de: p.de,
                     en: p.en,
                     sound: p.sound,
+                    types: Array.isArray(p.types) ? p.types : [],
                     top250: p.top250 === true ? true : null,
                     popularityRank: p.popularityRank !== undefined ? p.popularityRank : null,
                     preevolutionId: p.preevolutionId !== undefined ? p.preevolutionId : null
@@ -816,7 +1023,7 @@
                 return `  ${JSON.stringify(entry)}`;
             });
 
-            return `// Automatisch erzeugte Pokémon-Datenbank (inkl. preevolutionId)\nwindow.POKEMON_DATA = [\n${lines.join(',\n')}\n];\n`;
+            return `// Automatisch erzeugte Pokémon-Datenbank (inkl. types & preevolutionId)\nwindow.POKEMON_DATA = [\n${lines.join(',\n')}\n];\n`;
         }
 
         function exportPokemonDataJs() {
@@ -849,43 +1056,7 @@
             }
             document.body.removeChild(textarea);
         }
-        /**
-         * Baut Lookup-Maps für ID -> Pokémon und ID -> Weiterentwicklungen auf
-         */
-        function rebuildIndexes() {
-            state.byId = new Map();
-            state.childrenById = new Map();
 
-            state.data.forEach(p => {
-                state.byId.set(p.id, p);
-            });
-
-            state.data.forEach(p => {
-                if (p.preevolutionId != null && state.byId.has(p.preevolutionId)) {
-                    if (!state.childrenById.has(p.preevolutionId)) {
-                        state.childrenById.set(p.preevolutionId, []);
-                    }
-                    state.childrenById.get(p.preevolutionId).push(p);
-                }
-            });
-        }
-		
-        function initData(rawArray, sourceText = '') {
-            state.originalData = rawArray.map(p => ({ ...p }));
-            state.data = rawArray.map(p => ({ ...p }));
-            state.changedIds.clear();
-            state.filters.sounds.clear();
-            rebuildIndexes();
-            buildSoundChips();
-
-            const sourceLabel = document.getElementById('data-source-label');
-            if (sourceLabel && sourceText) {
-                sourceLabel.textContent = sourceText;
-            }
-
-            updateStats();
-            applyFilters();
-        }
         /**
          * Parst eine manuell ausgewählte pokemon_data.js oder .json Datei
          */
@@ -971,6 +1142,13 @@
             document.getElementById('filter-top250').addEventListener('change', (e) => {
                 state.filters.top250 = e.target.value;
                 applyFilters();
+            });
+
+            document.getElementById('filter-type').addEventListener('change', (e) => {
+                setTypeFilter(e.target.value);
+            });
+            document.getElementById('btn-type-reset').addEventListener('click', () => {
+                setTypeFilter('all');
             });
 
             // Anlaut Alle / Keine
