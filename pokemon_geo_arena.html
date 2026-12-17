@@ -1,0 +1,1131 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Pokémon Weltreise (Geografie)</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Plus Jakarta Sans & Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@500;600;700;800&family=Plus+Jakarta+Sans:wght@700;800&display=swap" rel="stylesheet">
+    <!-- Zentrale Navigation & Datenverwaltung -->
+    <script src="nav.js"></script>
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f4f6f9;
+            user-select: none;
+            -webkit-tap-highlight-color: transparent;
+            touch-action: manipulation;
+        }
+        .font-display {
+            font-family: 'Plus Jakarta Sans', sans-serif;
+        }
+        @keyframes idleBob {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-6px); }
+        }
+        @keyframes ballCatch {
+            0%, 100% { transform: rotate(0deg) scale(1); }
+            25% { transform: rotate(-18deg) scale(1.06); }
+            55% { transform: rotate(18deg) scale(1.06); }
+            80% { transform: rotate(-8deg) scale(1.02); }
+        }
+        .poke-idle {
+            animation: idleBob 3.4s ease-in-out infinite;
+        }
+        .ball-catch {
+            animation: ballCatch 0.85s ease-in-out;
+        }
+        .tactile-btn {
+            box-shadow: 0 4px 0 #cbd5e1;
+            transition: transform 0.08s ease, box-shadow 0.08s ease, background-color 0.15s ease;
+        }
+        .tactile-btn:active:not(:disabled) {
+            transform: translateY(4px);
+            box-shadow: 0 0 0 #cbd5e1;
+        }
+        .tactile-btn-correct {
+            box-shadow: 0 4px 0 #047857;
+        }
+        .tactile-btn-wrong {
+            box-shadow: 0 2px 0 #fda4af;
+            transform: translateY(2px);
+        }
+        #side-drawer {
+            transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+        #drawer-backdrop {
+            transition: opacity 0.25s ease;
+        }
+    </style>
+</head>
+<body class="min-h-[100dvh] flex flex-col text-slate-900 overflow-x-hidden">
+
+    <!-- Kompakte Statusleiste oben -->
+    <header class="w-full max-w-6xl mx-auto px-4 sm:px-6 pt-3 pb-2 flex items-center justify-between gap-3">
+        <div class="flex items-center gap-2.5">
+            <span class="w-3.5 h-3.5 rounded-full bg-teal-600 ring-4 ring-teal-600/20"></span>
+            <h1 class="font-display text-base sm:text-lg font-extrabold tracking-tight text-slate-800">Weltreise</h1>
+            <span id="active-mode-pill" class="hidden sm:inline-block text-xs font-bold px-2.5 py-0.5 rounded-md bg-slate-200/80 text-slate-700">
+                Mix · Top 250
+            </span>
+        </div>
+
+        <div class="flex items-center gap-2 sm:gap-3">
+            <!-- Serie -->
+            <div class="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white border border-slate-200/90 text-xs sm:text-sm font-bold text-slate-700">
+                <span class="text-amber-500">★</span>
+                <span id="streak-display" class="font-display text-base text-slate-900">0</span>
+            </div>
+
+            <!-- Gefangene Pokémon -->
+            <button id="open-dex-btn" type="button" class="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-white hover:bg-slate-50 border border-slate-200/90 text-xs sm:text-sm font-bold text-slate-800 cursor-pointer transition">
+                <span class="w-4 h-4 rounded-full border-2 border-slate-800 bg-gradient-to-b from-rose-500 from-45% via-slate-800 via-50% to-white to-55%"></span>
+                <span id="caught-count-display" class="font-display text-base">0</span>
+            </button>
+
+            <!-- Einstellungen Flyover Button -->
+            <button id="open-drawer-btn" type="button" aria-label="Einstellungen öffnen" class="flex items-center gap-2 px-3.5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs sm:text-sm font-bold cursor-pointer transition">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M10.5 6h9.75M10.5 6a1.5 1.5 0 11-3 0m3 0a1.5 1.5 0 10-3 0M3.75 6H7.5m3 12h9.75m-9.75 0a1.5 1.5 0 01-3 0m3 0a1.5 1.5 0 00-3 0m-3.75 0H7.5m9-6h3.75m-3.75 0a1.5 1.5 0 01-3 0m3 0a1.5 1.5 0 00-3 0m-9.75 0h9.75" />
+                </svg>
+                <span>Einstellungen</span>
+            </button>
+        </div>
+    </header>
+
+    <!-- HAUPT-SPIELFLÄCHE: Vollflächig für Tablet -->
+    <main class="flex-1 w-full max-w-6xl mx-auto px-4 sm:px-6 pb-4 sm:pb-6 pt-1 flex flex-col">
+        <div class="flex-1 grid grid-cols-1 md:grid-cols-12 gap-4 sm:gap-6 items-stretch">
+
+            <!-- LINKE SEITE: Pokémon auf Weltreise (5 Spalten) -->
+            <section class="md:col-span-5 bg-white rounded-3xl border border-slate-200/90 p-5 sm:p-6 flex flex-col justify-between relative overflow-hidden">
+                <!-- Sanfter Karten-Boden -->
+                <div class="absolute inset-x-0 bottom-0 h-2/5 bg-teal-50/75 border-t border-teal-100/80 pointer-events-none"></div>
+
+                <!-- Pokémon Name & Fang-Fortschritt -->
+                <div class="relative z-10 flex items-start justify-between gap-2">
+                    <div>
+                        <span id="pokemon-number" class="text-xs font-bold text-slate-400">#025</span>
+                        <h2 id="pokemon-name" class="font-display text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight mt-0.5">
+                            Pikachu
+                        </h2>
+                        <p class="text-xs font-medium text-slate-500 mt-0.5">Reise-Begleiter</p>
+                    </div>
+                    <div id="catch-progress-balls" class="flex items-center gap-1.5 pt-1" title="3 richtige Aufgaben zum Fangen"></div>
+                </div>
+
+                <!-- Visuelle Bühne (Pokémon + optionaler Kompass / Flagge / Landschaft) -->
+                <div class="relative z-10 flex-1 flex flex-col items-center justify-center my-3 min-h-[210px] sm:min-h-[250px]">
+                    <div class="w-44 h-44 sm:w-52 sm:h-52 flex items-center justify-center relative">
+                        <div class="absolute bottom-3 w-32 h-5 bg-slate-900/10 rounded-full"></div>
+                        <img id="pokemon-img" src="" alt="Pokémon" class="w-40 h-40 sm:w-48 sm:h-48 object-contain poke-idle select-none pointer-events-none">
+                        <div id="pokeball-throw" class="hidden absolute inset-0 flex items-center justify-center">
+                            <div class="w-20 h-20 rounded-full border-4 border-slate-900 bg-gradient-to-b from-rose-500 from-46% via-slate-900 via-50% to-white to-54% shadow-lg flex items-center justify-center ball-catch">
+                                <div class="w-6 h-6 rounded-full bg-white border-4 border-slate-900"></div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Vorlese-Button (Audio nur auf Knopfdruck im Standard) -->
+                    <button id="speak-btn" type="button" class="mt-2 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white/95 hover:bg-white border border-slate-200 text-xs font-bold text-slate-700 shadow-xs transition cursor-pointer">
+                        <svg class="w-3.5 h-3.5 text-teal-600" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M19.114 5.636a9 9 0 010 12.728M16.463 8.288a5.25 5.25 0 010 7.424M6.75 8.25l4.72-4.72a.75.75 0 011.28.53v15.88a.75.75 0 01-1.28.53l-4.72-4.72H4.51c-.88 0-1.704-.507-1.938-1.354A9.01 9.01 0 012.25 12c0-.83.112-1.633.322-2.396C2.806 8.756 3.63 8.25 4.51 8.25H6.75z" />
+                        </svg>
+                        <span>Vorlesen</span>
+                    </button>
+                </div>
+
+                <!-- Statuszeile unten -->
+                <div class="relative z-10 flex items-center justify-between gap-2 pt-2">
+                    <p id="battle-status" class="text-xs sm:text-sm font-semibold text-slate-600">
+                        Löse 3 Geografie-Aufgaben für den Ball.
+                    </p>
+                    <button id="skip-pokemon-btn" type="button" class="text-xs font-bold text-slate-500 hover:text-slate-800 px-2.5 py-1.5 rounded-lg hover:bg-white/80 transition cursor-pointer shrink-0">
+                        Weiter
+                    </button>
+                </div>
+            </section>
+
+            <!-- RECHTE SEITE: Geografie-Aufgabe & große Tablet-Antworten (7 Spalten) -->
+            <section class="md:col-span-7 bg-white rounded-3xl border border-slate-200/90 p-5 sm:p-7 flex flex-col justify-between gap-4">
+
+                <!-- Aufgaben-Kategorie & Tipp-Button -->
+                <div class="flex items-center justify-between gap-2">
+                    <span id="task-category-label" class="text-xs font-bold uppercase tracking-wider text-teal-700">
+                        Himmelsrichtungen
+                    </span>
+                    <button id="toggle-hint-btn" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold text-slate-600 hover:text-slate-900 bg-slate-100 hover:bg-slate-200/80 transition cursor-pointer">
+                        <span>Tipp / Hilfe</span>
+                    </button>
+                </div>
+
+                <!-- Zentrale Aufgaben-Box mit visueller SVG-Grafik (Kompass / Flagge / Region) -->
+                <div class="flex-1 flex flex-col items-center justify-center bg-slate-50/90 rounded-2xl border border-slate-200/70 px-5 py-5 text-center gap-3">
+                    <div id="visual-media-box" class="flex items-center justify-center min-h-[76px]"></div>
+                    <h2 id="geo-question" class="font-display text-xl sm:text-2xl lg:text-[26px] font-extrabold text-slate-900 leading-snug max-w-xl">
+                        Lade Aufgabe...
+                    </h2>
+                    <div id="hint-box" class="hidden pt-2.5 border-t border-slate-200 w-full max-w-md">
+                        <p id="hint-text" class="text-xs sm:text-sm font-semibold text-slate-600"></p>
+                    </div>
+                </div>
+
+                <!-- Rückmeldung -->
+                <div id="feedback-banner" class="h-10 rounded-xl px-4 flex items-center justify-center text-center text-sm font-bold text-slate-500 bg-slate-50 transition-colors">
+                    Tippe auf die richtige Antwort
+                </div>
+
+                <!-- 4 Große Tablet-Antwortbuttons (2x2 Raster) -->
+                <div id="answers-grid" class="grid grid-cols-2 gap-3.5 sm:gap-4">
+                    <button type="button" class="answer-btn tactile-btn font-display text-base sm:text-lg font-extrabold py-4 sm:py-5 px-3 rounded-2xl bg-white hover:bg-slate-50 text-slate-900 border-2 border-slate-200 cursor-pointer leading-tight"></button>
+                    <button type="button" class="answer-btn tactile-btn font-display text-base sm:text-lg font-extrabold py-4 sm:py-5 px-3 rounded-2xl bg-white hover:bg-slate-50 text-slate-900 border-2 border-slate-200 cursor-pointer leading-tight"></button>
+                    <button type="button" class="answer-btn tactile-btn font-display text-base sm:text-lg font-extrabold py-4 sm:py-5 px-3 rounded-2xl bg-white hover:bg-slate-50 text-slate-900 border-2 border-slate-200 cursor-pointer leading-tight"></button>
+                    <button type="button" class="answer-btn tactile-btn font-display text-base sm:text-lg font-extrabold py-4 sm:py-5 px-3 rounded-2xl bg-white hover:bg-slate-50 text-slate-900 border-2 border-slate-200 cursor-pointer leading-tight"></button>
+                </div>
+
+            </section>
+        </div>
+    </main>
+
+    <!-- FLYOVER MENÜ VON RECHTS -->
+    <div id="drawer-backdrop" class="hidden fixed inset-0 z-50 bg-slate-900/40 backdrop-blur-[1px] opacity-0"></div>
+
+    <aside id="side-drawer" aria-label="Einstellungen" class="fixed top-0 right-0 bottom-0 z-50 w-full max-w-md bg-white shadow-2xl border-l border-slate-200 translate-x-full flex flex-col">
+        <div class="px-6 py-4 border-b border-slate-200 flex items-center justify-between">
+            <h2 class="font-display text-lg font-extrabold text-slate-900">Einstellungen &amp; Pokédex</h2>
+            <button id="close-drawer-btn" type="button" aria-label="Schließen" class="w-9 h-9 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold flex items-center justify-center cursor-pointer">
+                ✕
+            </button>
+        </div>
+
+        <div class="flex-1 overflow-y-auto p-6 space-y-6">
+            <!-- 1. Themenbereich -->
+            <div>
+                <label class="block text-xs font-extrabold uppercase tracking-wider text-slate-400 mb-2.5">
+                    Themenbereich
+                </label>
+                <div class="space-y-2">
+                    <button type="button" data-mode="mixed" class="mode-btn w-full text-left px-4 py-3 rounded-xl border-2 font-bold text-sm transition cursor-pointer flex items-center justify-between">
+                        <div>
+                            <div>Weltreise-Mix</div>
+                            <div class="text-xs font-medium opacity-75">Alle 3 Formate pro Pokémon</div>
+                        </div>
+                        <span class="mode-check text-base">●</span>
+                    </button>
+
+                    <button type="button" data-mode="compass" class="mode-btn w-full text-left px-4 py-3 rounded-xl border-2 font-bold text-sm transition cursor-pointer flex items-center justify-between">
+                        <div>
+                            <div>1. Himmelsrichtungen</div>
+                            <div class="text-xs font-medium opacity-75">Norden, Osten, Süden &amp; Westen</div>
+                        </div>
+                        <span class="mode-check text-base">○</span>
+                    </button>
+
+                    <button type="button" data-mode="world" class="mode-btn w-full text-left px-4 py-3 rounded-xl border-2 font-bold text-sm transition cursor-pointer flex items-center justify-between">
+                        <div>
+                            <div>2. Kontinente &amp; Lebensräume</div>
+                            <div class="text-xs font-medium opacity-75">Wo auf der Erde ist es heiß, kalt oder hoch?</div>
+                        </div>
+                        <span class="mode-check text-base">○</span>
+                    </button>
+
+                    <button type="button" data-mode="flags" class="mode-btn w-full text-left px-4 py-3 rounded-xl border-2 font-bold text-sm transition cursor-pointer flex items-center justify-between">
+                        <div>
+                            <div>3. Länder &amp; Flaggen</div>
+                            <div class="text-xs font-medium opacity-75">Deutschland, Nachbarländer &amp; Europa</div>
+                        </div>
+                        <span class="mode-check text-base">○</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- 2. Sprachausgabe -->
+            <div>
+                <label class="block text-xs font-extrabold uppercase tracking-wider text-slate-400 mb-2.5">
+                    Sprachausgabe
+                </label>
+                <div class="grid grid-cols-2 gap-2">
+                    <button type="button" data-speech="off" class="speech-btn px-3.5 py-2.5 rounded-xl border-2 text-xs sm:text-sm font-bold text-left transition cursor-pointer">
+                        Aus (Standard)
+                    </button>
+                    <button type="button" data-speech="auto" class="speech-btn px-3.5 py-2.5 rounded-xl border-2 text-xs sm:text-sm font-bold text-left transition cursor-pointer">
+                        Automatisch vorlesen
+                    </button>
+                </div>
+            </div>
+
+            <!-- 3. Pokémon-Auswahl (synchron mit nav.js) -->
+            <div>
+                <label class="block text-xs font-extrabold uppercase tracking-wider text-slate-400 mb-2.5">
+                    Pokémon-Auswahl
+                </label>
+                <div class="grid grid-cols-2 gap-2">
+                    <button type="button" data-pool="top250" class="pool-btn px-3.5 py-2.5 rounded-xl border-2 text-xs sm:text-sm font-bold text-left transition cursor-pointer">
+                        <div>⭐ Top 250</div>
+                        <div class="text-[11px] font-medium opacity-75">Bekannte Pokémon</div>
+                    </button>
+                    <button type="button" data-pool="all" class="pool-btn px-3.5 py-2.5 rounded-xl border-2 text-xs sm:text-sm font-bold text-left transition cursor-pointer">
+                        <div>🌐 Alle Pokémon</div>
+                        <div id="all-pool-count-label" class="text-[11px] font-medium opacity-75">Komplette Liste</div>
+                    </button>
+                </div>
+            </div>
+
+            <!-- 4. Gefangene Pokémon -->
+            <div class="pt-2 border-t border-slate-200">
+                <div class="flex items-center justify-between mb-3">
+                    <span class="text-xs font-extrabold uppercase tracking-wider text-slate-400">
+                        Gefangene Pokémon (<span id="drawer-caught-count">0</span>)
+                    </span>
+                    <button id="reset-progress-btn" type="button" class="text-xs font-bold text-rose-600 hover:text-rose-800 cursor-pointer">
+                        Zurücksetzen
+                    </button>
+                </div>
+
+                <div id="reset-confirm-box" class="hidden mb-3 p-3 rounded-xl bg-rose-50 border border-rose-200 flex items-center justify-between gap-2">
+                    <span class="text-xs font-bold text-rose-900">Sammlung wirklich löschen?</span>
+                    <div class="flex gap-1.5">
+                        <button id="cancel-reset-btn" type="button" class="px-2.5 py-1 rounded-lg bg-white text-xs font-bold text-slate-700 border border-slate-200 cursor-pointer">Nein</button>
+                        <button id="confirm-reset-btn" type="button" class="px-2.5 py-1 rounded-lg bg-rose-600 text-xs font-bold text-white cursor-pointer">Ja</button>
+                    </div>
+                </div>
+
+                <div id="drawer-pokedex-grid" class="grid grid-cols-3 gap-2.5"></div>
+            </div>
+        </div>
+
+        <div class="p-4 border-t border-slate-200 bg-slate-50">
+            <button id="done-drawer-btn" type="button" class="w-full py-3 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-sm cursor-pointer transition">
+                Zurück zum Spiel
+            </button>
+        </div>
+    </aside>
+
+    <script>
+        /**
+         * POKÉMON WELTREISE (Geografie für Grundschulkinder)
+         */
+
+        const FALLBACK_POKEMON = [
+            { id: 1, de: "Bisasam", en: "Bulbasaur", top250: true },
+            { id: 4, de: "Glumanda", en: "Charmander", top250: true },
+            { id: 7, de: "Schiggy", en: "Squirtle", top250: true },
+            { id: 25, de: "Pikachu", en: "Pikachu", top250: true },
+            { id: 133, de: "Evoli", en: "Eevee", top250: true },
+            { id: 143, de: "Relaxo", en: "Snorlax", top250: true },
+            { id: 387, de: "Chelast", en: "Turtwig", top250: true },
+            { id: 390, de: "Panflam", en: "Chimchar", top250: true }
+        ];
+
+        // Kompass-SVG mit markierter Richtung
+        function buildCompassSVG(highlightDir) {
+            const nColor = highlightDir === 'N' ? '#e11d48' : '#334155';
+            const eColor = highlightDir === 'O' ? '#e11d48' : '#334155';
+            const sColor = highlightDir === 'S' ? '#e11d48' : '#334155';
+            const wColor = highlightDir === 'W' ? '#e11d48' : '#334155';
+            const needleRotate = { N: 0, O: 90, S: 180, W: 270 }[highlightDir] ?? 0;
+
+            return `<svg viewBox="0 0 120 120" class="w-24 h-24">
+                <circle cx="60" cy="60" r="52" fill="#ffffff" stroke="#cbd5e1" stroke-width="3"/>
+                <circle cx="60" cy="60" r="44" fill="none" stroke="#e2e8f0" stroke-width="1.5" stroke-dasharray="3 3"/>
+                <text x="60" y="21" text-anchor="middle" font-size="13" font-weight="800" fill="${nColor}">N</text>
+                <text x="101" y="65" text-anchor="middle" font-size="13" font-weight="800" fill="${eColor}">O</text>
+                <text x="60" y="109" text-anchor="middle" font-size="13" font-weight="800" fill="${sColor}">S</text>
+                <text x="19" y="65" text-anchor="middle" font-size="13" font-weight="800" fill="${wColor}">W</text>
+                <g transform="rotate(${needleRotate} 60 60)">
+                    <polygon points="60,26 52,60 68,60" fill="#e11d48"/>
+                    <polygon points="60,94 52,60 68,60" fill="#94a3b8"/>
+                    <circle cx="60" cy="60" r="5" fill="#0f172a"/>
+                </g>
+            </svg>`;
+        }
+
+        // Einfache, saubere Inline-SVG-Flaggen (ohne externe Bild-URLs)
+        const FLAGS_DATA = [
+            {
+                id: 'de',
+                name: 'Deutschland',
+                capital: 'Berlin',
+                hint: 'Schwarz, Rot, Gold waagerecht – unsere Heimat!',
+                svg: `<svg viewBox="0 0 90 60" class="w-28 h-20 rounded-xl border border-slate-200 shadow-xs overflow-hidden">
+                    <rect width="90" height="20" y="0" fill="#0f172a"/>
+                    <rect width="90" height="20" y="20" fill="#dc2626"/>
+                    <rect width="90" height="20" y="40" fill="#facc15"/>
+                </svg>`
+            },
+            {
+                id: 'fr',
+                name: 'Frankreich',
+                capital: 'Paris',
+                hint: 'Blau, Weiß, Rot senkrecht – Nachbarland im Westen.',
+                svg: `<svg viewBox="0 0 90 60" class="w-28 h-20 rounded-xl border border-slate-200 shadow-xs overflow-hidden">
+                    <rect width="30" height="60" x="0" fill="#1d4ed8"/>
+                    <rect width="30" height="60" x="30" fill="#ffffff"/>
+                    <rect width="30" height="60" x="60" fill="#dc2626"/>
+                </svg>`
+            },
+            {
+                id: 'it',
+                name: 'Italien',
+                capital: 'Rom',
+                hint: 'Grün, Weiß, Rot senkrecht – sieht auf der Karte aus wie ein Stiefel.',
+                svg: `<svg viewBox="0 0 90 60" class="w-28 h-20 rounded-xl border border-slate-200 shadow-xs overflow-hidden">
+                    <rect width="30" height="60" x="0" fill="#16a34a"/>
+                    <rect width="30" height="60" x="30" fill="#ffffff"/>
+                    <rect width="30" height="60" x="60" fill="#dc2626"/>
+                </svg>`
+            },
+            {
+                id: 'nl',
+                name: 'Niederlande',
+                capital: 'Amsterdam',
+                hint: 'Rot, Weiß, Blau waagerecht – Nachbarland im Nordwesten.',
+                svg: `<svg viewBox="0 0 90 60" class="w-28 h-20 rounded-xl border border-slate-200 shadow-xs overflow-hidden">
+                    <rect width="90" height="20" y="0" fill="#dc2626"/>
+                    <rect width="90" height="20" y="20" fill="#ffffff"/>
+                    <rect width="90" height="20" y="40" fill="#1d4ed8"/>
+                </svg>`
+            },
+            {
+                id: 'at',
+                name: 'Österreich',
+                capital: 'Wien',
+                hint: 'Rot, Weiß, Rot waagerecht – Nachbarland im Süden.',
+                svg: `<svg viewBox="0 0 90 60" class="w-28 h-20 rounded-xl border border-slate-200 shadow-xs overflow-hidden">
+                    <rect width="90" height="20" y="0" fill="#dc2626"/>
+                    <rect width="90" height="20" y="20" fill="#ffffff"/>
+                    <rect width="90" height="20" y="40" fill="#dc2626"/>
+                </svg>`
+            },
+            {
+                id: 'ch',
+                name: 'Schweiz',
+                capital: 'Bern',
+                hint: 'Rote Flagge mit großem weißem Kreuz in der Mitte.',
+                svg: `<svg viewBox="0 0 90 60" class="w-28 h-20 rounded-xl border border-slate-200 shadow-xs overflow-hidden">
+                    <rect width="90" height="60" fill="#dc2626"/>
+                    <rect x="38" y="12" width="14" height="36" fill="#ffffff"/>
+                    <rect x="27" y="23" width="36" height="14" fill="#ffffff"/>
+                </svg>`
+            },
+            {
+                id: 'pl',
+                name: 'Polen',
+                capital: 'Warschau',
+                hint: 'Oben Weiß, unten Rot – Nachbarland im Osten.',
+                svg: `<svg viewBox="0 0 90 60" class="w-28 h-20 rounded-xl border border-slate-200 shadow-xs overflow-hidden">
+                    <rect width="90" height="30" y="0" fill="#ffffff"/>
+                    <rect width="90" height="30" y="30" fill="#dc2626"/>
+                </svg>`
+            },
+            {
+                id: 'jp',
+                name: 'Japan',
+                capital: 'Tokio',
+                hint: 'Weiß mit roter Sonne in der Mitte – die Heimat von Pokémon!',
+                svg: `<svg viewBox="0 0 90 60" class="w-28 h-20 rounded-xl border border-slate-200 shadow-xs overflow-hidden">
+                    <rect width="90" height="60" fill="#ffffff"/>
+                    <circle cx="45" cy="30" r="15" fill="#dc2626"/>
+                </svg>`
+            }
+        ];
+
+        const WORLD_QUESTIONS = [
+            {
+                id: 'w_northpole',
+                badge: '❄️',
+                q: (name) => `${name} möchte dorthin, wo Eisbären leben und es eisig kalt ist. Wo ist das?`,
+                ans: 'Am Nordpol (Arktis)',
+                opts: ['Am Nordpol (Arktis)', 'In der Sahara-Wüste', 'Im Regenwald', 'Auf einer Vulkaninsel'],
+                hint: 'Ganz oben auf der Weltkugel liegt die eisige Arktis.'
+            },
+            {
+                id: 'w_africa',
+                badge: '🦒',
+                q: (name) => `Auf welchem Kontinent leben Giraffen, Löwen und Elefanten in der Savanne?`,
+                ans: 'Afrika',
+                opts: ['Afrika', 'Europa', 'Antarktis', 'Australien'],
+                hint: 'Afrika liegt südlich von Europa und ist berühmt für seine Savannen.'
+            },
+            {
+                id: 'w_australia',
+                badge: '🦘',
+                q: (name) => `${name} möchte Kängurus und Koalas besuchen. Wohin muss es reisen?`,
+                ans: 'Australien',
+                opts: ['Australien', 'Europa', 'Nordamerika', 'Asien'],
+                hint: 'Dieser Kontinent ist gleichzeitig ein großes Land auf der Südhalbkugel.'
+            },
+            {
+                id: 'w_alps',
+                badge: '⛰️',
+                q: (name) => `Wie heißt das große, hohe Gebirge im Süden von Deutschland, Österreich und der Schweiz?`,
+                ans: 'Die Alpen',
+                opts: ['Die Alpen', 'Die Sahara', 'Der Rhein', 'Die Ostsee'],
+                hint: 'Dort kann man im Winter Ski fahren und im Sommer wandern.'
+            },
+            {
+                id: 'w_sahara',
+                badge: '🏜️',
+                q: (name) => `Wie heißt die größte heiße Sandwüste der Welt in Afrika?`,
+                ans: 'Sahara',
+                opts: ['Sahara', 'Nordpol', 'Alpen', 'Nordsee'],
+                hint: 'Dort regnet es fast nie und es gibt viele Sanddünen.'
+            },
+            {
+                id: 'w_europe',
+                badge: '🌍',
+                q: (name) => `Auf welchem Kontinent liegt Deutschland?`,
+                ans: 'Europa',
+                opts: ['Europa', 'Asien', 'Afrika', 'Südamerika'],
+                hint: 'Auch Frankreich, Italien, Spanien und Polen liegen auf diesem Kontinent.'
+            },
+            {
+                id: 'w_amazon',
+                badge: '🌳',
+                q: (name) => `Wo regnet es fast jeden Tag und wachsen riesige grüne Bäume für Papageien und Affen?`,
+                ans: 'Im tropischen Regenwald',
+                opts: ['Im tropischen Regenwald', 'In der Wüste', 'Am Südpol', 'Auf dem Meeresgrund'],
+                hint: 'Er wird auch „die grüne Lunge der Erde“ genannt.'
+            },
+            {
+                id: 'w_sea_north',
+                badge: '🌊',
+                q: (name) => `Welche beiden Meere grenzen ganz im Norden an Deutschland?`,
+                ans: 'Nordsee und Ostsee',
+                opts: ['Nordsee und Ostsee', 'Pazifik und Indischer Ozean', 'Schwarzes Meer und Nil', 'Rotes Meer und Donau'],
+                hint: 'Im Urlaub fahren viele Familien dort ans Meer mit Watt und Dünen.'
+            }
+        ];
+
+        const COMPASS_QUESTIONS = [
+            {
+                id: 'c_north',
+                dir: 'N',
+                q: (name) => `${name} schaut auf den Kompass. Wohin zeigt die rote Nadel nach oben?`,
+                ans: 'Norden',
+                opts: ['Norden', 'Osten', 'Süden', 'Westen'],
+                hint: 'Merkspruch: „Nie Ohne Seife Waschen“ (oben = Norden).'
+            },
+            {
+                id: 'c_east',
+                dir: 'O',
+                q: (name) => `Die Sonne geht am Morgen rechts auf der Karte auf. Welche Himmelsrichtung ist das?`,
+                ans: 'Osten',
+                opts: ['Osten', 'Norden', 'Süden', 'Westen'],
+                hint: 'Auf der Karte ist Osten rechts (im Uhrzeigersinn nach Norden).'
+            },
+            {
+                id: 'c_south',
+                dir: 'S',
+                q: (name) => `${name} möchte nach unten auf der Landkarte wandern. In welche Richtung geht es?`,
+                ans: 'Süden',
+                opts: ['Süden', 'Norden', 'Osten', 'Westen'],
+                hint: 'Süden liegt genau gegenüber von Norden.'
+            },
+            {
+                id: 'c_west',
+                dir: 'W',
+                q: (name) => `Am Abend geht die Sonne links auf der Karte unter. Welche Himmelsrichtung ist das?`,
+                ans: 'Westen',
+                opts: ['Westen', 'Norden', 'Osten', 'Süden'],
+                hint: 'Auf der Karte ist Westen links.'
+            }
+        ];
+
+        const state = {
+            allRawPokemon: [],
+            activePool: [],
+            pokemonMap: new Map(),
+            poolMode: 'top250',
+            gameMode: 'mixed', // 'mixed' | 'compass' | 'world' | 'flags'
+            speechMode: 'off', // Standardmäßig komplett aus
+            currentPokemon: null,
+            hitsOnCurrent: 0,
+            hitsNeeded: 3,
+            mixedQueue: [],
+            currentTask: null,
+            recentTaskIds: [],
+            streak: 0,
+            caughtIds: [],
+            showHint: false,
+            isLocked: false
+        };
+
+        const STORAGE_CAUGHT_KEY = 'poke_geo_caught_v1';
+        const STORAGE_MODE_KEY = 'poke_geo_mode_v1';
+        const STORAGE_SPEECH_KEY = 'poke_geo_speech_v1';
+
+        const SoundFX = {
+            ctx: null,
+            play(type) {
+                try {
+                    if (!this.ctx) {
+                        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+                        if (AudioCtx) this.ctx = new AudioCtx();
+                    }
+                    if (!this.ctx) return;
+                    if (this.ctx.state === 'suspended') this.ctx.resume();
+
+                    const now = this.ctx.currentTime;
+                    const osc = this.ctx.createOscillator();
+                    const gain = this.ctx.createGain();
+                    osc.connect(gain);
+                    gain.connect(this.ctx.destination);
+
+                    if (type === 'hit') {
+                        osc.type = 'triangle';
+                        osc.frequency.setValueAtTime(523.25, now);
+                        osc.frequency.exponentialRampToValueAtTime(783.99, now + 0.12);
+                        gain.gain.setValueAtTime(0.14, now);
+                        gain.gain.exponentialRampToValueAtTime(0.01, now + 0.2);
+                        osc.start(now);
+                        osc.stop(now + 0.2);
+                    } else if (type === 'catch') {
+                        osc.type = 'sine';
+                        [523.25, 659.25, 783.99, 1046.5].forEach((freq, i) => {
+                            osc.frequency.setValueAtTime(freq, now + i * 0.085);
+                        });
+                        gain.gain.setValueAtTime(0.16, now);
+                        gain.gain.exponentialRampToValueAtTime(0.01, now + 0.42);
+                        osc.start(now);
+                        osc.stop(now + 0.42);
+                    } else if (type === 'wrong') {
+                        osc.type = 'sine';
+                        osc.frequency.setValueAtTime(220, now);
+                        osc.frequency.linearRampToValueAtTime(165, now + 0.2);
+                        gain.gain.setValueAtTime(0.12, now);
+                        gain.gain.exponentialRampToValueAtTime(0.01, now + 0.22);
+                        osc.start(now);
+                        osc.stop(now + 0.22);
+                    }
+                } catch (e) {}
+            }
+        };
+
+        function speakGerman(text, force = false) {
+            try {
+                if (!force && state.speechMode === 'off') return;
+                if (!('speechSynthesis' in window) || !text) return;
+                window.speechSynthesis.cancel();
+                const utterance = new SpeechSynthesisUtterance(text);
+                utterance.lang = 'de-DE';
+                utterance.rate = 0.92;
+                const voices = window.speechSynthesis.getVoices();
+                const deVoice = voices.find(v => v.lang && v.lang.startsWith('de'));
+                if (deVoice) utterance.voice = deVoice;
+                window.speechSynthesis.speak(utterance);
+            } catch (e) {}
+        }
+
+        function getPokemonImageUrl(id) {
+            return `https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/${id}.png`;
+        }
+
+        function getPokemonSpriteFallbackUrl(id) {
+            return `https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/${id}.png`;
+        }
+
+        function randInt(min, max) {
+            return Math.floor(Math.random() * (max - min + 1)) + min;
+        }
+
+        async function loadPokemonPool() {
+            let rawList = [];
+            let mode = 'top250';
+
+            if (window.PokemonPoolStore) {
+                mode = window.PokemonPoolStore.getMode();
+                try {
+                    rawList = await window.PokemonPoolStore.ensureDataLoaded();
+                } catch (err) {
+                    console.warn('Fallback auf lokale Beispieldaten:', err);
+                }
+            } else {
+                const saved = localStorage.getItem('poke_pool_mode');
+                mode = saved === 'all' ? 'all' : 'top250';
+            }
+
+            if (!Array.isArray(rawList) || rawList.length === 0) {
+                rawList = FALLBACK_POKEMON;
+            }
+
+            state.poolMode = mode;
+            state.allRawPokemon = rawList.map(p => ({
+                id: Number(p.id),
+                de: p.de || p.en || `Pokémon #${p.id}`,
+                en: p.en || p.de || '',
+                top250: p.top250 === true
+            }));
+
+            state.pokemonMap.clear();
+            state.allRawPokemon.forEach(p => state.pokemonMap.set(p.id, p));
+
+            if (mode === 'top250') {
+                const filtered = state.allRawPokemon.filter(p => p.top250 === true);
+                state.activePool = filtered.length > 0 ? filtered : state.allRawPokemon;
+            } else {
+                state.activePool = state.allRawPokemon;
+            }
+
+            const countEl = document.getElementById('all-pool-count-label');
+            if (countEl) countEl.textContent = `${state.allRawPokemon.length} Pokémon`;
+
+            updateSettingsUI();
+        }
+
+        function spawnNewPokemon() {
+            if (state.activePool.length === 0) return;
+
+            const uncaught = state.activePool.filter(p => !state.caughtIds.includes(p.id));
+            const pool = uncaught.length > 0 ? uncaught : state.activePool;
+            state.currentPokemon = pool[randInt(0, pool.length - 1)];
+            state.hitsOnCurrent = 0;
+            // Alle 3 Geografie-Formate pro Pokémon in gemischter Reihenfolge
+            state.mixedQueue = ['compass', 'world', 'flags'].sort(() => Math.random() - 0.5);
+            renderPokemonCard();
+        }
+
+        function renderPokemonCard() {
+            const p = state.currentPokemon;
+            if (!p) return;
+
+            document.getElementById('pokemon-number').textContent = `#${String(p.id).padStart(3, '0')}`;
+            document.getElementById('pokemon-name').textContent = p.de;
+
+            const img = document.getElementById('pokemon-img');
+            img.classList.remove('hidden');
+            img.src = getPokemonImageUrl(p.id);
+            img.onerror = function () {
+                this.onerror = null;
+                this.src = getPokemonSpriteFallbackUrl(p.id);
+            };
+
+            document.getElementById('pokeball-throw').classList.add('hidden');
+            renderCatchBalls();
+        }
+
+        function renderCatchBalls() {
+            const container = document.getElementById('catch-progress-balls');
+            container.innerHTML = '';
+            for (let i = 0; i < state.hitsNeeded; i++) {
+                const filled = i < state.hitsOnCurrent;
+                const ball = document.createElement('span');
+                ball.className = filled
+                    ? 'w-5 h-5 rounded-full border-2 border-slate-900 bg-gradient-to-b from-rose-500 from-45% via-slate-900 via-50% to-white to-55% scale-105 transition-transform'
+                    : 'w-5 h-5 rounded-full border-2 border-slate-300 bg-slate-100 transition-transform';
+                container.appendChild(ball);
+            }
+        }
+
+        function pickFresh(list) {
+            const fresh = list.filter(item => !state.recentTaskIds.includes(item.id));
+            const pool = fresh.length > 0 ? fresh : list;
+            const chosen = pool[randInt(0, pool.length - 1)];
+            state.recentTaskIds.push(chosen.id);
+            if (state.recentTaskIds.length > 10) state.recentTaskIds.shift();
+            return chosen;
+        }
+
+        function generateGeoTask() {
+            const p = state.currentPokemon;
+            if (!p) return;
+
+            let mode = state.gameMode;
+            if (mode === 'mixed') {
+                if (!Array.isArray(state.mixedQueue) || state.mixedQueue.length === 0) {
+                    state.mixedQueue = ['compass', 'world', 'flags'].sort(() => Math.random() - 0.5);
+                }
+                mode = state.mixedQueue[0];
+            }
+
+            let categoryLabel = '';
+            let mediaHtml = '';
+            let questionText = '';
+            let answer = '';
+            let options = [];
+            let hintText = '';
+
+            if (mode === 'compass') {
+                const tpl = pickFresh(COMPASS_QUESTIONS);
+                categoryLabel = 'Himmelsrichtungen';
+                mediaHtml = buildCompassSVG(tpl.dir);
+                questionText = tpl.q(p.de);
+                answer = tpl.ans;
+                options = [...tpl.opts].sort(() => Math.random() - 0.5);
+                hintText = tpl.hint;
+            } else if (mode === 'world') {
+                const tpl = pickFresh(WORLD_QUESTIONS);
+                categoryLabel = 'Kontinente & Lebensräume';
+                mediaHtml = `<div class="w-20 h-20 rounded-2xl bg-white border border-slate-200 flex items-center justify-center text-5xl shadow-xs">${tpl.badge}</div>`;
+                questionText = tpl.q(p.de);
+                answer = tpl.ans;
+                options = [...tpl.opts].sort(() => Math.random() - 0.5);
+                hintText = tpl.hint;
+            } else {
+                const flag = pickFresh(FLAGS_DATA);
+                const askCapital = Math.random() < 0.35;
+                categoryLabel = askCapital ? 'Länder & Hauptstädte' : 'Länder & Flaggen';
+                mediaHtml = flag.svg;
+
+                if (askCapital) {
+                    const wrongCaps = FLAGS_DATA
+                        .filter(f => f.id !== flag.id)
+                        .sort(() => Math.random() - 0.5)
+                        .slice(0, 3)
+                        .map(f => f.capital);
+                    questionText = `Wie heißt die Hauptstadt von ${flag.name}?`;
+                    answer = flag.capital;
+                    options = [flag.capital, ...wrongCaps].sort(() => Math.random() - 0.5);
+                    hintText = `${flag.hint}`;
+                } else {
+                    const wrongNames = FLAGS_DATA
+                        .filter(f => f.id !== flag.id)
+                        .sort(() => Math.random() - 0.5)
+                        .slice(0, 3)
+                        .map(f => f.name);
+                    questionText = `Zu welchem Land gehört diese Flagge?`;
+                    answer = flag.name;
+                    options = [flag.name, ...wrongNames].sort(() => Math.random() - 0.5);
+                    hintText = flag.hint;
+                }
+            }
+
+            state.currentTask = {
+                mode,
+                categoryLabel,
+                mediaHtml,
+                questionText,
+                answer,
+                options,
+                hintText
+            };
+
+            state.showHint = false;
+            renderTask();
+
+            if (state.speechMode === 'auto') {
+                speakGerman(questionText);
+            }
+        }
+
+        function renderTask() {
+            const task = state.currentTask;
+            if (!task) return;
+
+            document.getElementById('task-category-label').textContent = task.categoryLabel;
+            document.getElementById('visual-media-box').innerHTML = task.mediaHtml;
+            document.getElementById('geo-question').textContent = task.questionText;
+
+            const hintBox = document.getElementById('hint-box');
+            document.getElementById('hint-text').textContent = task.hintText;
+            if (state.showHint) hintBox.classList.remove('hidden');
+            else hintBox.classList.add('hidden');
+
+            const buttons = document.querySelectorAll('.answer-btn');
+            buttons.forEach((btn, idx) => {
+                const val = task.options[idx];
+                btn.textContent = val;
+                btn.dataset.value = val;
+                btn.disabled = false;
+                btn.className = 'answer-btn tactile-btn font-display text-base sm:text-lg font-extrabold py-4 sm:py-5 px-3 rounded-2xl bg-white hover:bg-slate-50 text-slate-900 border-2 border-slate-200 cursor-pointer leading-tight';
+            });
+
+            const banner = document.getElementById('feedback-banner');
+            banner.className = 'h-10 rounded-xl px-4 flex items-center justify-center text-center text-sm font-bold text-slate-500 bg-slate-50 transition-colors';
+            banner.textContent = 'Tippe auf die richtige Antwort';
+        }
+
+        function handleAnswerClick(btn) {
+            if (state.isLocked || !state.currentTask) return;
+
+            const chosen = btn.dataset.value;
+            const correct = state.currentTask.answer;
+            const banner = document.getElementById('feedback-banner');
+            const statusText = document.getElementById('battle-status');
+            const img = document.getElementById('pokemon-img');
+
+            if (chosen === correct) {
+                state.isLocked = true;
+                state.streak++;
+                state.hitsOnCurrent++;
+                if (Array.isArray(state.mixedQueue) && state.mixedQueue.length > 0) {
+                    state.mixedQueue.shift();
+                }
+                document.getElementById('streak-display').textContent = state.streak;
+
+                btn.className = 'answer-btn tactile-btn-correct font-display text-base sm:text-lg font-extrabold py-4 sm:py-5 px-3 rounded-2xl bg-emerald-600 text-white border-2 border-emerald-700 leading-tight';
+                renderCatchBalls();
+
+                if (state.hitsOnCurrent >= state.hitsNeeded) {
+                    SoundFX.play('catch');
+                    banner.className = 'h-10 rounded-xl px-4 flex items-center justify-center text-center text-sm font-extrabold text-amber-900 bg-amber-100';
+                    banner.textContent = `Gefangen! ${state.currentPokemon.de} reist jetzt mit dir.`;
+                    statusText.textContent = `${state.currentPokemon.de} wurde dem Pokédex hinzugefügt.`;
+
+                    img.classList.add('hidden');
+                    document.getElementById('pokeball-throw').classList.remove('hidden');
+                    saveCaughtPokemon(state.currentPokemon.id);
+
+                    setTimeout(() => {
+                        state.isLocked = false;
+                        spawnNewPokemon();
+                        generateGeoTask();
+                        statusText.textContent = 'Löse 3 Geografie-Aufgaben für den Ball.';
+                    }, 1500);
+                } else {
+                    SoundFX.play('hit');
+                    const remaining = state.hitsNeeded - state.hitsOnCurrent;
+                    banner.className = 'h-10 rounded-xl px-4 flex items-center justify-center text-center text-sm font-extrabold text-emerald-900 bg-emerald-100';
+                    banner.textContent = `Richtig! Noch ${remaining} ${remaining === 1 ? 'Station' : 'Stationen'}.`;
+                    statusText.textContent = `${state.currentPokemon.de} ist fast bereit für den Ball.`;
+
+                    setTimeout(() => {
+                        state.isLocked = false;
+                        generateGeoTask();
+                    }, 850);
+                }
+            } else {
+                SoundFX.play('wrong');
+                state.streak = 0;
+                document.getElementById('streak-display').textContent = '0';
+
+                btn.disabled = true;
+                btn.className = 'answer-btn tactile-btn-wrong font-display text-base sm:text-lg font-extrabold py-4 sm:py-5 px-3 rounded-2xl bg-rose-50 text-rose-400 border-2 border-rose-200 cursor-not-allowed leading-tight';
+
+                banner.className = 'h-10 rounded-xl px-4 flex items-center justify-center text-center text-sm font-bold text-rose-800 bg-rose-50';
+                banner.textContent = `Das stimmt noch nicht – versuch es nochmal!`;
+
+                if (!state.showHint) {
+                    state.showHint = true;
+                    document.getElementById('hint-box').classList.remove('hidden');
+                }
+            }
+        }
+
+        function loadSavedProgress() {
+            try {
+                const rawCaught = localStorage.getItem(STORAGE_CAUGHT_KEY);
+                if (rawCaught) {
+                    const parsed = JSON.parse(rawCaught);
+                    if (Array.isArray(parsed)) state.caughtIds = parsed.map(Number);
+                }
+                const savedMode = localStorage.getItem(STORAGE_MODE_KEY);
+                if (['mixed', 'compass', 'world', 'flags'].includes(savedMode)) {
+                    state.gameMode = savedMode;
+                }
+                const savedSpeech = localStorage.getItem(STORAGE_SPEECH_KEY);
+                if (['off', 'auto'].includes(savedSpeech)) {
+                    state.speechMode = savedSpeech;
+                }
+            } catch (e) {}
+
+            updateCaughtUI();
+            updateSettingsUI();
+        }
+
+        function saveCaughtPokemon(id) {
+            if (!state.caughtIds.includes(id)) {
+                state.caughtIds.push(id);
+                try {
+                    localStorage.setItem(STORAGE_CAUGHT_KEY, JSON.stringify(state.caughtIds));
+                } catch (e) {}
+            }
+            updateCaughtUI();
+        }
+
+        function updateCaughtUI() {
+            document.getElementById('caught-count-display').textContent = state.caughtIds.length;
+            document.getElementById('drawer-caught-count').textContent = state.caughtIds.length;
+            renderDrawerPokedex();
+        }
+
+        function renderDrawerPokedex() {
+            const grid = document.getElementById('drawer-pokedex-grid');
+            if (!grid) return;
+
+            if (state.caughtIds.length === 0) {
+                grid.innerHTML = `<p class="col-span-3 text-xs text-slate-400 py-4 text-center">Noch keine Pokémon gefangen.</p>`;
+                return;
+            }
+
+            const sortedIds = [...state.caughtIds].sort((a, b) => a - b);
+            grid.innerHTML = sortedIds.map(id => {
+                const p = state.pokemonMap.get(id) || { id, de: `#${id}` };
+                return `
+                    <div class="bg-slate-50 rounded-xl border border-slate-200/80 p-2 flex flex-col items-center text-center">
+                        <img src="${getPokemonImageUrl(p.id)}" onerror="this.src='${getPokemonSpriteFallbackUrl(p.id)}'" alt="${p.de}" class="w-14 h-14 object-contain">
+                        <span class="text-[11px] font-bold text-slate-800 truncate w-full mt-1">${p.de}</span>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function updateSettingsUI() {
+            const modeNames = {
+                mixed: 'Mix',
+                compass: 'Kompass',
+                world: 'Welt',
+                flags: 'Flaggen'
+            };
+            const pill = document.getElementById('active-mode-pill');
+            if (pill) {
+                pill.textContent = `${modeNames[state.gameMode]} · ${state.poolMode === 'top250' ? 'Top 250' : 'Alle'}`;
+            }
+
+            document.querySelectorAll('.mode-btn').forEach(btn => {
+                const isSelected = btn.dataset.mode === state.gameMode;
+                const check = btn.querySelector('.mode-check');
+                if (isSelected) {
+                    btn.className = 'mode-btn w-full text-left px-4 py-3 rounded-xl border-2 border-slate-900 bg-slate-900 text-white font-bold text-sm transition cursor-pointer flex items-center justify-between';
+                    if (check) check.textContent = '●';
+                } else {
+                    btn.className = 'mode-btn w-full text-left px-4 py-3 rounded-xl border-2 border-slate-200 bg-white hover:bg-slate-50 text-slate-800 font-bold text-sm transition cursor-pointer flex items-center justify-between';
+                    if (check) check.textContent = '○';
+                }
+            });
+
+            document.querySelectorAll('.speech-btn').forEach(btn => {
+                const isSelected = btn.dataset.speech === state.speechMode;
+                btn.className = isSelected
+                    ? 'speech-btn px-3.5 py-2.5 rounded-xl border-2 border-slate-900 bg-slate-900 text-white text-xs sm:text-sm font-bold text-left transition cursor-pointer'
+                    : 'speech-btn px-3.5 py-2.5 rounded-xl border-2 border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs sm:text-sm font-bold text-left transition cursor-pointer';
+            });
+
+            document.querySelectorAll('.pool-btn').forEach(btn => {
+                const isSelected = btn.dataset.pool === state.poolMode;
+                btn.className = isSelected
+                    ? 'pool-btn px-3.5 py-2.5 rounded-xl border-2 border-slate-900 bg-slate-900 text-white text-xs sm:text-sm font-bold text-left transition cursor-pointer'
+                    : 'pool-btn px-3.5 py-2.5 rounded-xl border-2 border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs sm:text-sm font-bold text-left transition cursor-pointer';
+            });
+        }
+
+        function openDrawer() {
+            renderDrawerPokedex();
+            const backdrop = document.getElementById('drawer-backdrop');
+            const drawer = document.getElementById('side-drawer');
+            backdrop.classList.remove('hidden');
+            requestAnimationFrame(() => {
+                backdrop.classList.remove('opacity-0');
+                drawer.classList.remove('translate-x-full');
+            });
+        }
+
+        function closeDrawer() {
+            const backdrop = document.getElementById('drawer-backdrop');
+            const drawer = document.getElementById('side-drawer');
+            backdrop.classList.add('opacity-0');
+            drawer.classList.add('translate-x-full');
+            document.getElementById('reset-confirm-box').classList.add('hidden');
+            setTimeout(() => {
+                backdrop.classList.add('hidden');
+            }, 260);
+        }
+
+        function initEvents() {
+            document.getElementById('open-drawer-btn').addEventListener('click', openDrawer);
+            document.getElementById('open-dex-btn').addEventListener('click', openDrawer);
+            document.getElementById('close-drawer-btn').addEventListener('click', closeDrawer);
+            document.getElementById('done-drawer-btn').addEventListener('click', closeDrawer);
+            document.getElementById('drawer-backdrop').addEventListener('click', closeDrawer);
+
+            document.addEventListener('keydown', (e) => {
+                if (e.key === 'Escape') closeDrawer();
+            });
+
+            document.querySelectorAll('.mode-btn').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    state.gameMode = btn.dataset.mode;
+                    try { localStorage.setItem(STORAGE_MODE_KEY, state.gameMode); } catch (e) {}
+                    updateSettingsUI();
+                    generateGeoTask();
+                });
+            });
+
+            document.querySelectorAll('.speech-btn').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    state.speechMode = btn.dataset.speech;
+                    try { localStorage.setItem(STORAGE_SPEECH_KEY, state.speechMode); } catch (e) {}
+                    updateSettingsUI();
+                });
+            });
+
+            document.querySelectorAll('.pool-btn').forEach(btn => {
+                btn.addEventListener('click', async () => {
+                    const targetMode = btn.dataset.pool === 'all' ? 'all' : 'top250';
+                    if (window.PokemonPoolStore) {
+                        window.PokemonPoolStore.setMode(targetMode);
+                    } else {
+                        localStorage.setItem('poke_pool_mode', targetMode);
+                        await loadPokemonPool();
+                        if (state.currentPokemon && !state.activePool.some(p => p.id === state.currentPokemon.id)) {
+                            spawnNewPokemon();
+                            generateGeoTask();
+                        }
+                    }
+                });
+            });
+
+            document.querySelectorAll('.answer-btn').forEach(btn => {
+                btn.addEventListener('click', () => handleAnswerClick(btn));
+            });
+
+            document.getElementById('toggle-hint-btn').addEventListener('click', () => {
+                state.showHint = !state.showHint;
+                const hintBox = document.getElementById('hint-box');
+                if (state.showHint) hintBox.classList.remove('hidden');
+                else hintBox.classList.add('hidden');
+            });
+
+            document.getElementById('speak-btn').addEventListener('click', () => {
+                if (state.currentTask && state.currentTask.questionText) {
+                    speakGerman(state.currentTask.questionText, true);
+                }
+            });
+
+            document.getElementById('skip-pokemon-btn').addEventListener('click', () => {
+                if (state.isLocked) return;
+                spawnNewPokemon();
+                generateGeoTask();
+            });
+
+            document.getElementById('reset-progress-btn').addEventListener('click', () => {
+                document.getElementById('reset-confirm-box').classList.remove('hidden');
+            });
+            document.getElementById('cancel-reset-btn').addEventListener('click', () => {
+                document.getElementById('reset-confirm-box').classList.add('hidden');
+            });
+            document.getElementById('confirm-reset-btn').addEventListener('click', () => {
+                state.caughtIds = [];
+                try { localStorage.removeItem(STORAGE_CAUGHT_KEY); } catch (e) {}
+                updateCaughtUI();
+                document.getElementById('reset-confirm-box').classList.add('hidden');
+            });
+
+            window.addEventListener('pokemonPoolChanged', async () => {
+                await loadPokemonPool();
+                if (state.currentPokemon && !state.activePool.some(p => p.id === state.currentPokemon.id)) {
+                    spawnNewPokemon();
+                    generateGeoTask();
+                } else {
+                    renderPokemonCard();
+                }
+            });
+        }
+
+        window.addEventListener('DOMContentLoaded', async () => {
+            if ('speechSynthesis' in window) {
+                window.speechSynthesis.getVoices();
+            }
+            loadSavedProgress();
+            initEvents();
+            await loadPokemonPool();
+            spawnNewPokemon();
+            generateGeoTask();
+        });
+    </script>
+</body>
+</html>
