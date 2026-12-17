@@ -1,0 +1,1039 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Pokémon Datenbank-Manager</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="data/pokemon_data.js"></script>
+    <script src="nav.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Questrial&display=swap" rel="stylesheet">
+
+    <!-- iOS Home-Bildschirm Icons (Apple Touch Icons) -->
+    <link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png">
+    <link rel="apple-touch-icon" sizes="167x167" href="icons/apple-touch-icon-167x167.png">
+    <link rel="apple-touch-icon" sizes="152x152" href="icons/apple-touch-icon-152x152.png">
+    <link rel="apple-touch-icon" sizes="120x120" href="icons/apple-touch-icon-120x120.png">
+
+    <!-- Web-App Name & Statusleiste unter iOS -->
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="default">
+    <meta name="apple-mobile-web-app-title" content="Pokémon-Liste">
+
+    <!-- Standard Favicons -->
+    <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32x32.png">
+    <link rel="icon" type="image/png" sizes="16x16" href="icons/favicon-16x16.png">
+    <link rel="shortcut icon" href="icons/favicon.ico" type="image/x-icon">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f8fafc;
+            touch-action: manipulation;
+        }
+        .poster-font {
+            font-family: 'Questrial', 'Century Gothic', 'Trebuchet MS', sans-serif;
+        }
+        /* Sanfte Einblendung für das FlyOver-Menü */
+        #flyover-panel {
+            transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+    </style>
+</head>
+<body class="text-slate-800 min-h-screen flex flex-col">
+
+    <!-- Toast-Benachrichtigungen -->
+    <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+    <!-- Detail-Modal beim Klick auf eine Pokémon-Kachel -->
+    <div id="detail-modal-overlay" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 hidden items-center justify-center p-4">
+        <div id="detail-modal-card" class="bg-white rounded-3xl shadow-2xl border-2 border-slate-200 w-full max-w-3xl max-h-[90vh] flex flex-col overflow-hidden">
+            <!-- Modal-Kopf -->
+            <div class="px-6 py-4 border-b border-slate-200 flex items-center justify-between gap-3 bg-slate-50/70">
+                <div class="flex items-center gap-3 min-w-0">
+                    <span id="modal-id" class="px-2.5 py-1 rounded-xl bg-slate-900 text-amber-400 text-xs sm:text-sm font-bold tabular-nums shrink-0">#001</span>
+                    <div class="min-w-0">
+                        <h2 id="modal-name-de" class="text-xl sm:text-2xl font-bold text-slate-900 truncate">Bisasam</h2>
+                        <p id="modal-name-en" class="text-xs sm:text-sm text-slate-500 truncate">Bulbasaur</p>
+                    </div>
+                </div>
+                <div class="flex items-center gap-2 shrink-0">
+                    <button id="modal-star-btn" type="button" class="w-12 h-12 rounded-2xl text-2xl flex items-center justify-center border-2 transition cursor-pointer active:scale-95">
+                        ⭐
+                    </button>
+                    <button id="btn-close-modal" type="button" aria-label="Dialog schließen" class="w-10 h-10 rounded-xl bg-slate-200 hover:bg-slate-300 text-slate-700 font-bold text-lg flex items-center justify-center transition cursor-pointer">
+                        ✕
+                    </button>
+                </div>
+            </div>
+
+            <!-- Modal-Inhalt -->
+            <div class="flex-1 overflow-y-auto p-6 space-y-6">
+                <!-- Großes Artwork & Anlaut -->
+                <div class="flex flex-col sm:flex-row items-center gap-6">
+                    <button id="modal-cry-btn" type="button" title="Pokémon-Ruf abspielen" class="w-40 h-40 sm:w-48 sm:h-48 rounded-3xl bg-slate-50 hover:bg-blue-50/70 border-2 border-slate-200 hover:border-blue-400 flex items-center justify-center p-3 shrink-0 relative transition cursor-pointer active:scale-95 group">
+                        <img id="modal-img" src="" alt="" class="w-full h-full object-contain pointer-events-none group-hover:scale-105 transition-transform">
+                    </button>
+                    <div class="flex-1 text-center sm:text-left space-y-3">
+                        <div class="flex flex-wrap items-center justify-center sm:justify-start gap-2.5">
+                            <span class="text-sm font-semibold text-slate-500">Anlaut:</span>
+                            <button id="modal-sound-btn" type="button" class="px-4 py-1.5 rounded-xl bg-blue-50 hover:bg-blue-100 text-blue-900 border border-blue-200 text-base font-bold transition cursor-pointer" title="Nach diesem Anlaut filtern">
+                                [b]
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Entwicklungskette (inkl. Split-Evolutions in Spalten mit max. 3 Reihen) -->
+                <div class="pt-5 border-t border-slate-200 space-y-3">
+                    <h3 class="text-sm font-bold text-slate-900 uppercase tracking-wider">Entwicklungsreihe</h3>
+                    <div id="modal-evolution-container" class="overflow-x-auto pb-2">
+                        <!-- Dynamische Entwicklungsstufen mit Bildern -->
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- FlyOver-Menü (Backdrop + Panel von rechts) -->
+    <div id="flyover-overlay" class="fixed inset-0 bg-slate-900/50 backdrop-blur-xs z-40 hidden">
+        <div id="flyover-panel" class="fixed top-0 right-0 bottom-0 w-full max-w-md bg-white shadow-2xl border-l border-slate-200 flex flex-col translate-x-full">
+            <!-- Menü-Kopf -->
+            <div class="px-5 py-4 border-b border-slate-200 flex items-center justify-between">
+                <div>
+                    <h2 class="text-lg font-bold text-slate-900">Filter &amp; Werkzeuge</h2>
+                    <p id="data-source-label" class="text-xs text-slate-500">Anlaute wählen, laden oder exportieren</p>
+                </div>
+                <button id="btn-close-flyover" type="button" aria-label="Menü schließen" class="w-10 h-10 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-lg flex items-center justify-center transition cursor-pointer">
+                    ✕
+                </button>
+            </div>
+
+            <!-- Menü-Inhalt (scrollbar) -->
+            <div class="flex-1 overflow-y-auto p-5 space-y-6">
+                <!-- Bereich 1: Anlaut-Mehrfachauswahl -->
+                <div class="space-y-3">
+                    <div class="flex items-center justify-between">
+                        <h3 class="text-sm font-bold text-slate-900">Anlaute filtern (Mehrfachauswahl)</h3>
+                        <div class="flex items-center gap-1.5">
+                            <button id="btn-sounds-all" type="button" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold border border-slate-200 cursor-pointer">
+                                Alle
+                            </button>
+                            <button id="btn-sounds-none" type="button" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold border border-slate-200 cursor-pointer">
+                                Keine
+                            </button>
+                        </div>
+                    </div>
+                    <p id="sound-filter-info" class="text-xs text-slate-500">Tippe einen oder mehrere Anlaute an.</p>
+                    <div id="sound-chips-container" class="flex flex-wrap gap-2">
+                        <!-- Dynamische Anlaut-Chips -->
+                    </div>
+                </div>
+
+                <!-- Bereich 2: Sichtbare Pokémon umschalten -->
+                <div class="space-y-2.5 pt-4 border-t border-slate-200">
+                    <h3 class="text-sm font-bold text-slate-900">Sichtbare Pokémon umschalten</h3>
+                    <div class="grid grid-cols-2 gap-2.5">
+                        <button id="btn-visible-enable" type="button" class="py-3 px-3 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-300 text-sm font-semibold transition cursor-pointer">
+                            ⭐ Alle zu den Favoriten
+                        </button>
+                        <button id="btn-visible-disable" type="button" class="py-3 px-3 rounded-xl bg-sky-50 hover:bg-sky-100 text-sky-900 border border-sky-200 text-sm font-semibold transition cursor-pointer">
+                            🌐 Alle aus den Favoriten entfernen
+                        </button>
+                    </div>
+                    <button id="btn-reset-changes" type="button" class="w-full py-2.5 px-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-300 text-sm font-medium transition cursor-pointer">
+                        Änderungen zurücksetzen
+                    </button>
+                </div>
+
+                <!-- Bereich 3: Datei laden, kopieren & exportieren -->
+                <div class="space-y-2.5 pt-4 border-t border-slate-200">
+                    <h3 class="text-sm font-bold text-slate-900">Datenbank verwalten</h3>
+                    <label class="w-full py-3 px-4 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 font-semibold text-sm border border-slate-300 transition cursor-pointer flex items-center justify-center gap-2">
+                        <span>📂 pokemon_data.js laden</span>
+                        <input id="file-import" type="file" accept=".js,.json" class="hidden">
+                    </label>
+                    <button id="btn-copy-js" type="button" class="w-full py-3 px-4 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 font-semibold text-sm border border-slate-300 transition cursor-pointer">
+                        📋 Code kopieren
+                    </button>
+                    <button id="btn-export-js" type="button" class="w-full py-3 px-4 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-sm transition cursor-pointer shadow-sm">
+                        💾 pokemon_data.js exportieren
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Fixierte, kindgerechte & Tablet-optimierte Steuerungsleiste -->
+    <header class="bg-white border-b border-slate-200 sticky top-0 z-30 shadow-2xs">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3 space-y-3">
+            <!-- Zeile 1: Titel, Live-Zähler & FlyOver-Button -->
+            <div class="flex items-center justify-between gap-3">
+                <div class="flex items-center gap-3 min-w-0">
+                    <span class="w-10 h-10 rounded-xl bg-slate-900 text-amber-400 font-bold text-lg flex items-center justify-center shrink-0">
+                        ⭐
+                    </span>
+                    <div class="min-w-0">
+                        <h1 class="text-base sm:text-xl font-bold text-slate-900 leading-tight truncate">Pokémon Liste</h1>
+                        <div class="flex items-center gap-3 text-xs sm:text-sm text-slate-500">
+                            <span>Gesamt: <strong id="stat-total" class="text-slate-900 tabular-nums">0</strong></span>
+                            <span>⭐ <strong id="stat-top250" class="text-amber-600 tabular-nums">0</strong></span>
+                            <span id="stat-changed-wrap" class="hidden">Geändert: <strong id="stat-changed" class="text-blue-600 tabular-nums">0</strong></span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Großer Button zum Öffnen des FlyOver-Menüs -->
+                <button id="btn-open-flyover" type="button" class="px-4 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-semibold text-sm flex items-center gap-2 transition cursor-pointer shadow-xs shrink-0">
+                    <span>☰</span>
+                    <span id="active-sound-badge" class="hidden px-2 py-0.5 rounded-full bg-amber-400 text-slate-950 text-xs font-bold">0</span>
+                </button>
+            </div>
+
+            <!-- Zeile 2: Große Suchleiste + ⭐/🌐 Filter -->
+            <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5">
+                <div class="relative flex-1">
+                    <input id="search-input" type="text" placeholder="Buchstabe (z.B. B) oder Name / #Nummer eingeben..." class="w-full pl-11 pr-11 py-3 rounded-2xl bg-slate-50 border-2 border-slate-200 text-base sm:text-lg font-medium focus:bg-white focus:outline-none focus:border-blue-500 transition">
+                    <svg class="w-5 h-5 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
+                    <button id="btn-clear-search" type="button" aria-label="Suche löschen" class="hidden absolute right-3 top-1/2 -translate-y-1/2 w-8 h-8 rounded-full bg-slate-200 hover:bg-slate-300 text-slate-600 font-bold text-sm items-center justify-center cursor-pointer">
+                        ✕
+                    </button>
+                </div>
+
+                <!-- ⭐ / 🌐 Status-Filter -->
+                <select id="filter-top250" aria-label="Status filtern" class="bg-white border-2 border-slate-200 text-slate-800 text-sm sm:text-base font-semibold rounded-2xl px-4 py-3 focus:outline-none focus:border-blue-500 cursor-pointer shrink-0">
+                    <option value="all">Alle (⭐ &amp; 🌐)</option>
+                    <option value="top250">Nur ⭐ Favoriten</option>
+                    <option value="not-top250">Nur 🌐 Andere</option>
+                    <option value="changed">Nur Geänderte</option>
+                </select>
+            </div>
+        </div>
+    </header>
+
+    <!-- Hauptbereich -->
+    <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-4 sm:py-5 space-y-3">
+        <!-- Kompakte Info-Leiste -->
+        <div class="flex flex-wrap items-center justify-between gap-2 text-xs sm:text-sm text-slate-500 px-1">
+            <span id="visible-count-info">Lade Pokémon-Daten...</span>
+        </div>
+
+        <!-- Container für große, kindgerechte Pokémon-Karten -->
+        <div id="pokemon-list-container" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4">
+            <!-- Wird dynamisch per JavaScript gerendert -->
+        </div>
+
+        <!-- Sentinel für automatisches Nachladen (Infinite Scroll) -->
+        <div id="scroll-sentinel" class="py-8 text-center text-sm text-slate-400 font-medium">
+            <span id="scroll-status-text"></span>
+        </div>
+    </main>
+
+    <script>
+        // Kleiner Fallback, falls data/pokemon_data.js im Preview nicht direkt erreichbar ist
+        const FALLBACK_POKEMON = [
+            { id: 1, de: "Bisasam", en: "Bulbasaur", sound: "[b]", top250: true, popularityRank: 13, preevolutionId: null },
+            { id: 2, de: "Bisaknosp", en: "Ivysaur", sound: "[b]", top250: true, popularityRank: null, preevolutionId: 1 },
+            { id: 3, de: "Bisaflor", en: "Venusaur", sound: "[b]", top250: true, popularityRank: null, preevolutionId: 2 },
+            { id: 4, de: "Glumanda", en: "Charmander", sound: "[g]", top250: true, popularityRank: null, preevolutionId: null },
+            { id: 5, de: "Glutexo", en: "Charmeleon", sound: "[g]", top250: null, popularityRank: null, preevolutionId: 4 },
+            { id: 6, de: "Glurak", en: "Charizard", sound: "[g]", top250: true, popularityRank: 1, preevolutionId: 5 },
+            { id: 7, de: "Schiggy", en: "Squirtle", sound: "[ʃ]", top250: true, popularityRank: null, preevolutionId: null },
+            { id: 8, de: "Schillok", en: "Wartortle", sound: "[ʃ]", top250: true, popularityRank: null, preevolutionId: 7 },
+            { id: 9, de: "Turtok", en: "Blastoise", sound: "[t]", top250: true, popularityRank: null, preevolutionId: 8 },
+            { id: 25, de: "Pikachu", en: "Pikachu", sound: "[p]", top250: true, popularityRank: 19, preevolutionId: 172 },
+            { id: 26, de: "Raichu", en: "Raichu", sound: "[r]", top250: true, popularityRank: null, preevolutionId: 25 },
+            { id: 172, de: "Pichu", en: "Pichu", sound: "[p]", top250: true, popularityRank: null, preevolutionId: null }
+        ];
+
+        const PAGE_SIZE = 48;
+
+        const state = {
+            originalData: [],
+            data: [],
+            byId: new Map(),
+            childrenById: new Map(),
+            changedIds: new Set(),
+            allSounds: [],
+            filteredList: [],
+            renderLimit: PAGE_SIZE,
+            activeModalId: null,
+            filters: {
+                search: '',
+                top250: 'all',
+                sounds: new Set() // Leer = alle Anlaute anzeigen
+            }
+        };
+
+        function getArtworkUrl(id) {
+            return `https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/${id}.png`;
+        }
+       function showToast(message, type = 'info') {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            const colors = {
+                info: 'bg-slate-800 text-white border-slate-700',
+                success: 'bg-emerald-600 text-white border-emerald-500',
+                warning: 'bg-amber-600 text-white border-amber-500'
+            };
+            toast.className = `pointer-events-auto px-4 py-3 rounded-2xl shadow-lg border text-sm font-semibold transition-all duration-300 translate-y-2 opacity-0 ${colors[type] || colors.info}`;
+            toast.textContent = message;
+            container.appendChild(toast);
+
+            requestAnimationFrame(() => toast.classList.remove('translate-y-2', 'opacity-0'));
+            setTimeout(() => {
+                toast.classList.add('translate-y-2', 'opacity-0');
+                setTimeout(() => toast.remove(), 300);
+            }, 2800);
+        }
+
+        function isStarred(poke) {
+            return poke && poke.top250 === true;
+        }
+
+        /**
+         * Findet die Basis-Stufe einer Entwicklungskette (um z.B. bei Myrapla/Duflor/Giflor/Blubella immer bei Myrapla zu starten)
+         */
+        function getRootPokemon(poke) {
+            let current = poke;
+            const visited = new Set([poke.id]);
+            while (current && current.preevolutionId != null && state.byId.has(current.preevolutionId)) {
+                if (visited.has(current.preevolutionId)) break;
+                visited.add(current.preevolutionId);
+                current = state.byId.get(current.preevolutionId);
+            }
+            return current;
+        }
+
+        /**
+         * Rendert eine Spalte mit bis zu 3 Pokémon untereinander; bei mehr als 3 Verzweigungen entstehen weitere Spalten
+         */
+        function renderEvolutionColumnGroup(list, activeId) {
+            const chunks = [];
+            for (let i = 0; i < list.length; i += 3) {
+                chunks.push(list.slice(i, i + 3));
+            }
+            return `
+                <div class="flex items-center gap-2.5 shrink-0">
+                    ${chunks.map(chunk => `
+                        <div class="flex flex-col gap-2.5">
+                            ${chunk.map(p => renderEvolutionNodeCard(p, p.id === activeId)).join('')}
+                        </div>
+                    `).join('')}
+                </div>
+            `;
+        }
+
+        function renderEvolutionNodeCard(p, isCurrent) {
+            return `
+                <button type="button" data-modal-poke-id="${p.id}" class="w-24 sm:w-28 p-2 rounded-2xl border-2 flex flex-col items-center gap-1 transition cursor-pointer shrink-0 ${
+                    isCurrent
+                        ? 'bg-blue-50 border-blue-500 shadow-xs'
+                        : 'bg-slate-50 hover:bg-slate-100 border-slate-200'
+                }">
+                    <img src="${getArtworkUrl(p.id)}" alt="${p.de}" class="w-16 h-16 sm:w-20 sm:h-20 object-contain pointer-events-none" onerror="this.src='https://placehold.co/96x96/f1f5f9/64748b?text=${encodeURIComponent(p.id)}'">
+                    <span class="text-xs font-bold text-slate-900 truncate max-w-full">${p.de}</span>
+                    <span class="text-[11px] font-semibold text-slate-400 tabular-nums">#${String(p.id).padStart(3, '0')}</span>
+                </button>
+            `;
+        }
+
+        /**
+         * Baut den vollständigen Entwicklungsbaum ab der Basisstufe (inkl. Split-Evolutions wie Myrapla -> Duflor -> Giflor/Blubella)
+         */
+        function buildEvolutionTreeHtml(poke) {
+            const root = getRootPokemon(poke);
+            const firstStageChildren = state.childrenById.get(root.id) || [];
+
+            if (firstStageChildren.length === 0) {
+                return `<p class="text-sm text-slate-500">Dieses Pokémon hat keine Entwicklungen.</p>`;
+            }
+
+            // Sammle alle Stufen (BFS pro Ebene, um Split-Evolutions sauber spaltenweise abzubilden)
+            const stages = [[root]];
+            let currentLevel = firstStageChildren;
+            while (currentLevel.length > 0) {
+                stages.push(currentLevel);
+                const nextLevel = [];
+                currentLevel.forEach(p => {
+                    const kids = state.childrenById.get(p.id) || [];
+                    kids.forEach(k => nextLevel.push(k));
+                });
+                currentLevel = nextLevel;
+            }
+
+            return `
+                <div class="flex items-center gap-3 w-max">
+                    ${stages.map((stageList, idx) => `
+                        ${idx > 0 ? `<span class="text-slate-400 font-bold text-xl shrink-0">→</span>` : ''}
+                        ${renderEvolutionColumnGroup(stageList, poke.id)}
+                    `).join('')}
+                </div>
+            `;
+        }
+
+        function updateModalStarButton(poke) {
+            const btn = document.getElementById('modal-star-btn');
+            if (!btn || !poke) return;
+            const starred = isStarred(poke);
+            btn.textContent = starred ? '⭐' : '🌐';
+            btn.className = `w-12 h-12 rounded-2xl text-2xl flex items-center justify-center border-2 transition cursor-pointer active:scale-95 ${
+                starred
+                    ? 'bg-amber-50 hover:bg-amber-100 border-amber-300 shadow-xs'
+                    : 'bg-sky-50 hover:bg-sky-100 border-sky-200'
+            }`;
+        }
+
+        function openDetailModal(id) {
+            const poke = state.byId.get(id);
+            if (!poke) return;
+
+            state.activeModalId = id;
+            document.getElementById('modal-id').textContent = `#${String(poke.id).padStart(3, '0')}`;
+            document.getElementById('modal-name-de').textContent = poke.de;
+            document.getElementById('modal-name-en').textContent = poke.en;
+            const img = document.getElementById('modal-img');
+            img.src = getArtworkUrl(poke.id);
+            img.alt = poke.de;
+            img.onerror = () => {
+                img.src = `https://placehold.co/180x180/f1f5f9/64748b?text=${encodeURIComponent(poke.id)}`;
+            };
+
+            const soundBtn = document.getElementById('modal-sound-btn');
+            const soundText = poke.sound || '–';
+            soundBtn.textContent = soundText;
+            soundBtn.onclick = () => {
+                if (soundText && soundText !== '–') {
+                    state.filters.sounds.clear();
+                    state.filters.sounds.add(soundText);
+                    renderSoundChips();
+                    applyFilters();
+                    closeDetailModal();
+                }
+            };
+
+            updateModalStarButton(poke);
+
+            const evoContainer = document.getElementById('modal-evolution-container');
+            evoContainer.innerHTML = buildEvolutionTreeHtml(poke);
+            evoContainer.querySelectorAll('[data-modal-poke-id]').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    const nextId = parseInt(btn.getAttribute('data-modal-poke-id'), 10);
+                    openDetailModal(nextId);
+                });
+            });
+
+            const overlay = document.getElementById('detail-modal-overlay');
+            overlay.classList.remove('hidden');
+            overlay.classList.add('flex');
+        }
+
+        function closeDetailModal() {
+            state.activeModalId = null;
+            const overlay = document.getElementById('detail-modal-overlay');
+            overlay.classList.add('hidden');
+            overlay.classList.remove('flex');
+        }
+
+        function togglePokemonStar(id) {
+            const poke = state.byId.get(id);
+            if (!poke) return;
+
+            const newVal = !isStarred(poke);
+            poke.top250 = newVal;
+
+            const orig = state.originalData.find(o => o.id === id);
+            if (orig && isStarred(orig) === newVal) {
+                state.changedIds.delete(id);
+            } else {
+                state.changedIds.add(id);
+            }
+
+            updateStats();
+            if (state.activeModalId === id) {
+                updateModalStarButton(poke);
+            }
+            renderList();
+        }		
+		        /**
+         * FlyOver-Menü öffnen / schließen
+         */
+        function openFlyover() {
+            const overlay = document.getElementById('flyover-overlay');
+            const panel = document.getElementById('flyover-panel');
+            overlay.classList.remove('hidden');
+            requestAnimationFrame(() => {
+                panel.classList.remove('translate-x-full');
+            });
+        }
+
+        function closeFlyover() {
+            const overlay = document.getElementById('flyover-overlay');
+            const panel = document.getElementById('flyover-panel');
+            panel.classList.add('translate-x-full');
+            setTimeout(() => {
+                overlay.classList.add('hidden');
+            }, 220);
+        }
+
+        /**
+         * Baut Lookup-Maps für ID -> Pokémon und ID -> Weiterentwicklungen auf
+         */
+        function rebuildIndexes() {
+            state.byId = new Map();
+            state.childrenById = new Map();
+
+            state.data.forEach(p => {
+                state.byId.set(p.id, p);
+            });
+
+            state.data.forEach(p => {
+                if (p.preevolutionId != null && state.byId.has(p.preevolutionId)) {
+                    if (!state.childrenById.has(p.preevolutionId)) {
+                        state.childrenById.set(p.preevolutionId, []);
+                    }
+                    state.childrenById.get(p.preevolutionId).push(p);
+                }
+            });
+        }
+
+        /**
+         * Lädt die Datenbasis (aus window.POKEMON_DATA oder aus einer hochgeladenen Datei)
+         */
+        function initData(rawArray, sourceText = '') {
+            state.originalData = rawArray.map(p => ({ ...p }));
+            state.data = rawArray.map(p => ({ ...p }));
+            state.changedIds.clear();
+            state.filters.sounds.clear();
+            rebuildIndexes();
+            buildSoundChips();
+
+            const sourceLabel = document.getElementById('data-source-label');
+            if (sourceLabel && sourceText) {
+                sourceLabel.textContent = sourceText;
+            }
+
+            updateStats();
+            applyFilters();
+        }
+
+        /**
+         * Erzeugt die Anlaut-Buttons für die Mehrfachauswahl im FlyOver-Menü
+         */
+        function buildSoundChips() {
+            const soundsSet = new Set();
+            state.data.forEach(p => {
+                if (p.sound && String(p.sound).trim()) {
+                    soundsSet.add(String(p.sound).trim());
+                }
+            });
+            state.allSounds = Array.from(soundsSet).sort((a, b) => a.localeCompare(b, 'de'));
+            renderSoundChips();
+        }
+
+        function renderSoundChips() {
+            const container = document.getElementById('sound-chips-container');
+            const info = document.getElementById('sound-filter-info');
+            const badge = document.getElementById('active-sound-badge');
+            if (!container) return;
+
+            const activeCount = state.filters.sounds.size;
+            if (info) {
+                info.textContent = activeCount === 0
+                    ? 'Alle Anlaute werden angezeigt.'
+                    : `${activeCount} Anlaut${activeCount === 1 ? '' : 'e'} ausgewählt.`;
+            }
+            if (badge) {
+                if (activeCount > 0) {
+                    badge.textContent = String(activeCount);
+                    badge.classList.remove('hidden');
+                } else {
+                    badge.classList.add('hidden');
+                }
+            }
+
+            container.innerHTML = state.allSounds.map(snd => {
+                const isActive = state.filters.sounds.has(snd);
+                return `
+                    <button type="button" data-sound-chip="${snd}" class="px-3.5 py-2 rounded-xl text-sm font-bold border-2 transition cursor-pointer ${
+                        isActive
+                            ? 'bg-blue-600 text-white border-blue-700 shadow-xs'
+                            : 'bg-slate-50 hover:bg-slate-100 text-slate-800 border-slate-200'
+                    }">
+                        ${snd}
+                    </button>
+                `;
+            }).join('');
+
+            container.querySelectorAll('[data-sound-chip]').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    const snd = btn.getAttribute('data-sound-chip');
+                    if (state.filters.sounds.has(snd)) {
+                        state.filters.sounds.delete(snd);
+                    } else {
+                        state.filters.sounds.add(snd);
+                    }
+                    renderSoundChips();
+                    applyFilters();
+                });
+            });
+        }
+
+        function updateStats() {
+            const total = state.data.length;
+            const starCount = state.data.filter(isStarred).length;
+            const changedCount = state.changedIds.size;
+
+            document.getElementById('stat-total').textContent = String(total);
+            document.getElementById('stat-top250').textContent = String(starCount);
+            document.getElementById('stat-changed').textContent = String(changedCount);
+
+            const changedWrap = document.getElementById('stat-changed-wrap');
+            if (changedCount > 0) {
+                changedWrap.classList.remove('hidden');
+            } else {
+                changedWrap.classList.add('hidden');
+            }
+        }
+
+        function getCrySlug(enName) {
+            if (!enName) return '';
+            return enName
+                .toLowerCase()
+                .normalize('NFD')
+                .replace(/[\u0300-\u036f]/g, '')
+                .replace(/[^a-z0-9]/g, '');
+        }
+
+        let currentCryAudio = null;
+
+        function playPokemonCry(enName) {
+            const slug = getCrySlug(enName);
+            if (!slug) return;
+            const url = `https://play.pokemonshowdown.com/audio/cries/${slug}.mp3`;
+            if (currentCryAudio) {
+                currentCryAudio.pause();
+                currentCryAudio.currentTime = 0;
+            }
+            currentCryAudio = new Audio(url);
+            currentCryAudio.play().catch(() => {
+                showToast('Ruf konnte nicht abgespielt werden.', 'warning');
+            });
+        }
+		        function updateStats() {
+            const total = state.data.length;
+            const starCount = state.data.filter(isStarred).length;
+            const changedCount = state.changedIds.size;
+
+            document.getElementById('stat-total').textContent = String(total);
+            document.getElementById('stat-top250').textContent = String(starCount);
+            document.getElementById('stat-changed').textContent = String(changedCount);
+
+            const changedWrap = document.getElementById('stat-changed-wrap');
+            if (changedCount > 0) {
+                changedWrap.classList.remove('hidden');
+            } else {
+                changedWrap.classList.add('hidden');
+            }
+        }
+        function applyFilters() {
+            const q = state.filters.search.trim().toLowerCase();
+            const isSingleLetter = q.length === 1 && /^[a-zäöüß]$/i.test(q);
+
+            const clearBtn = document.getElementById('btn-clear-search');
+            if (clearBtn) {
+                if (q.length > 0) {
+                    clearBtn.classList.remove('hidden');
+                    clearBtn.classList.add('flex');
+                } else {
+                    clearBtn.classList.add('hidden');
+                    clearBtn.classList.remove('flex');
+                }
+            }
+
+            state.filteredList = state.data.filter(p => {
+                if (state.filters.top250 === 'top250' && !isStarred(p)) return false;
+                if (state.filters.top250 === 'not-top250' && isStarred(p)) return false;
+                if (state.filters.top250 === 'changed' && !state.changedIds.has(p.id)) return false;
+
+                if (state.filters.sounds.size > 0) {
+                    const snd = String(p.sound || '').trim();
+                    if (!state.filters.sounds.has(snd)) return false;
+                }
+
+                if (q) {
+                    const deName = (p.de || '').toLowerCase();
+                    const enName = (p.en || '').toLowerCase();
+                    if (isSingleLetter) {
+                        // Nur Pokémon, die mit genau diesem Buchstaben anfangen
+                        if (!deName.startsWith(q)) return false;
+                    } else {
+                        const idStr = String(p.id);
+                        const soundMatch = (p.sound || '').toLowerCase().includes(q);
+                        const idMatch = idStr === q || idStr.padStart(3, '0').includes(q);
+                        if (!deName.includes(q) && !enName.includes(q) && !soundMatch && !idMatch) return false;
+                    }
+                }
+
+                return true;
+            });
+
+            state.renderLimit = PAGE_SIZE;
+            renderList();
+        }		
+        function openFlyover() {
+            const overlay = document.getElementById('flyover-overlay');
+            const panel = document.getElementById('flyover-panel');
+            overlay.classList.remove('hidden');
+            requestAnimationFrame(() => {
+                panel.classList.remove('translate-x-full');
+            });
+        }
+
+        function closeFlyover() {
+            const overlay = document.getElementById('flyover-overlay');
+            const panel = document.getElementById('flyover-panel');
+            panel.classList.add('translate-x-full');
+            setTimeout(() => {
+                overlay.classList.add('hidden');
+            }, 220);
+        }		
+        function renderList() {
+            const container = document.getElementById('pokemon-list-container');
+            const info = document.getElementById('visible-count-info');
+            const statusText = document.getElementById('scroll-status-text');
+
+            const totalMatching = state.filteredList.length;
+            const visibleSlice = state.filteredList.slice(0, state.renderLimit);
+
+            info.textContent = `${totalMatching} Pokémon gefunden`;
+
+            if (totalMatching === 0) {
+                container.innerHTML = `
+                    <div class="col-span-full bg-white rounded-3xl border-2 border-slate-200 p-12 text-center">
+                        <p class="text-lg font-bold text-slate-700">Keine Pokémon gefunden.</p>
+                        <p class="text-sm text-slate-500 mt-1">Probiere einen anderen Buchstaben oder ändere die Filter.</p>
+                    </div>
+                `;
+                statusText.textContent = '';
+                return;
+            }
+
+            container.innerHTML = visibleSlice.map(poke => {
+                const starred = isStarred(poke);
+                const soundText = poke.sound || '–';
+
+                return `
+                    <article data-open-modal="${poke.id}" class="bg-white rounded-3xl border-2 ${starred ? 'border-amber-300' : 'border-slate-200'} p-4 shadow-2xs hover:shadow-md hover:border-blue-400 flex flex-col items-center gap-3 transition cursor-pointer relative group">
+                        <!-- Großer Touch-Schalter: ⭐ oder 🌐 oben rechts -->
+                        <button type="button" data-toggle-id="${poke.id}" aria-label="${starred ? 'Als Favorit markiert' : 'Nicht als Favorit markiert'}" class="absolute top-3 right-3 w-11 h-11 rounded-2xl text-xl flex items-center justify-center border-2 transition cursor-pointer active:scale-95 z-10 ${
+                            starred
+                                ? 'bg-amber-50 hover:bg-amber-100 border-amber-300 shadow-xs'
+                                : 'bg-sky-50 hover:bg-sky-100 border-sky-200'
+                        }">
+                            ${starred ? '⭐' : '🌐'}
+                        </button>
+
+                        <!-- Großes Pokémon-Bild -->
+                        <div class="w-32 h-32 sm:w-36 sm:h-36 flex items-center justify-center pt-2">
+                            <img src="${getArtworkUrl(poke.id)}" alt="${poke.de}" loading="lazy" class="w-full h-full object-contain pointer-events-none group-hover:scale-105 transition-transform" onerror="this.src='https://placehold.co/160x160/f1f5f9/64748b?text=${encodeURIComponent(poke.id)}'">
+                        </div>
+
+                        <!-- Name & Anlaut (ohne Caption) -->
+                        <div class="w-full flex items-center justify-between gap-2 pt-1">
+                            <h2 class="text-base sm:text-lg font-bold text-slate-900 truncate">${poke.de}</h2>
+                            <button type="button" data-filter-sound="${soundText}" class="px-2.5 py-1 rounded-xl bg-slate-100 hover:bg-blue-100 text-slate-800 hover:text-blue-900 border border-slate-200 text-xs sm:text-sm font-bold transition cursor-pointer shrink-0" title="Nach diesem Anlaut filtern">
+                                ${soundText}
+                            </button>
+                        </div>
+                    </article>
+                `;
+            }).join('');
+
+            // Kachel-Klick öffnet das Detail-Modal
+            container.querySelectorAll('[data-open-modal]').forEach(card => {
+                card.addEventListener('click', () => {
+                    const id = parseInt(card.getAttribute('data-open-modal'), 10);
+                    openDetailModal(id);
+                });
+            });
+
+            // Favoriten-Button (stopPropagation, damit das Modal nicht mit aufgeht)
+            container.querySelectorAll('[data-toggle-id]').forEach(btn => {
+                btn.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    const id = parseInt(btn.getAttribute('data-toggle-id'), 10);
+                    togglePokemonStar(id);
+                });
+            });
+
+            // Anlaut-Chip (stopPropagation, damit das Modal nicht mit aufgeht)
+            container.querySelectorAll('[data-filter-sound]').forEach(btn => {
+                btn.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    const snd = btn.getAttribute('data-filter-sound');
+                    if (snd && snd !== '–') {
+                        state.filters.sounds.clear();
+                        state.filters.sounds.add(snd);
+                        renderSoundChips();
+                        applyFilters();
+                    }
+                });
+            });
+
+            if (totalMatching > state.renderLimit) {
+                statusText.textContent = 'Scrolle weiter nach unten für mehr Pokémon...';
+            } else {
+                statusText.textContent = `Alle ${totalMatching} Pokémon angezeigt.`;
+            }
+        }
+
+        /**
+         * Automatisch weitere Pokémon laden, sobald das Ende der Seite erreicht ist
+         */
+        function loadMoreIfNeeded() {
+            if (state.renderLimit < state.filteredList.length) {
+                state.renderLimit += PAGE_SIZE;
+                renderList();
+            }
+        }
+
+        /**
+         * Erzeugt den fertigen JavaScript-Inhalt für pokemon_data.js
+         */
+        function generatePokemonDataJsContent() {
+            const lines = state.data.map(p => {
+                const entry = {
+                    id: p.id,
+                    de: p.de,
+                    en: p.en,
+                    sound: p.sound,
+                    top250: p.top250 === true ? true : null,
+                    popularityRank: p.popularityRank !== undefined ? p.popularityRank : null,
+                    preevolutionId: p.preevolutionId !== undefined ? p.preevolutionId : null
+                };
+                return `  ${JSON.stringify(entry)}`;
+            });
+
+            return `// Automatisch erzeugte Pokémon-Datenbank (inkl. preevolutionId)\nwindow.POKEMON_DATA = [\n${lines.join(',\n')}\n];\n`;
+        }
+
+        function exportPokemonDataJs() {
+            const content = generatePokemonDataJsContent();
+            const blob = new Blob([content], { type: 'application/javascript;charset=utf-8' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'pokemon_data.js';
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            setTimeout(() => URL.revokeObjectURL(url), 5000);
+            showToast('pokemon_data.js erfolgreich heruntergeladen!', 'success');
+        }
+
+        function copyPokemonDataJs() {
+            const content = generatePokemonDataJsContent();
+            const textarea = document.createElement('textarea');
+            textarea.value = content;
+            textarea.style.position = 'fixed';
+            textarea.style.opacity = '0';
+            document.body.appendChild(textarea);
+            textarea.select();
+            try {
+                document.execCommand('copy');
+                showToast('Code in die Zwischenablage kopiert!', 'success');
+            } catch (e) {
+                showToast('Kopieren fehlgeschlagen – bitte Export nutzen.', 'warning');
+            }
+            document.body.removeChild(textarea);
+        }
+        /**
+         * Baut Lookup-Maps für ID -> Pokémon und ID -> Weiterentwicklungen auf
+         */
+        function rebuildIndexes() {
+            state.byId = new Map();
+            state.childrenById = new Map();
+
+            state.data.forEach(p => {
+                state.byId.set(p.id, p);
+            });
+
+            state.data.forEach(p => {
+                if (p.preevolutionId != null && state.byId.has(p.preevolutionId)) {
+                    if (!state.childrenById.has(p.preevolutionId)) {
+                        state.childrenById.set(p.preevolutionId, []);
+                    }
+                    state.childrenById.get(p.preevolutionId).push(p);
+                }
+            });
+        }
+		
+        function initData(rawArray, sourceText = '') {
+            state.originalData = rawArray.map(p => ({ ...p }));
+            state.data = rawArray.map(p => ({ ...p }));
+            state.changedIds.clear();
+            state.filters.sounds.clear();
+            rebuildIndexes();
+            buildSoundChips();
+
+            const sourceLabel = document.getElementById('data-source-label');
+            if (sourceLabel && sourceText) {
+                sourceLabel.textContent = sourceText;
+            }
+
+            updateStats();
+            applyFilters();
+        }
+        /**
+         * Parst eine manuell ausgewählte pokemon_data.js oder .json Datei
+         */
+        function handleFileImport(event) {
+            const file = event.target.files && event.target.files[0];
+            if (!file) return;
+
+            const reader = new FileReader();
+            reader.onload = () => {
+                try {
+                    const text = String(reader.result || '');
+                    let parsed = null;
+
+                    if (file.name.endsWith('.json')) {
+                        parsed = JSON.parse(text);
+                    } else {
+                        const startIdx = text.indexOf('[');
+                        const endIdx = text.lastIndexOf(']');
+                        if (startIdx === -1 || endIdx === -1) {
+                            throw new Error('Kein gültiges Array gefunden.');
+                        }
+                        parsed = JSON.parse(text.slice(startIdx, endIdx + 1));
+                    }
+
+                    if (Array.isArray(parsed) && parsed.length > 0) {
+                        initData(parsed, `Geladen: ${file.name} (${parsed.length} Pokémon)`);
+                        showToast(`${parsed.length} Pokémon erfolgreich importiert!`, 'success');
+                        closeFlyover();
+                    } else {
+                        throw new Error('Leere Datenliste.');
+                    }
+                } catch (err) {
+                    showToast('Datei konnte nicht gelesen werden.', 'warning');
+                }
+            };
+            reader.readAsText(file, 'utf-8');
+        }
+
+        window.addEventListener('DOMContentLoaded', () => {
+            if (Array.isArray(window.POKEMON_DATA) && window.POKEMON_DATA.length > 0) {
+                initData(window.POKEMON_DATA, `Quelle: data/pokemon_data.js (${window.POKEMON_DATA.length})`);
+            } else {
+                initData(FALLBACK_POKEMON, 'Vorschau-Modus (Fallback-Daten)');
+            }
+
+            // FlyOver-Steuerung
+            document.getElementById('btn-open-flyover').addEventListener('click', openFlyover);
+            document.getElementById('btn-close-flyover').addEventListener('click', closeFlyover);
+            document.getElementById('flyover-overlay').addEventListener('click', (e) => {
+                if (e.target.id === 'flyover-overlay') closeFlyover();
+            });
+
+            // Detail-Modal Steuerung
+            document.getElementById('btn-close-modal').addEventListener('click', closeDetailModal);
+            document.getElementById('detail-modal-overlay').addEventListener('click', (e) => {
+                if (e.target.id === 'detail-modal-overlay') closeDetailModal();
+            });
+            document.getElementById('modal-star-btn').addEventListener('click', () => {
+                if (state.activeModalId != null) {
+                    togglePokemonStar(state.activeModalId);
+                }
+            });
+            document.getElementById('modal-cry-btn').addEventListener('click', () => {
+                const poke = state.byId.get(state.activeModalId);
+                if (poke && poke.en) {
+                    playPokemonCry(poke.en);
+                }
+            });
+
+            // Suche & Löschen-Button
+            const searchInput = document.getElementById('search-input');
+            searchInput.addEventListener('input', (e) => {
+                state.filters.search = e.target.value;
+                applyFilters();
+            });
+            document.getElementById('btn-clear-search').addEventListener('click', () => {
+                searchInput.value = '';
+                state.filters.search = '';
+                applyFilters();
+                searchInput.focus();
+            });
+
+            document.getElementById('filter-top250').addEventListener('change', (e) => {
+                state.filters.top250 = e.target.value;
+                applyFilters();
+            });
+
+            // Anlaut Alle / Keine
+            document.getElementById('btn-sounds-all').addEventListener('click', () => {
+                state.filters.sounds = new Set(state.allSounds);
+                renderSoundChips();
+                applyFilters();
+            });
+            document.getElementById('btn-sounds-none').addEventListener('click', () => {
+                state.filters.sounds.clear();
+                renderSoundChips();
+                applyFilters();
+            });
+
+            // Sichtbare umschalten & Zurücksetzen
+            document.getElementById('btn-visible-enable').addEventListener('click', () => {
+                state.filteredList.forEach(p => {
+                    if (!isStarred(p)) {
+                        p.top250 = true;
+                        state.changedIds.add(p.id);
+                    }
+                });
+                updateStats();
+                renderList();
+                showToast(`${state.filteredList.length} Pokémon mit ⭐ markiert.`, 'success');
+            });
+
+            document.getElementById('btn-visible-disable').addEventListener('click', () => {
+                state.filteredList.forEach(p => {
+                    if (isStarred(p)) {
+                        p.top250 = false;
+                        state.changedIds.add(p.id);
+                    }
+                });
+                updateStats();
+                renderList();
+                showToast(`${state.filteredList.length} Pokémon auf 🌐 gesetzt.`, 'info');
+            });
+
+            document.getElementById('btn-reset-changes').addEventListener('click', () => {
+                state.data = state.originalData.map(p => ({ ...p }));
+                state.changedIds.clear();
+                rebuildIndexes();
+                updateStats();
+                applyFilters();
+                showToast('Alle Änderungen zurückgesetzt.', 'info');
+            });
+
+            document.getElementById('file-import').addEventListener('change', handleFileImport);
+            document.getElementById('btn-export-js').addEventListener('click', exportPokemonDataJs);
+            document.getElementById('btn-copy-js').addEventListener('click', copyPokemonDataJs);
+
+            // Infinite Scroll via IntersectionObserver
+            const sentinel = document.getElementById('scroll-sentinel');
+            if ('IntersectionObserver' in window && sentinel) {
+                const observer = new IntersectionObserver((entries) => {
+                    if (entries.some(entry => entry.isIntersecting)) {
+                        loadMoreIfNeeded();
+                    }
+                }, { rootMargin: '250px' });
+                observer.observe(sentinel);
+            }
+        });
+    </script>
+</body>
+</html>
