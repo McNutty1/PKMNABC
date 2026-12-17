@@ -144,6 +144,18 @@ const POKEMON_APPS = [
     gradient: 'from-teal-500 to-cyan-600',
     accentText: 'text-teal-700',
     accentBg: 'bg-teal-50 border-teal-200'
+},{
+    id: 'database-list',
+    title: 'Pokémon Liste',
+    shortTitle: 'Pokémon Liste',
+    description: 'Schaue dir Pokémon und die Entwicklungen an.',
+    image: 'images/preview-db.png',
+    href: 'pokemon_data_manager.html',
+    category: 'Liste',
+    badge: '🦖',
+    gradient: 'from-teal-500 to-cyan-600',
+    accentText: 'text-teal-700',
+    accentBg: 'bg-teal-50 border-teal-200'
 }	
 ];
 /**
@@ -272,7 +284,6 @@ window.PokemonPoolStore.ensureDataLoaded();
                     <span class="w-6 h-6 rounded-lg bg-gradient-to-br ${app.gradient} flex items-center justify-center text-xs shrink-0 shadow-xs">${app.badge}</span>
                     <div class="min-w-0">
                         <div class="truncate leading-tight">${app.shortTitle}</div>
-                        <div class="text-[11px] text-slate-400 truncate hidden sm:block">${app.category}</div>
                     </div>
                 </a>
             `;
