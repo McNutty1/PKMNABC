@@ -99,9 +99,9 @@ const POKEMON_APPS = [
     },
 	{
     id: 'math-arena',
-    title: 'Pokémon Mathe-Arena',
-    shortTitle: 'Mathe-Arena',
-    description: 'Rechnen üben (6–10 Jahre) und Pokémon fangen.',
+    title: 'Mathe Arena',
+    shortTitle: 'Mathe Arena',
+    description: 'Rechnen üben',
     image: 'images/preview-math.png',
     href: 'pokemon_math_arena.html',
     category: 'Mathe',
@@ -111,9 +111,9 @@ const POKEMON_APPS = [
     accentBg: 'bg-rose-50 border-rose-200'
 	},{
     id: 'english-arena',
-    title: 'Pokémon English Arena',
+    title: 'English Arena',
     shortTitle: 'English Arena',
-    description: 'Englische Namen, Sätze & Spelling üben.',
+    description: 'Englisch lernen',
     image: 'images/preview-english.png',
     href: 'pokemon_english_arena.html',
     category: 'Englisch',
@@ -123,8 +123,8 @@ const POKEMON_APPS = [
     accentBg: 'bg-indigo-50 border-indigo-200'
 },{
     id: 'preschool-reading',
-    title: 'Pokémon Buchstaben-Spaß',
-    shortTitle: 'Vorschul-Lesen',
+    title: 'Buchstaben Arena',
+    shortTitle: 'Buchstaben Arena',
     description: 'Anlaute hören, Silben klatschen & erste Buchstaben.',
     image: 'images/preview-preschool.png',
     href: 'pokemon_preschool_reading.html',

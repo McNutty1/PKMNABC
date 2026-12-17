@@ -72,145 +72,137 @@
 </head>
 <body class="text-slate-800 min-h-screen flex flex-col">
 
-    <!-- Kompakte, kombinierte Steuerungs-, Einstellungs- & Statusleiste (analog zu Groß & Klein verbinden) -->
+    <!-- Kompakte, kindgerechte Kopfzeile mit Flyover-Menü -->
     <section class="bg-white border-b border-slate-200 sticky top-0 z-30">
-        <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3 space-y-3">
-            <!-- Zeile 1: Titel, Pool-Status, Spielstand & Aktionen -->
-            <div class="flex flex-wrap items-center justify-between gap-3">
-                <div class="flex items-center gap-3 min-w-0">
-                    <span class="w-9 h-9 rounded-lg bg-slate-900 text-amber-400 font-bold text-base flex items-center justify-center shrink-0 poster-font">
+        <div class="max-w-6xl mx-auto px-3 sm:px-6 py-2.5 sm:py-3">
+            <div class="flex items-center justify-between gap-2 sm:gap-3">
+                <!-- Symbol-Logo -->
+                <div class="flex items-center gap-2 shrink-0">
+                    <span class="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-slate-900 text-amber-400 font-bold text-base sm:text-lg flex items-center justify-center shrink-0 poster-font">
                         Aa
                     </span>
-                    <div class="min-w-0">
-                        <h1 class="text-base sm:text-lg font-bold text-slate-900 leading-tight truncate">Pokémon fangen</h1>
-                        <p id="pool-badge" class="text-xs text-slate-500 truncate">Fange das Pokémon mit dem passenden Anfangsbuchstaben</p>
+                </div>
+
+                <!-- Visueller Spielstand (Runde, Gefangen, Sterne) -->
+                <div class="flex items-center gap-2 sm:gap-3">
+                    <div class="flex items-center gap-1.5 px-2.5 sm:px-3 py-1 rounded-xl bg-slate-100 border border-slate-200">
+                        <span class="text-sm sm:text-base" aria-hidden="true">🎯</span>
+                        <span id="stat-round" class="text-sm sm:text-base font-bold text-slate-900 tabular-nums">1/10</span>
+                    </div>
+                    <div class="flex items-center gap-1.5 px-2.5 sm:px-3 py-1 rounded-xl bg-blue-50 border border-blue-200">
+                        <span class="text-sm sm:text-base" aria-hidden="true">✅</span>
+                        <span id="stat-caught" class="text-sm sm:text-base font-bold text-blue-800 tabular-nums">0/10</span>
+                    </div>
+                    <div class="flex items-center gap-1.5 px-2.5 sm:px-3 py-1 rounded-xl bg-amber-50 border border-amber-200">
+                        <span class="text-sm sm:text-base" aria-hidden="true">⭐</span>
+                        <span id="stat-stars" class="text-sm sm:text-base font-bold text-amber-700 tabular-nums">0</span>
                     </div>
                 </div>
 
-                <!-- Spielstand -->
-                <div class="flex items-center gap-5 sm:gap-7 order-3 lg:order-2 w-full lg:w-auto justify-between lg:justify-center pt-2 lg:pt-0 border-t lg:border-t-0 border-slate-100">
-                    <div class="flex items-baseline gap-1.5">
-                        <span class="text-xs font-medium text-slate-500">Runde:</span>
-                        <span id="stat-round" class="text-sm sm:text-base font-bold text-slate-900 tabular-nums">1 / 10</span>
-                    </div>
-                    <div class="flex items-baseline gap-1.5">
-                        <span class="text-xs font-medium text-slate-500">Gefangen:</span>
-                        <span id="stat-caught" class="text-sm sm:text-base font-bold text-blue-700 tabular-nums">0 / 10</span>
-                    </div>
-                    <div class="flex items-baseline gap-1.5">
-                        <span class="text-xs font-medium text-slate-500">Sterne:</span>
-                        <span id="stat-stars" class="text-sm sm:text-base font-bold text-emerald-600 tabular-nums">0</span>
-                    </div>
-                </div>
-
-                <!-- Hauptaktionen -->
-                <div class="flex items-center gap-2 order-2 lg:order-3">
-                    <button id="btn-sound" type="button" title="Ton an/aus" class="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 font-medium text-xs sm:text-sm border border-slate-300 transition cursor-pointer">
-                        Ton an
+                <!-- Hauptaktionen: Ton, Menü (Flyover), Neu -->
+                <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
+                    <button id="btn-sound" type="button" aria-label="Ton an oder aus" title="Ton an/aus" class="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-300 flex items-center justify-center text-base sm:text-lg transition cursor-pointer">
+                        <span id="sound-icon">🔊</span>
                     </button>
-                    <button id="btn-new-game" type="button" class="px-3.5 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white font-semibold text-xs sm:text-sm transition cursor-pointer">
-                        Neues Spiel
+
+                    <button id="btn-open-settings" type="button" aria-label="Einstellungen öffnen" aria-controls="settings-panel" aria-expanded="false" class="px-2.5 sm:px-3 h-9 sm:h-10 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 font-semibold text-xs border border-slate-300 transition flex items-center gap-1.5 cursor-pointer">
+                        <svg class="w-4 h-4 sm:w-5 sm:h-5 text-slate-700" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M10.5 6h9.75M10.5 6a1.5 1.5 0 11-3 0m3 0a1.5 1.5 0 10-3 0M3.75 6H7.5m3 12h9.75m-9.75 0a1.5 1.5 0 01-3 0m3 0a1.5 1.5 0 00-3 0m-3.75 0H7.5m9-6h3.75m-3.75 0a1.5 1.5 0 01-3 0m3 0a1.5 1.5 0 00-3 0m-9.75 0h9.75"/>
+                        </svg>
+                        <span class="hidden sm:inline">Menü</span>
                     </button>
-                </div>
-            </div>
 
-            <!-- Zeile 2: Einstellungen & Pool-/Buchstaben-Steuerung -->
-            <div class="flex flex-wrap items-center justify-between gap-2.5 pt-2.5 border-t border-slate-100 text-xs sm:text-sm">
-                <div class="flex flex-wrap items-center gap-2">
-                    <!-- Pokéball-Anzahl -->
-                    <select id="opt-balls" aria-label="Anzahl Pokébälle" class="bg-white border border-slate-300 text-slate-700 text-xs sm:text-sm rounded-lg px-2.5 py-1.5 focus:outline-none focus:ring-2 focus:ring-blue-500 cursor-pointer">
-                        <option value="3" selected>3 Pokébälle (Leicht)</option>
-                        <option value="4">4 Pokébälle (Standard)</option>
-                        <option value="6">6 Pokébälle (Profi)</option>
-                    </select>
-
-                    <!-- Rundenanzahl -->
-                    <select id="total-rounds" aria-label="Rundenanzahl" class="bg-white border border-slate-300 text-slate-700 text-xs sm:text-sm rounded-lg px-2.5 py-1.5 focus:outline-none focus:ring-2 focus:ring-blue-500 cursor-pointer">
-                        <option value="5">5 Runden</option>
-                        <option value="10" selected>10 Runden</option>
-                        <option value="15">15 Runden</option>
-                    </select>
-
-                    <!-- Direkter Pool-Umschalter (Bekannte Pokémon vs. Alle Pokémon) -->
-                    <div class="inline-flex rounded-lg border border-slate-300 bg-slate-100 p-0.5" role="group" aria-label="Pokémon-Pool wählen">
-                        <button id="btn-pool-known" type="button" class="px-2.5 py-1 rounded-md text-xs font-semibold bg-white text-slate-900 shadow-2xs transition cursor-pointer">
-                            Bekannte Pokémon
-                        </button>
-                        <button id="btn-pool-all" type="button" class="px-2.5 py-1 rounded-md text-xs font-medium text-slate-600 hover:text-slate-900 transition cursor-pointer">
-                            Alle Pokémon
-                        </button>
-                    </div>
-                </div>
-
-                <!-- Ausklapp-Schalter für Buchstaben-Filter -->
-                <div class="flex items-center gap-2">
-                    <span id="filter-summary-badge" class="text-xs text-slate-500 hidden sm:inline">Alle Buchstaben aktiv</span>
-                    <button id="btn-toggle-drawer" type="button" aria-expanded="false" aria-controls="letter-drawer" class="px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 font-medium text-xs border border-slate-300 transition flex items-center gap-1.5 cursor-pointer">
-                        <span>Buchstaben filtern</span>
-                        <span id="drawer-chevron" class="text-[10px]">▼</span>
+                    <button id="btn-new-game" type="button" aria-label="Neues Spiel starten" title="Neu" class="w-9 h-9 sm:w-auto sm:px-3.5 sm:h-10 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-semibold text-xs sm:text-sm transition flex items-center justify-center gap-1.5 cursor-pointer">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24" aria-hidden="true">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/>
+                        </svg>
+                        <span class="hidden sm:inline">Neu</span>
                     </button>
-                </div>
-            </div>
-
-            <!-- Zeile 3 (ausklappbar): Buchstaben-Filter -->
-            <div id="letter-drawer" class="hidden pt-2.5 border-t border-slate-100 space-y-2">
-                <div class="flex flex-wrap items-center justify-between gap-2">
-                    <span id="filter-info-text" class="text-xs font-medium text-slate-600">
-                        Verfügbare Anfangsbuchstaben
-                    </span>
-                    <div class="flex items-center gap-1.5">
-                        <button id="btn-letters-all" type="button" class="px-2.5 py-1 rounded-md bg-slate-100 hover:bg-slate-200 text-slate-700 font-medium text-xs border border-slate-300 cursor-pointer">
-                            Alle aktivieren
-                        </button>
-                        <button id="btn-letters-none" type="button" class="px-2.5 py-1 rounded-md bg-slate-100 hover:bg-slate-200 text-slate-700 font-medium text-xs border border-slate-300 cursor-pointer">
-                            Alle deaktivieren
-                        </button>
-                    </div>
-                </div>
-                <div id="letter-chips-container" class="flex flex-wrap gap-1.5 max-h-36 overflow-y-auto py-0.5">
-                    <!-- Dynamische Buchstaben-Chips -->
                 </div>
             </div>
         </div>
     </section>
 
-    <!-- Hauptbereich -->
-    <main class="flex-1 max-w-5xl w-full mx-auto px-4 sm:px-6 py-5 flex flex-col gap-5">
-        <!-- Kompaktes Hinweis-Banner oben (analog zu Groß & Klein verbinden) -->
-        <div class="bg-white rounded-2xl p-4 sm:p-5 shadow-2xs border border-slate-200 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
-            <div>
-                <div class="flex flex-wrap items-center gap-2 mb-1">
-                    <span class="px-2.5 py-0.5 rounded-md bg-blue-50 text-blue-800 border border-blue-200 text-xs font-semibold">
-                        Anfangsbuchstabe erkennen
-                    </span>
-                    <span id="round-info-pill" class="px-2.5 py-0.5 rounded-md bg-slate-100 text-slate-700 border border-slate-200 text-xs font-medium">
-                        Bekannte Pokémon
-                    </span>
-                </div>
-                <h2 id="prompt-heading" class="text-base sm:text-lg font-bold text-slate-900">
-                    Welcher Anfangsbuchstabe passt zu diesem Pokémon?
-                </h2>
-                <p id="prompt-sub" class="text-xs sm:text-sm text-slate-500">
-                    Höre dir den Namen an und tippe auf den passenden Pokéball!
-                </p>
-            </div>
+    <!-- Backdrop für das Seiten-Flyover -->
+    <div id="settings-backdrop" class="fixed inset-0 bg-slate-900/50 backdrop-blur-[1px] z-40 hidden transition-opacity"></div>
 
-            <button id="btn-speak" type="button" class="px-3.5 py-2 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-300 text-xs sm:text-sm font-semibold flex items-center gap-2 transition cursor-pointer shrink-0 active:scale-95">
-                <span class="text-base leading-none">🔊</span>
-                <span>Namen vorlesen</span>
+    <!-- Seitliches Flyover-Menü für alle Einstellungen & Buchstaben-Filter -->
+    <aside id="settings-panel" aria-label="Spieleinstellungen" class="fixed inset-y-0 right-0 z-50 w-[88vw] max-w-sm bg-white shadow-2xl border-l border-slate-200 flex flex-col transform translate-x-full transition-transform duration-300 ease-out">
+        <!-- Flyover-Kopfzeile -->
+        <div class="flex items-center justify-between px-4 py-3.5 border-b border-slate-200 bg-slate-50 shrink-0">
+            <div class="flex items-center gap-2">
+                <span class="w-7 h-7 rounded-lg bg-slate-900 text-amber-400 font-bold text-xs flex items-center justify-center poster-font">Aa</span>
+                <div>
+                    <h2 class="text-sm font-bold text-slate-900 leading-tight">Einstellungen</h2>
+                    <p id="pool-badge" class="text-[11px] text-slate-500">Bekannte Pokémon</p>
+                </div>
+            </div>
+            <button id="btn-close-settings" type="button" aria-label="Menü schließen" class="w-8 h-8 rounded-lg bg-white hover:bg-slate-200 text-slate-700 font-bold border border-slate-300 flex items-center justify-center cursor-pointer">
+                ✕
             </button>
         </div>
 
+        <!-- Scrollbarer Inhalt des Flyovers -->
+        <div class="flex-1 overflow-y-auto p-4 space-y-4 text-sm">
+            <!-- Anzahl Pokébälle -->
+            <div class="space-y-1.5">
+                <label for="opt-balls" class="block text-xs font-semibold uppercase tracking-wider text-slate-500">Pokébälle pro Runde</label>
+                <select id="opt-balls" aria-label="Anzahl Pokébälle" class="w-full bg-white border border-slate-300 text-slate-800 text-sm rounded-xl px-3 py-2.5 focus:outline-none focus:ring-2 focus:ring-blue-500 cursor-pointer">
+                    <option value="3" selected>3 Pokébälle (Leicht)</option>
+                    <option value="4">4 Pokébälle (Standard)</option>
+                    <option value="6">6 Pokébälle (Profi)</option>
+                </select>
+            </div>
+
+            <!-- Rundenanzahl -->
+            <div class="space-y-1.5">
+                <label for="total-rounds" class="block text-xs font-semibold uppercase tracking-wider text-slate-500">Rundenanzahl</label>
+                <select id="total-rounds" aria-label="Rundenanzahl" class="w-full bg-white border border-slate-300 text-slate-800 text-sm rounded-xl px-3 py-2.5 focus:outline-none focus:ring-2 focus:ring-blue-500 cursor-pointer">
+                    <option value="5">5 Runden</option>
+                    <option value="10" selected>10 Runden</option>
+                    <option value="15">15 Runden</option>
+                </select>
+            </div>
+
+            <!-- Auswahl-Chips für Buchstaben -->
+            <div class="pt-3 border-t border-slate-200 space-y-2.5">
+                <div class="flex items-center justify-between gap-2">
+                    <span id="filter-info-text" class="text-xs font-semibold text-slate-700">Buchstaben</span>
+                    <div class="flex items-center gap-1.5">
+                        <button id="btn-letters-all" type="button" class="px-2 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 font-medium text-xs border border-slate-300 cursor-pointer">
+                            Alle
+                        </button>
+                        <button id="btn-letters-none" type="button" class="px-2 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 font-medium text-xs border border-slate-300 cursor-pointer">
+                            Keine
+                        </button>
+                    </div>
+                </div>
+                <div id="letter-chips-container" class="flex flex-wrap gap-1.5 max-h-56 overflow-y-auto py-0.5">
+                    <!-- Dynamische Buchstaben-Chips -->
+                </div>
+            </div>
+        </div>
+
+        <!-- Flyover-Fußzeile -->
+        <div class="p-3.5 border-t border-slate-200 bg-slate-50 shrink-0">
+            <button id="btn-apply-settings" type="button" class="w-full py-2.5 px-4 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-semibold text-sm transition cursor-pointer">
+                Fertig &amp; Spielen
+            </button>
+        </div>
+    </aside>
+
+    <!-- Hauptbereich -->
+    <main class="flex-1 max-w-4xl w-full mx-auto px-3 sm:px-6 py-4 sm:py-6 flex flex-col justify-center gap-4 sm:gap-5">
         <!-- Spielfeld-Karte: Oben Pokémon-Arena, unten Pokéball-Auswahl -->
-        <div id="arena-card" class="bg-white rounded-2xl p-5 sm:p-7 shadow-2xs border border-slate-200 flex-1 flex flex-col justify-between gap-6">
+        <div id="arena-card" class="bg-white rounded-3xl p-5 sm:p-8 shadow-2xs border border-slate-200 flex flex-col justify-between gap-6 sm:gap-8">
             <!-- Pokémon-Anzeige -->
-            <div class="rounded-2xl bg-gradient-to-b from-sky-50/90 via-slate-50/70 to-emerald-50/60 border border-slate-200/80 p-5 sm:p-6 flex flex-col items-center justify-center text-center">
+            <div class="rounded-3xl bg-gradient-to-b from-sky-50/90 via-slate-50/70 to-emerald-50/60 border border-slate-200/80 p-5 sm:p-6 flex flex-col items-center justify-center text-center">
                 <div class="w-40 h-40 sm:w-52 sm:h-52 flex items-center justify-center">
                     <img id="poke-img" src="" alt="Pokémon" class="max-w-full max-h-full object-contain drop-shadow-sm poke-float transition-all duration-300 pointer-events-none">
                 </div>
 
                 <!-- Name wird nach Treffer groß mit hervorgehobenem Anfangsbuchstaben eingeblendet -->
-                <div id="poke-name-box" class="mt-2 min-h-[38px] flex items-center justify-center">
+                <div id="poke-name-box" class="mt-2 min-h-[40px] flex items-center justify-center">
                     <span id="poke-name-label" class="poster-font text-2xl sm:text-3xl font-bold text-slate-400 tracking-wide">
                         ? ? ?
                     </span>
@@ -218,36 +210,30 @@
             </div>
 
             <!-- Pokéball-Auswahl -->
-            <div class="space-y-3">
-                <div class="text-center">
-                    <span class="inline-block px-3 py-1 rounded-lg bg-slate-100 border border-slate-200 text-slate-600 font-bold text-xs tracking-wide uppercase">
-                        Wähle den richtigen Pokéball
-                    </span>
-                </div>
-                <div id="balls-grid" class="grid grid-cols-3 gap-3.5 sm:gap-6 max-w-2xl mx-auto">
-                    <!-- Pokéball-Buttons werden dynamisch gerendert -->
-                </div>
+            <div id="balls-grid" class="grid grid-cols-3 gap-4 sm:gap-7 max-w-xl mx-auto w-full">
+                <!-- Pokéball-Buttons werden dynamisch gerendert -->
             </div>
         </div>
     </main>
 
-    <!-- Abschluss-Modal -->
+    <!-- Kindgerechtes Abschluss-Modal -->
     <div id="win-modal" class="fixed inset-0 bg-slate-900/70 backdrop-blur-xs z-50 hidden items-center justify-center p-4">
-        <div class="bg-white rounded-2xl max-w-md w-full p-6 text-center shadow-xl border border-slate-200 relative">
-            <button id="btn-close-win-modal" type="button" aria-label="Pop-up schließen" class="absolute top-3.5 right-3.5 w-8 h-8 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-600 font-semibold flex items-center justify-center cursor-pointer">
+        <div class="bg-white rounded-3xl max-w-sm w-full p-7 text-center shadow-2xl border-2 border-amber-300 relative">
+            <button id="btn-close-win-modal" type="button" aria-label="Schließen" class="absolute top-3.5 right-3.5 w-8 h-8 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-600 font-semibold flex items-center justify-center cursor-pointer">
                 ✕
             </button>
-            <div class="w-12 h-12 mx-auto mb-3 rounded-xl bg-emerald-100 text-emerald-700 flex items-center justify-center text-2xl font-bold">
-                ✓
+            <div class="text-6xl mb-3 select-none" aria-hidden="true">🏆</div>
+            <div class="flex items-center justify-center gap-2 mb-6">
+                <span class="text-3xl" aria-hidden="true">⭐</span>
+                <span id="win-stars-count" class="text-4xl font-extrabold text-amber-600 tabular-nums">0</span>
             </div>
-            <h2 class="text-xl font-bold text-slate-900 mb-1">Klasse gemacht!</h2>
-            <p id="win-summary" class="text-sm text-slate-600 mb-5">Du hast alle Pokémon mit ihrem Anfangsbuchstaben gefangen!</p>
             <div class="flex gap-2.5">
-                <button id="btn-dismiss-win" type="button" class="flex-1 py-2.5 px-4 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-sm border border-slate-300 cursor-pointer">
+                <button id="btn-dismiss-win" type="button" class="flex-1 py-3 px-4 rounded-2xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-sm border border-slate-300 cursor-pointer">
                     Ansehen
                 </button>
-                <button id="btn-play-again" type="button" class="flex-1 py-2.5 px-4 rounded-lg bg-blue-600 hover:bg-blue-700 text-white font-semibold text-sm cursor-pointer">
-                    Nochmal spielen
+                <button id="btn-play-again" type="button" class="flex-1 py-3 px-4 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm shadow-md transition flex items-center justify-center gap-1.5 cursor-pointer">
+                    <span aria-hidden="true">▶</span>
+                    <span>Nochmal</span>
                 </button>
             </div>
         </div>
@@ -305,8 +291,7 @@
             stars: 0,
             roundHadMistake: false,
 
-            // Pool & Buchstabenfilter (synchronisiert mit PokemonPoolStore / nav.js)
-            poolMode: 'top250', // 'top250' | 'all'
+            poolMode: 'top250',
             activePoolList: [],
             pokemonByLetter: {},
             availableLetters: [],
@@ -339,24 +324,15 @@
             return copy;
         }
 
-        function speakPokemon(name, withInitialSound = false) {
-            if (!state.soundOn || !('speechSynthesis' in window)) return;
-            try {
-                window.speechSynthesis.cancel();
-                const letter = getFirstLetter(name);
-                const text = withInitialSound ? `${letter} wie ${name}` : name;
-                const utter = new SpeechSynthesisUtterance(text);
-                utter.lang = 'de-DE';
-                utter.rate = 0.88;
-                window.speechSynthesis.speak(utter);
-            } catch (e) {}
-        }
-
+        // Sanfte Tone.js Soundeffekte (ohne Sprachausgabe)
         function playSound(type) {
             if (!state.soundOn || typeof Tone === 'undefined') return;
             try {
                 if (Tone.context.state !== 'running') Tone.start();
-                const synth = new Tone.Synth().toDestination();
+                const synth = new Tone.Synth({
+                    oscillator: { type: 'triangle' },
+                    envelope: { attack: 0.01, decay: 0.14, sustain: 0.06, release: 0.25 }
+                }).toDestination();
                 const now = Tone.now();
                 if (type === 'win') {
                     synth.triggerAttackRelease('C5', '16n', now);
@@ -370,48 +346,27 @@
             } catch (e) {}
         }
 
-        /**
-         * Aktualisiert den visuellen Zustand der Pool-Umschaltfläche („Bekannte Pokémon“ vs. „Alle Pokémon“)
-         */
-        function updatePoolToggleUI(mode) {
-            const btnKnown = document.getElementById('btn-pool-known');
-            const btnAll = document.getElementById('btn-pool-all');
-            const roundInfoPill = document.getElementById('round-info-pill');
+        function setSettingsOpen(open) {
+            const panel = document.getElementById('settings-panel');
+            const backdrop = document.getElementById('settings-backdrop');
+            const btn = document.getElementById('btn-open-settings');
+            if (!panel || !backdrop) return;
 
-            if (btnKnown && btnAll) {
-                if (mode === 'all') {
-                    btnAll.className = 'px-2.5 py-1 rounded-md text-xs font-semibold bg-white text-slate-900 shadow-2xs transition cursor-pointer';
-                    btnKnown.className = 'px-2.5 py-1 rounded-md text-xs font-medium text-slate-600 hover:text-slate-900 transition cursor-pointer';
-                } else {
-                    btnKnown.className = 'px-2.5 py-1 rounded-md text-xs font-semibold bg-white text-slate-900 shadow-2xs transition cursor-pointer';
-                    btnAll.className = 'px-2.5 py-1 rounded-md text-xs font-medium text-slate-600 hover:text-slate-900 transition cursor-pointer';
-                }
-            }
-
-            if (roundInfoPill) {
-                roundInfoPill.textContent = getPoolModeLabel(mode);
+            if (open) {
+                backdrop.classList.remove('hidden');
+                panel.classList.remove('translate-x-full');
+                panel.classList.add('translate-x-0');
+                if (btn) btn.setAttribute('aria-expanded', 'true');
+                document.body.style.overflow = 'hidden';
+            } else {
+                backdrop.classList.add('hidden');
+                panel.classList.remove('translate-x-0');
+                panel.classList.add('translate-x-full');
+                if (btn) btn.setAttribute('aria-expanded', 'false');
+                document.body.style.overflow = '';
             }
         }
 
-        /**
-         * Wechselt zwischen den Pools („top250“ = Bekannte Pokémon, „all“ = Alle Pokémon)
-         * und synchronisiert sich falls vorhanden mit window.PokemonPoolStore aus nav.js.
-         */
-        async function switchPokemonPool(targetMode) {
-            if (state.poolMode === targetMode && state.activePoolList.length > 0) return;
-
-            state.poolMode = targetMode;
-            if (window.PokemonPoolStore && typeof window.PokemonPoolStore.setMode === 'function') {
-                window.PokemonPoolStore.setMode(targetMode);
-            }
-
-            await loadActivePokemonPool(true);
-            startNewGame();
-        }
-
-        /**
-         * Lädt den aktiven Pokémon-Pool aus window.PokemonPoolStore oder window.POKEMON_DATA
-         */
         async function loadActivePokemonPool(preserveSelection = false) {
             let rawList = [];
 
@@ -428,7 +383,6 @@
                     : fullSource.filter(p => p.top250 === true);
             }
 
-            // Gruppiere gültige Pokémon nach deutschem Anfangsbuchstaben (A–Z)
             const byLetter = {};
             rawList.forEach(p => {
                 if (!p || !p.de) return;
@@ -439,7 +393,6 @@
             });
 
             const letters = Object.keys(byLetter).sort((a, b) => a.localeCompare(b, 'de'));
-            const totalPokemonCount = letters.reduce((sum, l) => sum + byLetter[l].length, 0);
 
             state.activePoolList = rawList;
             state.pokemonByLetter = byLetter;
@@ -452,11 +405,9 @@
                 state.selectedLetters = filtered.length > 0 ? new Set(filtered) : new Set(letters);
             }
 
-            updatePoolToggleUI(state.poolMode);
-
             const poolBadge = document.getElementById('pool-badge');
             if (poolBadge) {
-                poolBadge.textContent = `${getPoolModeLabel(state.poolMode)} • ${totalPokemonCount} Pokémon in ${letters.length} Buchstaben`;
+                poolBadge.textContent = getPoolModeLabel(state.poolMode);
             }
 
             renderLetterChips();
@@ -464,7 +415,6 @@
 
         function renderLetterChips() {
             const container = document.getElementById('letter-chips-container');
-            const summaryBadge = document.getElementById('filter-summary-badge');
             const infoText = document.getElementById('filter-info-text');
             if (!container) return;
 
@@ -479,8 +429,8 @@
                 btn.textContent = `${letter}${letter.toLowerCase()}`;
                 btn.title = `${letter}: ${count} Pokémon`;
                 btn.className = active
-                    ? 'px-2.5 py-1 rounded-lg text-xs font-semibold bg-blue-600 text-white border border-blue-700 transition cursor-pointer'
-                    : 'px-2.5 py-1 rounded-lg text-xs font-medium bg-white text-slate-500 border border-slate-200 hover:bg-slate-100 transition cursor-pointer';
+                    ? 'px-2.5 py-1.5 rounded-xl text-xs font-bold bg-blue-600 text-white border border-blue-700 transition cursor-pointer poster-font'
+                    : 'px-2.5 py-1.5 rounded-xl text-xs font-medium bg-white text-slate-500 border border-slate-200 hover:bg-slate-100 transition cursor-pointer poster-font';
 
                 btn.addEventListener('click', () => {
                     if (state.selectedLetters.has(letter)) {
@@ -496,36 +446,13 @@
             });
 
             if (infoText) {
-                infoText.textContent = `${state.selectedLetters.size} von ${state.availableLetters.length} Buchstaben aktiv`;
-            }
-            if (summaryBadge) {
-                summaryBadge.textContent = state.selectedLetters.size === state.availableLetters.length
-                    ? `Alle ${state.availableLetters.length} Buchstaben aktiv`
-                    : `${state.selectedLetters.size} von ${state.availableLetters.length} Buchstaben aktiv`;
-            }
-        }
-
-        function toggleDrawer() {
-            const drawer = document.getElementById('letter-drawer');
-            const btn = document.getElementById('btn-toggle-drawer');
-            const chevron = document.getElementById('drawer-chevron');
-            if (!drawer || !btn || !chevron) return;
-
-            const isHidden = drawer.classList.contains('hidden');
-            if (isHidden) {
-                drawer.classList.remove('hidden');
-                btn.setAttribute('aria-expanded', 'true');
-                chevron.textContent = '▲';
-            } else {
-                drawer.classList.add('hidden');
-                btn.setAttribute('aria-expanded', 'false');
-                chevron.textContent = '▼';
+                infoText.textContent = `Buchstaben (${state.selectedLetters.size}/${state.availableLetters.length})`;
             }
         }
 
         function updateHeaderStats() {
-            document.getElementById('stat-round').textContent = `${state.round} / ${state.totalRounds}`;
-            document.getElementById('stat-caught').textContent = `${state.caught} / ${state.totalRounds}`;
+            document.getElementById('stat-round').textContent = `${state.round}/${state.totalRounds}`;
+            document.getElementById('stat-caught').textContent = `${state.caught}/${state.totalRounds}`;
             document.getElementById('stat-stars').textContent = String(state.stars);
         }
 
@@ -536,7 +463,6 @@
 
             if (activeLetters.length === 0) return [];
 
-            // Sammle alle Pokémon der gewählten Buchstaben und mische sie ausgewogen
             const candidatePool = [];
             activeLetters.forEach(letter => {
                 candidatePool.push(...state.pokemonByLetter[letter]);
@@ -571,13 +497,13 @@
             const img = document.getElementById('poke-img');
             img.src = '';
             img.classList.add('opacity-0');
-            nameLabel.textContent = 'Keine Buchstaben aktiv';
-            nameLabel.className = 'poster-font text-lg sm:text-xl font-bold text-slate-500';
+            nameLabel.textContent = '–';
+            nameLabel.className = 'poster-font text-2xl font-bold text-slate-400';
 
             grid.className = 'max-w-md mx-auto text-center';
             grid.innerHTML = `
-                <button type="button" id="btn-reset-letters" class="px-4 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs sm:text-sm font-semibold cursor-pointer">
-                    Alle Buchstaben aktivieren
+                <button type="button" id="btn-reset-letters" class="px-6 py-3 rounded-2xl bg-blue-600 hover:bg-blue-700 text-white text-base font-bold cursor-pointer">
+                    Alle aktivieren
                 </button>
             `;
             const btn = document.getElementById('btn-reset-letters');
@@ -601,9 +527,6 @@
             }
 
             const targetLetter = getFirstLetter(state.currentPoke.de);
-
-            document.getElementById('prompt-heading').textContent =
-                'Welcher Anfangsbuchstabe passt zu diesem Pokémon?';
             updateHeaderStats();
 
             const img = document.getElementById('poke-img');
@@ -615,16 +538,15 @@
             nameLabel.textContent = '? ? ?';
             nameLabel.className = 'poster-font text-2xl sm:text-3xl font-bold text-slate-400 tracking-wide';
 
-            // Buchstaben-Auswahl zusammenstellen
             const distractors = shuffle(ALPHABET.filter(l => l !== targetLetter)).slice(0, state.ballCount - 1);
             const options = shuffle([targetLetter, ...distractors]);
 
             const grid = document.getElementById('balls-grid');
             grid.className = state.ballCount === 3
-                ? 'grid grid-cols-3 gap-4 sm:gap-7 max-w-xl mx-auto'
+                ? 'grid grid-cols-3 gap-4 sm:gap-7 max-w-xl mx-auto w-full'
                 : state.ballCount === 4
-                    ? 'grid grid-cols-2 sm:grid-cols-4 gap-4 sm:gap-5 max-w-2xl mx-auto'
-                    : 'grid grid-cols-3 sm:grid-cols-6 gap-3.5 max-w-3xl mx-auto';
+                    ? 'grid grid-cols-2 sm:grid-cols-4 gap-4 sm:gap-5 max-w-2xl mx-auto w-full'
+                    : 'grid grid-cols-3 sm:grid-cols-6 gap-3.5 max-w-3xl mx-auto w-full';
             grid.innerHTML = '';
 
             options.forEach(letter => {
@@ -633,9 +555,7 @@
                 btn.ariaLabel = `Buchstabe ${letter}`;
                 btn.className = 'pokeball-btn group relative aspect-square rounded-full bg-white border-[3px] sm:border-4 border-slate-800 shadow-sm hover:shadow-md hover:scale-105 transition overflow-hidden flex items-center justify-center cursor-pointer select-none';
                 btn.innerHTML = `
-                    <!-- Rote obere Pokéball-Hälfte -->
                     <div class="absolute top-0 left-0 right-0 h-1/2 bg-gradient-to-b from-rose-500 to-red-600 border-b-[3px] sm:border-b-4 border-slate-800"></div>
-                    <!-- Großer weißer Mittelkreis mit Buchstabe -->
                     <div class="relative z-10 w-[60%] h-[60%] rounded-full bg-white border-[3px] sm:border-4 border-slate-800 shadow-inner flex items-center justify-center">
                         <span class="poster-font text-3xl sm:text-4xl font-normal text-slate-900 leading-none">${letter}</span>
                     </div>
@@ -643,8 +563,6 @@
                 btn.addEventListener('click', () => handleBallClick(btn, letter, targetLetter));
                 grid.appendChild(btn);
             });
-
-            setTimeout(() => speakPokemon(state.currentPoke.de, false), 260);
         }
 
         function handleBallClick(btn, chosenLetter, targetLetter) {
@@ -660,20 +578,14 @@
                 playSound('win');
                 btn.classList.add('ball-caught', 'ring-4', 'ring-emerald-400');
 
-                // Name mit farbigem Anfangsbuchstaben zeigen & vorlesen
                 const name = state.currentPoke.de;
                 const nameLabel = document.getElementById('poke-name-label');
                 nameLabel.className = 'poster-font text-2xl sm:text-3xl font-bold text-slate-900 tracking-wide';
                 nameLabel.innerHTML = `<span class="text-emerald-600 underline decoration-amber-400 decoration-4">${name.charAt(0)}</span>${name.slice(1)}`;
 
-                document.getElementById('prompt-heading').textContent =
-                    `Gefangen! ${targetLetter} wie ${name}`;
-
-                // Pokémon hüpft in den Pokéball
                 const img = document.getElementById('poke-img');
                 setTimeout(() => img.classList.add('scale-0', 'opacity-0'), 420);
 
-                speakPokemon(name, true);
                 updateHeaderStats();
 
                 setTimeout(() => {
@@ -681,13 +593,12 @@
                         state.round++;
                         setupRound();
                     } else {
-                        document.getElementById('win-summary').textContent =
-                            `Du hast alle ${state.totalRounds} Pokémon gefangen und ${state.stars} Sterne gesammelt!`;
+                        document.getElementById('win-stars-count').textContent = String(state.stars);
                         const modal = document.getElementById('win-modal');
                         modal.classList.remove('hidden');
                         modal.classList.add('flex');
                     }
-                }, 1450);
+                }, 1350);
             } else {
                 state.roundHadMistake = true;
                 playSound('wrong');
@@ -705,7 +616,14 @@
         window.addEventListener('DOMContentLoaded', async () => {
             await loadActivePokemonPool(false);
 
-            document.getElementById('btn-toggle-drawer').addEventListener('click', toggleDrawer);
+            // Flyover-Menü Steuerung
+            document.getElementById('btn-open-settings').addEventListener('click', () => setSettingsOpen(true));
+            document.getElementById('btn-close-settings').addEventListener('click', () => setSettingsOpen(false));
+            document.getElementById('btn-apply-settings').addEventListener('click', () => setSettingsOpen(false));
+            document.getElementById('settings-backdrop').addEventListener('click', () => setSettingsOpen(false));
+            document.addEventListener('keydown', (e) => {
+                if (e.key === 'Escape') setSettingsOpen(false);
+            });
 
             document.getElementById('opt-balls').addEventListener('change', (e) => {
                 state.ballCount = parseInt(e.target.value, 10) || 3;
@@ -717,10 +635,6 @@
                 startNewGame();
             });
 
-            document.getElementById('btn-pool-known').addEventListener('click', () => switchPokemonPool('top250'));
-            document.getElementById('btn-pool-all').addEventListener('click', () => switchPokemonPool('all'));
-
-            // Reagiert auch auf den globalen Pool-Schalter in nav.js, falls vorhanden
             window.addEventListener('pokemonPoolChanged', async () => {
                 await loadActivePokemonPool(true);
                 startNewGame();
@@ -738,13 +652,9 @@
                 startNewGame();
             });
 
-            document.getElementById('btn-speak').addEventListener('click', () => {
-                if (state.currentPoke) speakPokemon(state.currentPoke.de, false);
-            });
-
-            document.getElementById('btn-sound').addEventListener('click', (e) => {
+            document.getElementById('btn-sound').addEventListener('click', () => {
                 state.soundOn = !state.soundOn;
-                e.currentTarget.textContent = state.soundOn ? 'Ton an' : 'Ton aus';
+                document.getElementById('sound-icon').textContent = state.soundOn ? '🔊' : '🔇';
             });
 
             document.getElementById('btn-new-game').addEventListener('click', startNewGame);

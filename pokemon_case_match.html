@@ -46,201 +46,220 @@
         }
         @keyframes shakeWrong {
             0%, 100% { transform: translateX(0); }
-            25% { transform: translateX(-6px); }
-            75% { transform: translateX(6px); }
+            25% { transform: translateX(-7px); }
+            75% { transform: translateX(7px); }
+        }
+        @keyframes gentlePulse {
+            0%, 100% { transform: scale(1); box-shadow: 0 0 0 0 rgba(59, 130, 246, 0.25); }
+            50% { transform: scale(1.015); box-shadow: 0 0 0 6px rgba(59, 130, 246, 0); }
+        }
+        @keyframes gentlePulseAmber {
+            0%, 100% { transform: scale(1); box-shadow: 0 0 0 0 rgba(245, 158, 11, 0.28); }
+            50% { transform: scale(1.015); box-shadow: 0 0 0 6px rgba(245, 158, 11, 0); }
         }
         .animate-pop {
             animation: popIn 0.26s cubic-bezier(0.22, 1, 0.36, 1) forwards;
         }
         .animate-shake {
-            animation: shakeWrong 0.32s ease-in-out;
+            animation: shakeWrong 0.34s ease-in-out;
+        }
+        .hint-target-blue {
+            animation: gentlePulse 1.5s infinite;
+            border-color: #60a5fa !important;
+        }
+        .hint-target-amber {
+            animation: gentlePulseAmber 1.5s infinite;
+            border-color: #fbbf24 !important;
         }
         .match-tile {
             transition: transform 0.16s ease, box-shadow 0.16s ease, border-color 0.16s ease, background-color 0.16s ease, opacity 0.22s ease;
         }
         .match-tile:active:not(:disabled) {
-            transform: scale(0.97);
+            transform: scale(0.96);
         }
     </style>
 </head>
 <body class="text-slate-800 min-h-screen flex flex-col">
 
-    <!-- Kompakte, kombinierte Steuerungs-, Einstellungs- & Statusleiste (analog zu Memory & Kuckucksei) -->
+    <!-- Kompakte, kindgerechte Steuerungs- & Statusleiste mit einklappbarem Flyover-Menü -->
     <section class="bg-white border-b border-slate-200 sticky top-0 z-30">
-        <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3 space-y-3">
-            <!-- Zeile 1: Titel, Pool-Status, Spielstand & Aktionen -->
-            <div class="flex flex-wrap items-center justify-between gap-3">
-                <div class="flex items-center gap-3 min-w-0">
-                    <span class="w-9 h-9 rounded-lg bg-slate-900 text-amber-400 font-bold text-base flex items-center justify-center shrink-0 poster-font">
+        <div class="max-w-6xl mx-auto px-3 sm:px-6 py-2.5 sm:py-3">
+            <!-- Zeile 1: Symbol-Logo, visuelle Sterne/Runden & Hauptaktionen -->
+            <div class="flex items-center justify-between gap-2 sm:gap-3">
+                <div class="flex items-center gap-2.5 shrink-0">
+                    <span class="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-slate-900 text-amber-400 font-bold text-base sm:text-lg flex items-center justify-center shrink-0 poster-font">
                         Aa
                     </span>
-                    <div class="min-w-0">
-                        <h1 class="text-base sm:text-lg font-bold text-slate-900 leading-tight truncate">Pokémon Groß &amp; Klein verbinden</h1>
-                        <p id="pool-badge" class="text-xs text-slate-500 truncate">Entwicklungen mit gleichem Anfangsbuchstaben verbinden</p>
+                </div>
+
+                <!-- Visueller Spielstand (ohne viel Text) -->
+                <div class="flex items-center gap-3 sm:gap-5">
+                    <!-- Runden-Anzeige mit Icon -->
+                    <div class="flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-slate-100 border border-slate-200">
+                        <span class="text-sm" aria-hidden="true">🎯</span>
+                        <span id="stat-round" class="text-sm sm:text-base font-bold text-slate-900 tabular-nums">1/6</span>
+                    </div>
+
+                    <!-- Sterne-Zähler -->
+                    <div class="flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-amber-50 border border-amber-200">
+                        <span class="text-sm sm:text-base" aria-hidden="true">⭐</span>
+                        <span id="stat-stars" class="text-sm sm:text-base font-bold text-amber-700 tabular-nums">0</span>
                     </div>
                 </div>
 
-                <!-- Spielstand -->
-                <div class="flex items-center gap-5 sm:gap-7 order-3 lg:order-2 w-full lg:w-auto justify-between lg:justify-center pt-2 lg:pt-0 border-t lg:border-t-0 border-slate-100">
-                    <div class="flex items-baseline gap-1.5">
-                        <span class="text-xs font-medium text-slate-500">Runde:</span>
-                        <span id="stat-round" class="text-sm sm:text-base font-bold text-slate-900 tabular-nums">1 / 6</span>
-                    </div>
-                    <div class="flex items-baseline gap-1.5">
-                        <span class="text-xs font-medium text-slate-500">Verbunden:</span>
-                        <span id="stat-matched" class="text-sm sm:text-base font-bold text-blue-700 tabular-nums">0 / 4</span>
-                    </div>
-                    <div class="flex items-baseline gap-1.5">
-                        <span class="text-xs font-medium text-slate-500">Sterne:</span>
-                        <span id="stat-stars" class="text-sm sm:text-base font-bold text-emerald-600 tabular-nums">0</span>
-                    </div>
-                </div>
-
-                <!-- Hauptaktionen -->
-                <div class="flex items-center gap-2 order-2 lg:order-3">
-                    <button id="btn-sound" type="button" title="Ton an/aus" class="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 font-medium text-xs sm:text-sm border border-slate-300 transition cursor-pointer">
-                        Ton an
+                <!-- Hauptaktionen: Ton-Icon, Einstellungen (Flyover), Neu -->
+                <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
+                    <button id="btn-sound" type="button" aria-label="Ton an oder aus" title="Ton an/aus" class="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-300 flex items-center justify-center text-base sm:text-lg transition cursor-pointer">
+                        <span id="sound-icon">🔊</span>
                     </button>
-                    <button id="btn-new-game" type="button" class="px-3.5 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white font-semibold text-xs sm:text-sm transition cursor-pointer">
-                        Neues Spiel
+
+                    <button id="btn-open-settings" type="button" aria-label="Einstellungen öffnen" aria-controls="settings-panel" aria-expanded="false" class="px-2.5 sm:px-3 h-9 sm:h-10 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 font-semibold text-xs border border-slate-300 transition flex items-center gap-1.5 cursor-pointer">
+                        <svg class="w-4 h-4 sm:w-5 sm:h-5 text-slate-700" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M10.5 6h9.75M10.5 6a1.5 1.5 0 11-3 0m3 0a1.5 1.5 0 10-3 0M3.75 6H7.5m3 12h9.75m-9.75 0a1.5 1.5 0 01-3 0m3 0a1.5 1.5 0 00-3 0m-3.75 0H7.5m9-6h3.75m-3.75 0a1.5 1.5 0 01-3 0m3 0a1.5 1.5 0 00-3 0m-9.75 0h9.75"/>
+                        </svg>
+                        <span class="hidden sm:inline">Menü</span>
                     </button>
-                </div>
-            </div>
 
-            <!-- Zeile 2: Einstellungen & Buchstaben-Auswahl -->
-            <div class="flex flex-wrap items-center justify-between gap-2.5 pt-2.5 border-t border-slate-100 text-xs sm:text-sm">
-                <div class="flex flex-wrap items-center gap-2">
-                    <!-- Paare pro Runde -->
-                    <select id="round-pairs" aria-label="Paare pro Runde" class="bg-white border border-slate-300 text-slate-700 text-xs sm:text-sm rounded-lg px-2.5 py-1.5 focus:outline-none focus:ring-2 focus:ring-blue-500 cursor-pointer">
-                        <option value="3">3 Paare (Leicht)</option>
-                        <option value="4" selected>4 Paare (Standard)</option>
-                        <option value="5">5 Paare (Profi)</option>
-                    </select>
-
-                    <!-- Rundenanzahl -->
-                    <select id="total-rounds" aria-label="Rundenanzahl" class="bg-white border border-slate-300 text-slate-700 text-xs sm:text-sm rounded-lg px-2.5 py-1.5 focus:outline-none focus:ring-2 focus:ring-blue-500 cursor-pointer">
-                        <option value="4">4 Runden</option>
-                        <option value="6" selected>6 Runden</option>
-                        <option value="8">8 Runden</option>
-                        <option value="10">10 Runden</option>
-                    </select>
-
-                    <!-- Namen zeigen -->
-                    <label class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-700 text-xs font-medium cursor-pointer select-none">
-                        <input id="toggle-names" type="checkbox" class="w-3.5 h-3.5 rounded text-blue-600 focus:ring-blue-500 border-slate-300 cursor-pointer">
-                        <span>Namen anzeigen</span>
-                    </label>
-                </div>
-
-                <!-- Ausklapp-Schalter für Buchstaben-Filter -->
-                <div class="flex items-center gap-2">
-                    <span id="filter-summary-badge" class="text-xs text-slate-500 hidden sm:inline">Alle Entwicklungs-Buchstaben</span>
-                    <button id="btn-toggle-drawer" type="button" aria-expanded="false" aria-controls="letter-drawer" class="px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 font-medium text-xs border border-slate-300 transition flex items-center gap-1.5 cursor-pointer">
-                        <span>Buchstaben filtern</span>
-                        <span id="drawer-chevron" class="text-[10px]">▼</span>
+                    <button id="btn-new-game" type="button" aria-label="Neues Spiel" title="Neues Spiel" class="w-9 h-9 sm:w-auto sm:px-3.5 sm:h-10 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-semibold text-xs sm:text-sm transition flex items-center justify-center gap-1.5 cursor-pointer">
+                        <svg class="w-4 h-4 sm:w-4 sm:h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24" aria-hidden="true">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/>
+                        </svg>
+                        <span class="hidden sm:inline">Neu</span>
                     </button>
-                </div>
-            </div>
-
-            <!-- Zeile 3 (ausklappbar): Buchstaben-Filter (nur Buchstaben mit gültigen Entwicklungs-Paaren) -->
-            <div id="letter-drawer" class="hidden pt-2.5 border-t border-slate-100 space-y-2">
-                <div class="flex flex-wrap items-center justify-between gap-2">
-                    <span id="filter-info-text" class="text-xs font-medium text-slate-600">
-                        Verfügbare Anfangsbuchstaben
-                    </span>
-                    <div class="flex items-center gap-1.5">
-                        <button id="btn-letters-all" type="button" class="px-2.5 py-1 rounded-md bg-slate-100 hover:bg-slate-200 text-slate-700 font-medium text-xs border border-slate-300 cursor-pointer">
-                            Alle aktivieren
-                        </button>
-                        <button id="btn-letters-none" type="button" class="px-2.5 py-1 rounded-md bg-slate-100 hover:bg-slate-200 text-slate-700 font-medium text-xs border border-slate-300 cursor-pointer">
-                            Alle deaktivieren
-                        </button>
-                    </div>
-                </div>
-                <div id="letter-chips-container" class="flex flex-wrap gap-1.5 max-h-36 overflow-y-auto py-0.5">
-                    <!-- Dynamische Buchstaben-Chips -->
                 </div>
             </div>
         </div>
     </section>
 
-    <!-- Hauptbereich -->
-    <main class="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 py-5 flex flex-col gap-5">
-        <!-- Kompaktes Hinweis-Banner oben -->
-        <div class="bg-white rounded-2xl p-4 sm:p-5 shadow-2xs border border-slate-200 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
-            <div>
-                <div class="flex flex-wrap items-center gap-2 mb-1">
-                    <span class="px-2.5 py-0.5 rounded-md bg-blue-50 text-blue-800 border border-blue-200 text-xs font-semibold">
-                        Großbuchstabe ↔ Kleinbuchstabe
-                    </span>
-                    <span id="round-pairs-info" class="px-2.5 py-0.5 rounded-md bg-slate-100 text-slate-700 border border-slate-200 text-xs font-medium">
-                        Entwicklungs-Paare
-                    </span>
+    <!-- Backdrop für das einklappbare Flyover-Menü (für Eltern/Erwachsene) -->
+    <div id="settings-backdrop" class="fixed inset-0 bg-slate-900/50 backdrop-blur-[1px] z-40 hidden transition-opacity"></div>
+
+    <!-- Einklappbares Einstellungs-Flyover von rechts -->
+    <aside id="settings-panel" class="fixed inset-y-0 right-0 z-50 w-[88vw] max-w-sm bg-white shadow-2xl border-l border-slate-200 flex flex-col transform translate-x-full transition-transform duration-300 ease-out">
+        <!-- Kopfzeile -->
+        <div class="flex items-center justify-between px-4 py-3.5 border-b border-slate-200 bg-slate-50 shrink-0">
+            <div class="flex items-center gap-2">
+                <span class="w-7 h-7 rounded-lg bg-slate-900 text-amber-400 font-bold text-xs flex items-center justify-center poster-font">Aa</span>
+                <div>
+                    <h2 class="text-sm font-bold text-slate-900 leading-tight">Einstellungen</h2>
+                    <p id="pool-badge" class="text-[11px] text-slate-500">Entwicklungs-Paare</p>
                 </div>
-                <h3 id="prompt-heading" class="text-base sm:text-lg font-bold text-slate-900">
-                    Verbinde die Pokémon-Entwicklungen mit dem gleichen Anfangsbuchstaben!
-                </h3>
+            </div>
+            <button id="btn-close-settings" type="button" aria-label="Menü schließen" class="w-8 h-8 rounded-lg bg-white hover:bg-slate-200 text-slate-700 font-bold border border-slate-300 flex items-center justify-center cursor-pointer">
+                ✕
+            </button>
+        </div>
+
+        <!-- Scrollbarer Inhalt -->
+        <div class="flex-1 overflow-y-auto p-4 space-y-4 text-sm">
+            <!-- Paare pro Runde -->
+            <div class="space-y-1.5">
+                <label for="round-pairs" class="block text-xs font-semibold uppercase tracking-wider text-slate-500">Paare pro Runde</label>
+                <select id="round-pairs" class="w-full bg-white border border-slate-300 text-slate-800 text-sm rounded-xl px-3 py-2.5 focus:outline-none focus:ring-2 focus:ring-blue-500 cursor-pointer">
+                    <option value="3">3 Paare (Leicht)</option>
+                    <option value="4" selected>4 Paare (Standard)</option>
+                    <option value="5">5 Paare (Profi)</option>
+                </select>
             </div>
 
-            <div id="selection-status-pill" class="px-3 py-1.5 rounded-xl bg-slate-50 border border-slate-200 text-xs font-medium text-slate-600 shrink-0">
-                1. Kachel links oder rechts antippen
+            <!-- Rundenanzahl -->
+            <div class="space-y-1.5">
+                <label for="total-rounds" class="block text-xs font-semibold uppercase tracking-wider text-slate-500">Rundenanzahl</label>
+                <select id="total-rounds" class="w-full bg-white border border-slate-300 text-slate-800 text-sm rounded-xl px-3 py-2.5 focus:outline-none focus:ring-2 focus:ring-blue-500 cursor-pointer">
+                    <option value="4">4 Runden</option>
+                    <option value="6" selected>6 Runden</option>
+                    <option value="8">8 Runden</option>
+                    <option value="10">10 Runden</option>
+                </select>
+            </div>
+
+            <!-- Namen anzeigen -->
+            <label class="flex items-center justify-between gap-2 px-3 py-2.5 rounded-xl border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-800 text-sm font-medium cursor-pointer select-none">
+                <span>Pokémon-Namen anzeigen</span>
+                <input id="toggle-names" type="checkbox" class="w-4 h-4 rounded text-blue-600 focus:ring-blue-500 border-slate-300 cursor-pointer">
+            </label>
+
+            <!-- Buchstaben-Filter -->
+            <div class="pt-3 border-t border-slate-200 space-y-2.5">
+                <div class="flex items-center justify-between gap-2">
+                    <span id="filter-info-text" class="text-xs font-semibold text-slate-700">Verfügbare Buchstaben</span>
+                    <div class="flex items-center gap-1.5">
+                        <button id="btn-letters-all" type="button" class="px-2 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 font-medium text-xs border border-slate-300 cursor-pointer">
+                            Alle
+                        </button>
+                        <button id="btn-letters-none" type="button" class="px-2 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 font-medium text-xs border border-slate-300 cursor-pointer">
+                            Keine
+                        </button>
+                    </div>
+                </div>
+                <div id="letter-chips-container" class="flex flex-wrap gap-1.5 max-h-56 overflow-y-auto py-0.5">
+                    <!-- Dynamische Buchstaben-Chips -->
+                </div>
             </div>
         </div>
 
-        <!-- Zweispaltiges Zuordnungsfeld: Links Großbuchstaben (Weiterentwicklung), Rechts Kleinbuchstaben (Vorentwicklung) -->
-        <div id="match-columns-wrapper" class="grid grid-cols-2 gap-3.5 sm:gap-8 items-stretch flex-1">
+        <!-- Fußzeile -->
+        <div class="p-3.5 border-t border-slate-200 bg-slate-50 shrink-0">
+            <button id="btn-apply-settings" type="button" class="w-full py-2.5 px-4 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-semibold text-sm transition cursor-pointer">
+                Fertig &amp; Spielen
+            </button>
+        </div>
+    </aside>
+
+    <!-- Hauptbereich: Maximal sauber & visuell für Vorschulkinder -->
+    <main class="flex-1 max-w-5xl w-full mx-auto px-3 sm:px-6 py-3 sm:py-5 flex flex-col gap-3 sm:gap-4">
+        <!-- Visuelle Fortschritts- & Hinweis-Leiste (komplett ohne Lesetext) -->
+        <div class="bg-white rounded-2xl px-4 py-2.5 shadow-2xs border border-slate-200 flex items-center justify-between gap-3">
+            <!-- Visuelles Symbol: Groß ↔ Klein -->
+            <div id="visual-pair-hint" class="flex items-center gap-2 shrink-0">
+                <span class="w-9 h-9 rounded-xl bg-blue-100 border-2 border-blue-400 text-blue-800 poster-font text-xl font-bold flex items-center justify-center">
+                    A
+                </span>
+                <span class="text-slate-400 text-lg font-bold" aria-hidden="true">↔</span>
+                <span class="w-9 h-9 rounded-xl bg-amber-100 border-2 border-amber-400 text-amber-800 poster-font text-xl font-bold flex items-center justify-center">
+                    a
+                </span>
+            </div>
+
+            <!-- Visuelle Punkte für die Paare in dieser Runde -->
+            <div id="round-dots" class="flex items-center gap-2 flex-wrap justify-end">
+                <!-- Dynamische Fortschritts-Punkte (○ -> ⭐) -->
+            </div>
+        </div>
+
+        <!-- Zweispaltiges Zuordnungsfeld: Links Blau (Groß), Rechts Gelb (Klein) -->
+        <div id="match-columns-wrapper" class="grid grid-cols-2 gap-3 sm:gap-6 md:gap-8 items-stretch flex-1">
             <!-- Linke Spalte: Großbuchstaben (Weiterentwicklung) -->
-            <div class="flex flex-col gap-2.5 sm:gap-3.5">
-                <div class="text-center pb-0.5">
-                    <span class="inline-block px-3 py-1 rounded-lg bg-blue-50 border border-blue-200 text-blue-900 font-bold text-xs tracking-wide uppercase">
-                        Großbuchstaben (A–Z)
-                    </span>
-                </div>
-                <div id="col-upper" class="flex flex-col gap-2.5 sm:gap-3.5 flex-1">
-                    <!-- Kacheln werden per JS erzeugt -->
-                </div>
+            <div id="col-upper" class="flex flex-col gap-3 sm:gap-4 flex-1 justify-center">
+                <!-- Kacheln werden per JS erzeugt -->
             </div>
 
             <!-- Rechte Spalte: Kleinbuchstaben (Vorentwicklung) -->
-            <div class="flex flex-col gap-2.5 sm:gap-3.5">
-                <div class="text-center pb-0.5">
-                    <span class="inline-block px-3 py-1 rounded-lg bg-amber-50 border border-amber-200 text-amber-900 font-bold text-xs tracking-wide lowercase">
-                        Kleinbuchstaben (a–z)
-                    </span>
-                </div>
-                <div id="col-lower" class="flex flex-col gap-2.5 sm:gap-3.5 flex-1">
-                    <!-- Kacheln werden per JS erzeugt -->
-                </div>
+            <div id="col-lower" class="flex flex-col gap-3 sm:gap-4 flex-1 justify-center">
+                <!-- Kacheln werden per JS erzeugt -->
             </div>
         </div>
     </main>
 
-    <!-- Abschluss-Modal -->
+    <!-- Kindgerechtes Abschluss-Modal (kaum Text, große Icons) -->
     <div id="win-modal" class="fixed inset-0 bg-slate-900/70 backdrop-blur-xs z-50 hidden items-center justify-center p-4">
-        <div class="bg-white rounded-2xl max-w-md w-full p-6 text-center shadow-xl border border-slate-200 relative">
-            <button id="btn-close-win-modal" type="button" aria-label="Pop-up schließen" class="absolute top-3.5 right-3.5 w-8 h-8 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-600 font-semibold flex items-center justify-center cursor-pointer">
-                ✕
+        <div class="bg-white rounded-3xl max-w-sm w-full p-7 text-center shadow-2xl border-2 border-amber-300 relative">
+            <div class="text-6xl mb-3 select-none" aria-hidden="true">🏆</div>
+            <div class="flex items-center justify-center gap-2 mb-6">
+                <span class="text-3xl" aria-hidden="true">⭐</span>
+                <span id="win-stars-count" class="text-4xl font-extrabold text-amber-600 tabular-nums">0</span>
+            </div>
+            <button id="btn-play-again" type="button" class="w-full py-3.5 px-6 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-lg shadow-md transition flex items-center justify-center gap-2 cursor-pointer">
+                <span class="text-xl" aria-hidden="true">▶</span>
+                <span>Nochmal</span>
             </button>
-            <div class="w-12 h-12 mx-auto mb-3 rounded-xl bg-emerald-100 text-emerald-700 flex items-center justify-center text-2xl font-bold">
-                ✓
-            </div>
-            <h2 class="text-xl font-bold text-slate-900 mb-1">Klasse gemacht!</h2>
-            <p id="win-summary" class="text-sm text-slate-600 mb-5">Du hast alle Entwicklungen richtig verbunden!</p>
-            <div class="flex gap-2.5">
-                <button id="btn-dismiss-win" type="button" class="flex-1 py-2.5 px-4 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-sm border border-slate-300 cursor-pointer">
-                    Ansehen
-                </button>
-                <button id="btn-play-again" type="button" class="flex-1 py-2.5 px-4 rounded-lg bg-blue-600 hover:bg-blue-700 text-white font-semibold text-sm cursor-pointer">
-                    Nochmal spielen
-                </button>
-            </div>
         </div>
     </div>
 
     <script>
         const ALPHABET = "ABCDEFGHIJKLMNOPQRSTUVWXYZ".split("");
 
-        // Minimaler Fallback-Datensatz mit Entwicklungsbeziehungen (inkl. aktueller Gen 9 Entwicklungen)
+        // Minimaler Fallback-Datensatz mit Entwicklungsbeziehungen
         const FALLBACK_POKEMON = [
             { id: 1, de: "Bisasam", en: "Bulbasaur", top250: true, preevolutionId: null },
             { id: 2, de: "Bisaknosp", en: "Ivysaur", top250: true, preevolutionId: 1 },
@@ -325,14 +344,12 @@
             matchedLetters: new Set(),
             locked: false,
 
-            // Geladene Entwicklungs-Paare aus pokemon_data.js (berücksichtigt top250 vs. all)
             activePoolList: [],
-            evolutionPairsByLetter: {}, // { A: [ { pairId, letter, base, final }, ... ], ... }
+            evolutionPairsByLetter: {},
             availableLetters: [],
             selectedLetters: new Set(),
             recentPairKeys: [],
 
-            // Aktuelle Runden-Daten
             roundPairs: [],
             upperOrder: [],
             lowerOrder: []
@@ -360,40 +377,54 @@
             return copy;
         }
 
-        function speakText(text) {
-            if (!state.soundOn || !('speechSynthesis' in window)) return;
-            try {
-                window.speechSynthesis.cancel();
-                const u = new SpeechSynthesisUtterance(text);
-                u.lang = 'de-DE';
-                u.rate = 0.88;
-                window.speechSynthesis.speak(u);
-            } catch (e) {}
-        }
-
+        // Nur Tone.js Soundeffekte – komplett ohne Sprachausgabe (speechSynthesis)
         function playTone(type) {
             if (!state.soundOn || typeof Tone === 'undefined') return;
             try {
                 if (Tone.context.state !== 'running') Tone.start();
-                const synth = new Tone.Synth().toDestination();
+                const synth = new Tone.Synth({
+                    oscillator: { type: 'triangle' },
+                    envelope: { attack: 0.01, decay: 0.12, sustain: 0.1, release: 0.25 }
+                }).toDestination();
                 const now = Tone.now();
                 if (type === 'match') {
                     synth.triggerAttackRelease('C5', '16n', now);
+                    synth.triggerAttackRelease('E5', '16n', now + 0.09);
+                    synth.triggerAttackRelease('G5', '8n', now + 0.18);
+                } else if (type === 'round') {
+                    synth.triggerAttackRelease('C5', '16n', now);
                     synth.triggerAttackRelease('E5', '16n', now + 0.08);
-                    synth.triggerAttackRelease('G5', '8n', now + 0.16);
+                    synth.triggerAttackRelease('G5', '16n', now + 0.16);
+                    synth.triggerAttackRelease('C6', '6n', now + 0.24);
                 } else if (type === 'wrong') {
-                    synth.triggerAttackRelease('E3', '8n', now);
+                    synth.triggerAttackRelease('D3', '8n', now);
                 } else {
                     synth.triggerAttackRelease('A4', '32n', now);
                 }
             } catch (e) {}
         }
 
-        /**
-         * Ermittelt Vorfahrenketten direkt über `preevolutionId` in `pokemon_data.js`
-         * und bildet alle Entwicklungs-Paare (`base` = Vorentwicklung, `final` = Weiterentwicklung)
-         * innerhalb derselben Entwicklungsreihe, die denselben deutschen Anfangsbuchstaben besitzen.
-         */
+        function setSettingsOpen(open) {
+            const panel = document.getElementById('settings-panel');
+            const backdrop = document.getElementById('settings-backdrop');
+            const openBtn = document.getElementById('btn-open-settings');
+            if (!panel || !backdrop) return;
+
+            if (open) {
+                backdrop.classList.remove('hidden');
+                panel.classList.remove('translate-x-full');
+                panel.classList.add('translate-x-0');
+                if (openBtn) openBtn.setAttribute('aria-expanded', 'true');
+                document.body.style.overflow = 'hidden';
+            } else {
+                backdrop.classList.add('hidden');
+                panel.classList.remove('translate-x-0');
+                panel.classList.add('translate-x-full');
+                if (openBtn) openBtn.setAttribute('aria-expanded', 'false');
+                document.body.style.overflow = '';
+            }
+        }
+
         function buildEvolutionPairsByLetter(activeList) {
             const globalData = window.POKEMON_DATA || window.pokemonData || window.POKEMON_LIST;
             const fullSource = Array.isArray(globalData) && globalData.length > 0
@@ -402,8 +433,6 @@
 
             const activeIdSet = new Set(activeList.map(p => p.id));
             const fullById = new Map(fullSource.map(p => [p.id, p]));
-
-            // Vorfahren-Kette für jedes Pokémon ermitteln
             const ancestorsById = new Map();
 
             fullSource.forEach(p => {
@@ -413,7 +442,7 @@
                 while (curr && curr.preevolutionId && fullById.has(curr.preevolutionId) && !visited.has(curr.preevolutionId)) {
                     visited.add(curr.preevolutionId);
                     curr = fullById.get(curr.preevolutionId);
-                    chain.unshift(curr); // älteste Vorentwicklung zuerst
+                    chain.unshift(curr);
                 }
                 ancestorsById.set(p.id, chain);
             });
@@ -427,9 +456,7 @@
 
                 const ancestors = ancestorsById.get(laterPoke.id) || [];
                 ancestors.forEach(earlierPoke => {
-                    // Beide Partner müssen im aktiven Pool (z. B. top250) liegen
                     if (!activeIdSet.has(earlierPoke.id)) return;
-
                     const letterEarlier = getFirstLetter(earlierPoke.de);
                     if (letterEarlier !== letterLater) return;
 
@@ -444,8 +471,8 @@
                     pairsByLetter[letterLater].push({
                         pairId: sig,
                         letter: letterLater,
-                        base: earlierPoke, // Vorentwicklung -> kommt auf die Seite des Kleinbuchstabens
-                        final: laterPoke   // Weiterentwicklung -> kommt auf die Seite des Großbuchstabens
+                        base: earlierPoke,
+                        final: laterPoke
                     });
                 });
             });
@@ -453,20 +480,11 @@
             return pairsByLetter;
         }
 
-        /**
-         * Lädt den aktiven Pokémon-Pool über window.PokemonPoolStore (nav.js -> data/pokemon_data.js)
-         * und aktualisiert die verfügbaren Entwicklungs-Paare.
-         */
         async function loadActivePokemonPool(preserveSelection = false) {
-            console.group('[pokemon_case_match] Lade Pokémon-Pool');
-            console.log('window.PokemonPoolStore vorhanden:', !!window.PokemonPoolStore);
-            console.log('window.POKEMON_DATA Typ/Länge:', Array.isArray(window.POKEMON_DATA) ? window.POKEMON_DATA.length : typeof window.POKEMON_DATA);
-
             let rawList = [];
             try {
                 if (window.PokemonPoolStore && typeof window.PokemonPoolStore.getPokemonList === 'function') {
                     rawList = await window.PokemonPoolStore.getPokemonList();
-                    console.log('PokemonPoolStore.getPokemonList() Ergebnis:', Array.isArray(rawList) ? rawList.length : rawList);
                 }
             } catch (err) {
                 console.error('Fehler bei PokemonPoolStore.getPokemonList():', err);
@@ -474,30 +492,21 @@
 
             if (!Array.isArray(rawList) || rawList.length === 0) {
                 const fallbackSource = window.POKEMON_DATA || window.pokemonData || window.POKEMON_CURATED_200;
-                console.warn('rawList leer -> nutze fallbackSource:', Array.isArray(fallbackSource) ? fallbackSource.length : 'FALLBACK_POKEMON');
                 rawList = Array.isArray(fallbackSource) && fallbackSource.length > 0 ? fallbackSource : FALLBACK_POKEMON;
-            }
-
-            if (rawList.length > 0) {
-                console.log('Beispiel-Eintrag[0]:', rawList[0]);
             }
 
             const poolMode = window.PokemonPoolStore ? window.PokemonPoolStore.getMode() : 'top250';
             let pairsMap = buildEvolutionPairsByLetter(rawList);
-            console.log('Gefundene Buchstaben aus rawList:', Object.keys(pairsMap));
 
             if (Object.keys(pairsMap).length === 0) {
-                console.warn('Keine Entwicklungs-Paare in rawList gefunden! Prüfe preevolutionId / id Typen. Greife auf FALLBACK_POKEMON zurück.');
                 pairsMap = buildEvolutionPairsByLetter(FALLBACK_POKEMON);
             }
             const letters = Object.keys(pairsMap).sort((a, b) => a.localeCompare(b, 'de'));
-            console.log('Aktive Buchstaben:', letters);
-            console.groupEnd();
 
             const totalPairCount = letters.reduce((sum, l) => sum + pairsMap[l].length, 0);
             const poolBadge = document.getElementById('pool-badge');
             if (poolBadge) {
-                poolBadge.textContent = `${getPoolModeLabel(poolMode)} • ${totalPairCount} Entwicklungs-Paare in ${letters.length} Buchstaben`;
+                poolBadge.textContent = `${getPoolModeLabel(poolMode)} • ${totalPairCount} Paare`;
             }
 
             state.activePoolList = rawList;
@@ -514,12 +523,8 @@
             renderLetterChips();
         }
 
-        /**
-         * Rendert die ausklappbaren Buchstaben-Chips (nur Buchstaben mit mindestens 1 Entwicklungs-Paar)
-         */
         function renderLetterChips() {
             const container = document.getElementById('letter-chips-container');
-            const summaryBadge = document.getElementById('filter-summary-badge');
             const infoText = document.getElementById('filter-info-text');
             if (!container) return;
 
@@ -534,8 +539,8 @@
                 btn.textContent = `${letter}${letter.toLowerCase()}`;
                 btn.title = `${letter}: ${pairsForLetter.map(p => `${p.base.de} → ${p.final.de}`).join(', ')}`;
                 btn.className = active
-                    ? 'px-2.5 py-1 rounded-lg text-xs font-semibold bg-blue-600 text-white border border-blue-700 transition cursor-pointer'
-                    : 'px-2.5 py-1 rounded-lg text-xs font-medium bg-white text-slate-500 border border-slate-200 hover:bg-slate-100 transition cursor-pointer';
+                    ? 'px-3 py-1.5 rounded-xl text-xs font-semibold bg-blue-600 text-white border border-blue-700 transition cursor-pointer'
+                    : 'px-3 py-1.5 rounded-xl text-xs font-medium bg-white text-slate-500 border border-slate-200 hover:bg-slate-100 transition cursor-pointer';
 
                 btn.addEventListener('click', () => {
                     if (state.selectedLetters.has(letter)) {
@@ -551,37 +556,53 @@
             });
 
             if (infoText) {
-                infoText.textContent = `${state.selectedLetters.size} von ${state.availableLetters.length} Buchstaben mit Entwicklungs-Paaren aktiv`;
-            }
-            if (summaryBadge) {
-                summaryBadge.textContent = state.selectedLetters.size === state.availableLetters.length
-                    ? `Alle ${state.availableLetters.length} Buchstaben aktiv`
-                    : `${state.selectedLetters.size} von ${state.availableLetters.length} Buchstaben aktiv`;
-            }
-        }
-
-        function toggleDrawer() {
-            const drawer = document.getElementById('letter-drawer');
-            const btn = document.getElementById('btn-toggle-drawer');
-            const chevron = document.getElementById('drawer-chevron');
-            if (!drawer || !btn || !chevron) return;
-
-            const isHidden = drawer.classList.contains('hidden');
-            if (isHidden) {
-                drawer.classList.remove('hidden');
-                btn.setAttribute('aria-expanded', 'true');
-                chevron.textContent = '▲';
-            } else {
-                drawer.classList.add('hidden');
-                btn.setAttribute('aria-expanded', 'false');
-                chevron.textContent = '▼';
+                infoText.textContent = `Buchstaben (${state.selectedLetters.size}/${state.availableLetters.length})`;
             }
         }
 
         function updateHeaderStats() {
-            document.getElementById('stat-round').textContent = `${state.round} / ${state.totalRounds}`;
-            document.getElementById('stat-matched').textContent = `${state.matchedLetters.size} / ${state.roundPairs.length}`;
+            document.getElementById('stat-round').textContent = `${state.round}/${state.totalRounds}`;
             document.getElementById('stat-stars').textContent = String(state.stars);
+
+            const dotsContainer = document.getElementById('round-dots');
+            if (dotsContainer) {
+                dotsContainer.innerHTML = '';
+                for (let i = 0; i < state.roundPairs.length; i++) {
+                    const dot = document.createElement('span');
+                    if (i < state.matchedLetters.size) {
+                        dot.className = 'text-lg sm:text-xl leading-none select-none';
+                        dot.textContent = '⭐';
+                    } else {
+                        dot.className = 'w-4 h-4 sm:w-5 sm:h-5 rounded-full bg-slate-200 border border-slate-300 inline-block';
+                    }
+                    dotsContainer.appendChild(dot);
+                }
+            }
+        }
+
+        function updateVisualPairHint() {
+            const hint = document.getElementById('visual-pair-hint');
+            if (!hint) return;
+
+            if (!state.selectedSide || !state.selectedLetter) {
+                hint.innerHTML = `
+                    <span class="w-9 h-9 rounded-xl bg-blue-100 border-2 border-blue-400 text-blue-800 poster-font text-xl font-bold flex items-center justify-center">A</span>
+                    <span class="text-slate-400 text-lg font-bold" aria-hidden="true">↔</span>
+                    <span class="w-9 h-9 rounded-xl bg-amber-100 border-2 border-amber-400 text-amber-800 poster-font text-xl font-bold flex items-center justify-center">a</span>
+                `;
+            } else if (state.selectedSide === 'upper') {
+                hint.innerHTML = `
+                    <span class="w-9 h-9 rounded-xl bg-blue-600 border-2 border-blue-700 text-white poster-font text-xl font-bold flex items-center justify-center shadow-sm">${state.selectedLetter}</span>
+                    <span class="text-amber-500 text-lg font-extrabold" aria-hidden="true">→</span>
+                    <span class="w-9 h-9 rounded-xl bg-amber-50 border-2 border-dashed border-amber-500 text-amber-600 poster-font text-xl font-bold flex items-center justify-center">?</span>
+                `;
+            } else {
+                hint.innerHTML = `
+                    <span class="w-9 h-9 rounded-xl bg-blue-50 border-2 border-dashed border-blue-500 text-blue-600 poster-font text-xl font-bold flex items-center justify-center">?</span>
+                    <span class="text-blue-500 text-lg font-extrabold" aria-hidden="true">←</span>
+                    <span class="w-9 h-9 rounded-xl bg-amber-500 border-2 border-amber-600 text-white poster-font text-xl font-bold flex items-center justify-center shadow-sm">${state.selectedLetter.toLowerCase()}</span>
+                `;
+            }
         }
 
         function startNewGame() {
@@ -592,12 +613,6 @@
             setupRound();
         }
 
-        /**
-         * Stellt die Runden-Paare zusammen:
-         * - Jedes Paar besteht aus einer Vorentwicklung (`base`) und einer Weiterentwicklung (`final`)
-         *   mit demselben deutschen Anfangsbuchstaben.
-         * - Jeder Buchstabe kommt pro Runde maximal 1× vor, damit Großbuchstabe ↔ Kleinbuchstabe eindeutig bleibt.
-         */
         function setupRound() {
             state.selectedSide = null;
             state.selectedLetter = null;
@@ -613,6 +628,7 @@
                 state.upperOrder = [];
                 state.lowerOrder = [];
                 updateHeaderStats();
+                updateVisualPairHint();
                 renderEmptyBoard();
                 return;
             }
@@ -639,12 +655,7 @@
             state.upperOrder = shuffle(selectedPairs);
             state.lowerOrder = shuffle(selectedPairs);
 
-            const infoPill = document.getElementById('round-pairs-info');
-            if (infoPill) {
-                infoPill.textContent = `${selectedPairs.length} Entwicklungs-Paare in dieser Runde`;
-            }
-
-            updateSelectionStatus();
+            updateVisualPairHint();
             updateHeaderStats();
             renderColumns();
         }
@@ -655,17 +666,13 @@
             colUpper.innerHTML = '';
             colLower.innerHTML = '';
 
-            const msgHtml = `
-                <div class="bg-white rounded-2xl border border-slate-200 p-6 text-center shadow-2xs col-span-2">
-                    <p class="text-sm font-semibold text-slate-700 mb-3">
-                        Keine Buchstaben ausgewählt. Aktiviere mindestens einen Buchstaben mit Entwicklungs-Paaren.
-                    </p>
-                    <button type="button" id="btn-reset-letters" class="px-4 py-2 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold cursor-pointer">
+            colUpper.innerHTML = `
+                <div class="col-span-2 bg-white rounded-3xl border-2 border-dashed border-slate-300 p-8 text-center">
+                    <button type="button" id="btn-reset-letters" class="px-6 py-3 rounded-2xl bg-blue-600 hover:bg-blue-700 text-white text-base font-bold cursor-pointer">
                         Alle Buchstaben aktivieren
                     </button>
                 </div>
             `;
-            colUpper.innerHTML = msgHtml;
             const btn = document.getElementById('btn-reset-letters');
             if (btn) {
                 btn.addEventListener('click', () => {
@@ -676,50 +683,30 @@
             }
         }
 
-        function updateSelectionStatus() {
-            const pill = document.getElementById('selection-status-pill');
-            if (!pill) return;
-
-            if (!state.selectedSide || !state.selectedLetter) {
-                pill.className = 'px-3 py-1.5 rounded-xl bg-slate-50 border border-slate-200 text-xs font-medium text-slate-600 shrink-0';
-                pill.textContent = '1. Kachel links oder rechts antippen';
-            } else if (state.selectedSide === 'upper') {
-                pill.className = 'px-3 py-1.5 rounded-xl bg-blue-50 border border-blue-300 text-xs font-semibold text-blue-800 shrink-0';
-                pill.textContent = `2. Passenden Kleinbuchstaben zu „${state.selectedLetter}“ antippen`;
-            } else {
-                pill.className = 'px-3 py-1.5 rounded-xl bg-amber-50 border border-amber-300 text-xs font-semibold text-amber-800 shrink-0';
-                pill.textContent = `2. Passenden Großbuchstaben zu „${state.selectedLetter.toLowerCase()}“ antippen`;
-            }
-        }
-
         function renderColumns() {
             const colUpper = document.getElementById('col-upper');
             const colLower = document.getElementById('col-lower');
             colUpper.innerHTML = '';
             colLower.innerHTML = '';
 
-            // Linke Spalte: Großbuchstabe + Weiterentwicklung (pair.final)
             state.upperOrder.forEach(pair => {
                 if (!pair || !pair.final) return;
-                const btn = createTileButton(pair, 'upper');
-                colUpper.appendChild(btn);
+                colUpper.appendChild(createTileButton(pair, 'upper'));
             });
 
-            // Rechte Spalte: Kleinbuchstabe + Vorentwicklung (pair.base)
             state.lowerOrder.forEach(pair => {
                 if (!pair || !pair.base) return;
-                const btn = createTileButton(pair, 'lower');
-                colLower.appendChild(btn);
+                colLower.appendChild(createTileButton(pair, 'lower'));
             });
         }
 
         function createTileButton(pair, side) {
             const isUpper = side === 'upper';
-            // Weiterentwicklung auf der Großbuchstaben-Seite, Vorentwicklung immer auf der Kleinbuchstaben-Seite
             const poke = isUpper ? pair.final : pair.base;
             const displayChar = isUpper ? pair.letter : pair.letter.toLowerCase();
             const isMatched = state.matchedLetters.has(pair.letter);
             const isSelected = state.selectedSide === side && state.selectedLetter === pair.letter;
+            const isOppositeSideHint = !isMatched && state.selectedSide && state.selectedSide !== side;
 
             const btn = document.createElement('button');
             btn.type = 'button';
@@ -727,42 +714,46 @@
             btn.dataset.letter = pair.letter;
             btn.disabled = isMatched;
 
-            let styleClasses = 'bg-white border-slate-200 hover:border-blue-400 shadow-2xs';
+            let styleClasses = isUpper
+                ? 'bg-white border-blue-200 hover:border-blue-400 shadow-xs'
+                : 'bg-white border-amber-200 hover:border-amber-400 shadow-xs';
+
             if (isMatched) {
-                styleClasses = 'bg-emerald-50/80 border-emerald-500 opacity-85 cursor-default';
+                styleClasses = 'bg-emerald-50 border-emerald-500 opacity-85 cursor-default';
             } else if (isSelected) {
                 styleClasses = isUpper
-                    ? 'bg-blue-50 border-blue-600 ring-2 ring-blue-300 shadow-sm'
-                    : 'bg-amber-50 border-amber-500 ring-2 ring-amber-300 shadow-sm';
+                    ? 'bg-blue-50 border-blue-600 ring-4 ring-blue-200 shadow-md scale-[1.02]'
+                    : 'bg-amber-50 border-amber-500 ring-4 ring-amber-200 shadow-md scale-[1.02]';
+            } else if (isOppositeSideHint) {
+                styleClasses += isUpper ? ' hint-target-blue' : ' hint-target-amber';
             }
 
-            btn.className = `match-tile animate-pop w-full rounded-2xl border-2 px-3 py-2.5 sm:px-5 sm:py-3.5 flex items-center justify-between gap-2 sm:gap-4 cursor-pointer min-h-[82px] sm:min-h-[96px] ${styleClasses}`;
+            btn.className = `match-tile animate-pop w-full rounded-3xl border-[3px] px-3 py-3 sm:px-5 sm:py-4 flex items-center justify-between gap-2 sm:gap-4 cursor-pointer min-h-[96px] sm:min-h-[118px] ${styleClasses}`;
 
             const letterColor = isMatched
                 ? 'text-emerald-700'
                 : (isUpper ? 'text-blue-700' : 'text-amber-600');
 
-            // Keine Stufen-Anzeige mehr – Name wird nur bei aktivierter Checkbox oder nach erfolgreichem Verbinden gezeigt
-            const showLabel = state.showNames || isMatched;
+            const showLabel = state.showNames;
             const nameBlock = showLabel
                 ? `<div class="mt-1"><span class="poster-font text-xs sm:text-sm font-bold text-slate-800 leading-tight truncate max-w-full">${poke.de}</span></div>`
                 : '';
 
             const letterHtml = `
-                <div class="flex flex-col items-center justify-center min-w-[46px] sm:min-w-[60px]">
-                    <span class="poster-font text-3xl sm:text-5xl font-normal leading-none ${letterColor}">${displayChar}</span>
+                <div class="flex flex-col items-center justify-center min-w-[52px] sm:min-w-[68px]">
+                    <span class="poster-font text-4xl sm:text-6xl font-normal leading-none ${letterColor}">${displayChar}</span>
                 </div>
             `;
 
             const spriteHtml = `
                 <div class="flex flex-col items-center justify-center flex-1 min-w-0">
-                    <img src="${getArtworkUrl(poke.id)}" alt="${poke.de}" class="w-12 h-12 sm:w-16 sm:h-16 object-contain drop-shadow-2xs pointer-events-none">
+                    <img src="${getArtworkUrl(poke.id)}" alt="${poke.de}" class="w-16 h-16 sm:w-20 sm:h-20 md:w-24 md:h-24 object-contain drop-shadow-xs pointer-events-none">
                     ${nameBlock}
                 </div>
             `;
 
             const statusBadge = isMatched
-                ? `<span class="w-6 h-6 rounded-full bg-emerald-600 text-white text-xs font-bold flex items-center justify-center shrink-0">✓</span>`
+                ? `<span class="w-8 h-8 rounded-full bg-emerald-500 text-white text-base font-bold flex items-center justify-center shrink-0 shadow-xs">⭐</span>`
                 : `<span class="w-6 h-6 shrink-0 hidden sm:inline-block"></span>`;
 
             if (isUpper) {
@@ -778,20 +769,16 @@
         function handleTileClick(side, pair, btnEl) {
             if (state.locked || state.matchedLetters.has(pair.letter)) return;
 
-            const poke = side === 'upper' ? pair.final : pair.base;
             playTone('tap');
-            speakText(`${pair.letter} wie ${poke.de}`);
 
-            // Keine Auswahl aktiv -> erste Seite auswählen
             if (!state.selectedSide) {
                 state.selectedSide = side;
                 state.selectedLetter = pair.letter;
-                updateSelectionStatus();
+                updateVisualPairHint();
                 renderColumns();
                 return;
             }
 
-            // Gleiche Spalte erneut angetippt -> Auswahl wechseln oder aufheben
             if (state.selectedSide === side) {
                 if (state.selectedLetter === pair.letter) {
                     state.selectedSide = null;
@@ -799,57 +786,48 @@
                 } else {
                     state.selectedLetter = pair.letter;
                 }
-                updateSelectionStatus();
+                updateVisualPairHint();
                 renderColumns();
                 return;
             }
 
-            // Gegenüberliegende Spalte angetippt -> Prüfen ob Entwicklungs-Paar zusammenpasst!
             if (state.selectedLetter === pair.letter) {
                 state.matchedLetters.add(pair.letter);
                 state.selectedSide = null;
                 state.selectedLetter = null;
                 state.stars++;
 
-                playTone('match');
-                speakText(`Super! ${pair.base.de} und ${pair.final.de} beginnen beide mit ${pair.letter}!`);
+                const isRoundDone = state.matchedLetters.size === state.roundPairs.length;
+                playTone(isRoundDone ? 'round' : 'match');
 
-                document.getElementById('prompt-heading').textContent =
-                    `Richtig! ${pair.final.de} ↔ ${pair.base.de} (${pair.letter}${pair.letter.toLowerCase()})`;
-
-                updateSelectionStatus();
+                updateVisualPairHint();
                 updateHeaderStats();
                 renderColumns();
 
-                // Runde komplett?
-                if (state.matchedLetters.size === state.roundPairs.length) {
+                if (isRoundDone) {
                     state.locked = true;
                     setTimeout(() => {
                         if (state.round < state.totalRounds) {
                             state.round++;
-                            document.getElementById('prompt-heading').textContent =
-                                'Verbinde die Pokémon-Entwicklungen mit dem gleichen Anfangsbuchstaben!';
                             setupRound();
                         } else {
-                            document.getElementById('win-summary').textContent =
-                                `Du hast alle ${state.totalRounds} Runden gemeistert und ${state.stars} Sterne gesammelt!`;
+                            document.getElementById('win-stars-count').textContent = String(state.stars);
                             const modal = document.getElementById('win-modal');
                             modal.classList.remove('hidden');
                             modal.classList.add('flex');
                         }
-                    }, 1250);
+                    }, 1150);
                 }
             } else {
-                // Falsche Zuordnung
                 state.locked = true;
                 playTone('wrong');
-                btnEl.classList.add('animate-shake', 'border-rose-400', 'bg-rose-50/70');
+                btnEl.classList.add('animate-shake', 'border-rose-400', 'bg-rose-50');
 
                 setTimeout(() => {
                     state.selectedSide = null;
                     state.selectedLetter = null;
                     state.locked = false;
-                    updateSelectionStatus();
+                    updateVisualPairHint();
                     renderColumns();
                 }, 480);
             }
@@ -864,7 +842,14 @@
         window.addEventListener('DOMContentLoaded', async () => {
             await loadActivePokemonPool(false);
 
-            document.getElementById('btn-toggle-drawer').addEventListener('click', toggleDrawer);
+            // Flyover-Menü Steuerung
+            document.getElementById('btn-open-settings').addEventListener('click', () => setSettingsOpen(true));
+            document.getElementById('btn-close-settings').addEventListener('click', () => setSettingsOpen(false));
+            document.getElementById('btn-apply-settings').addEventListener('click', () => setSettingsOpen(false));
+            document.getElementById('settings-backdrop').addEventListener('click', () => setSettingsOpen(false));
+            document.addEventListener('keydown', (e) => {
+                if (e.key === 'Escape') setSettingsOpen(false);
+            });
 
             document.getElementById('round-pairs').addEventListener('change', (e) => {
                 state.pairsPerRound = parseInt(e.target.value, 10) || 4;
@@ -893,24 +878,18 @@
                 setupRound();
             });
 
-            // Reagiert auf den globalen Pool-Schalter in nav.js (Bekannte Pokémon vs. Alle Pokémon)
             window.addEventListener('pokemonPoolChanged', async () => {
                 await loadActivePokemonPool(true);
                 startNewGame();
             });
 
-            document.getElementById('btn-sound').addEventListener('click', (e) => {
+            document.getElementById('btn-sound').addEventListener('click', () => {
                 state.soundOn = !state.soundOn;
-                e.currentTarget.textContent = state.soundOn ? 'Ton an' : 'Ton aus';
+                document.getElementById('sound-icon').textContent = state.soundOn ? '🔊' : '🔇';
             });
 
             document.getElementById('btn-new-game').addEventListener('click', startNewGame);
             document.getElementById('btn-play-again').addEventListener('click', startNewGame);
-            document.getElementById('btn-close-win-modal').addEventListener('click', hideWinModal);
-            document.getElementById('btn-dismiss-win').addEventListener('click', hideWinModal);
-            document.getElementById('win-modal').addEventListener('click', (e) => {
-                if (e.target.id === 'win-modal') hideWinModal();
-            });
 
             startNewGame();
         });
