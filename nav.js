@@ -133,6 +133,18 @@ const POKEMON_APPS = [
     gradient: 'from-amber-400 to-yellow-500',
     accentText: 'text-amber-800',
     accentBg: 'bg-amber-50 border-amber-200'
+},{
+    id: 'geo-arena',
+    title: 'Geografie Arena',
+    shortTitle: 'Geografie Arena',
+    description: 'Kompass, Kontinente, Länder & Flaggen entdecken.',
+    image: 'images/preview-geo.png',
+    href: 'pokemon_geo_arena.html',
+    category: 'Geografie',
+    badge: '🌍',
+    gradient: 'from-teal-500 to-cyan-600',
+    accentText: 'text-teal-700',
+    accentBg: 'bg-teal-50 border-teal-200'
 }	
 ];
 /**
