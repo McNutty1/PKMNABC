@@ -10,12 +10,21 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Questrial&display=swap" rel="stylesheet">
-
-    <!-- iOS Home-Bildschirm Icons & Favicons -->
+    <!-- iOS Home-Bildschirm Icons (Apple Touch Icons) -->
     <link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png">
-    <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32x32.png">
-    <link rel="shortcut icon" href="icons/favicon.ico" type="image/x-icon">
+    <link rel="apple-touch-icon" sizes="167x167" href="icons/apple-touch-icon-167x167.png">
+    <link rel="apple-touch-icon" sizes="152x152" href="icons/apple-touch-icon-152x152.png">
+    <link rel="apple-touch-icon" sizes="120x120" href="icons/apple-touch-icon-120x120.png">
 
+    <!-- Web-App Name & Statusleiste unter iOS -->
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="default">
+    <meta name="apple-mobile-web-app-title" content="Kuckucksei">
+
+    <!-- Standard Favicons -->
+    <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32x32.png">
+    <link rel="icon" type="image/png" sizes="16x16" href="icons/favicon-16x16.png">
+    <link rel="shortcut icon" href="icons/favicon.ico" type="image/x-icon">
     <style>
         body {
             font-family: 'Inter', sans-serif;
@@ -58,16 +67,24 @@
     <!-- Detail-Modal beim Klick auf eine Pokémon-Kachel -->
     <div id="detail-modal-overlay" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 hidden items-center justify-center p-4">
         <div id="detail-modal-card" class="bg-white rounded-3xl shadow-2xl border-2 border-slate-200 w-full max-w-3xl max-h-[90vh] flex flex-col overflow-hidden">
-            <!-- Modal-Kopf -->
-            <div class="px-6 py-4 border-b border-slate-200 flex items-center justify-between gap-3 bg-slate-50/70">
-                <div class="flex items-center gap-3 min-w-0">
+            <!-- Modal-Kopf: Name + Buttons bleiben oben, Dropdowns rutschen bei schmalem Bildschirm in Zeile 2 -->
+            <div class="px-6 py-4 border-b border-slate-200 flex flex-wrap items-center justify-between gap-3 bg-slate-50/70">
+                <div class="flex items-center gap-3 min-w-0 order-1">
                     <span id="modal-id" class="px-2.5 py-1 rounded-xl bg-slate-900 text-amber-400 text-xs sm:text-sm font-bold tabular-nums shrink-0">#001</span>
                     <div class="min-w-0">
                         <h2 id="modal-name-de" class="text-xl sm:text-2xl font-bold text-slate-900 truncate">Bisasam</h2>
                         <p id="modal-name-en" class="text-xs sm:text-sm text-slate-500 truncate">Bulbasaur</p>
                     </div>
                 </div>
-                <div class="flex items-center gap-2 shrink-0">
+
+                <!-- Buttons bleiben immer in der oberen Zeile rechts neben dem Namen -->
+                <div class="flex items-center gap-2 shrink-0 order-2 md:order-3">
+                    <button id="modal-shiny-btn" type="button" title="Shiny-Ansicht umschalten" class="hidden w-11 h-11 rounded-2xl text-xl items-center justify-center border-2 bg-slate-100 hover:bg-amber-50 border-slate-200 transition cursor-pointer active:scale-95">
+                        💫
+                    </button>
+                    <button id="modal-gender-btn" type="button" title="Geschlecht umschalten" class="hidden w-11 h-11 rounded-2xl text-xl font-bold items-center justify-center border-2 bg-slate-100 hover:bg-sky-50 border-slate-200 text-slate-700 transition cursor-pointer active:scale-95">
+                        ♂
+                    </button>
                     <button id="modal-star-btn" type="button" class="w-12 h-12 rounded-2xl text-2xl flex items-center justify-center border-2 transition cursor-pointer active:scale-95">
                         ⭐
                     </button>
@@ -75,14 +92,24 @@
                         ✕
                     </button>
                 </div>
+
+                <!-- Sprite- & Formen-Auswahl: auf Mobil/schmal in einer eigenen 2. Zeile -->
+                <div class="flex items-center gap-2 w-full md:w-auto order-3 md:order-2 justify-start md:justify-end">
+                    <select id="modal-form-select" aria-label="Form wählen" class="hidden bg-white border-2 border-slate-200 text-slate-800 text-xs sm:text-sm font-semibold rounded-xl px-2.5 py-2 focus:outline-none focus:border-blue-500 cursor-pointer flex-1 md:flex-initial md:max-w-[145px]">
+                    </select>
+                    <select id="modal-sprite-select" aria-label="Sprite wählen" class="bg-white border-2 border-slate-200 text-slate-800 text-xs sm:text-sm font-semibold rounded-xl px-2.5 py-2 focus:outline-none focus:border-blue-500 cursor-pointer flex-1 md:flex-initial md:max-w-[165px]">
+                        <option value="official-artwork">Official Artwork</option>
+                    </select>
+                </div>
             </div>
 
             <!-- Modal-Inhalt -->
             <div class="flex-1 overflow-y-auto p-6 space-y-6">
-                <!-- Großes Artwork & Anlaut -->
+                <!-- Großes Artwork / Sprite (inkl. Back-Sprite falls vorhanden) & Anlaut -->
                 <div class="flex flex-col sm:flex-row items-center gap-6">
-                    <button id="modal-cry-btn" type="button" title="Pokémon-Ruf abspielen" class="w-40 h-40 sm:w-48 sm:h-48 rounded-3xl bg-slate-50 hover:bg-blue-50/70 border-2 border-slate-200 hover:border-blue-400 flex items-center justify-center p-3 shrink-0 relative transition cursor-pointer active:scale-95 group">
-                        <img id="modal-img" src="" alt="" class="w-full h-full object-contain pointer-events-none group-hover:scale-105 transition-transform">
+                    <button id="modal-cry-btn" type="button" title="Pokémon-Ruf abspielen" class="rounded-3xl bg-slate-50 hover:bg-blue-50/70 border-2 border-slate-200 hover:border-blue-400 flex items-center justify-center gap-3 p-3 shrink-0 relative transition cursor-pointer active:scale-95 group min-w-[10rem] min-h-[10rem] sm:min-w-[12rem] sm:min-h-[12rem]">
+                        <img id="modal-img" src="" alt="" class="w-36 h-36 sm:w-44 sm:h-44 object-contain pointer-events-none group-hover:scale-105 transition-transform">
+                        <img id="modal-img-back" src="" alt="" class="hidden w-32 h-32 sm:w-40 sm:h-40 object-contain pointer-events-none group-hover:scale-105 transition-transform">
                     </button>
                     <div class="flex-1 text-center sm:text-left space-y-3">
                         <div class="flex flex-wrap items-center justify-center sm:justify-start gap-2.5">
@@ -97,30 +124,37 @@
                                 <!-- Dynamische Typ-Badges -->
                             </div>
                         </div>
+                        <!-- Pokédex-Flavor-Text (Standard: Legends: Z-A, sonst passend zur gewählten Edition) -->
+                        <div id="modal-flavor-wrap" class="hidden pt-1 text-sm text-slate-600 bg-slate-50 border border-slate-200 rounded-2xl px-3.5 py-2.5 text-left space-y-1.5">
+                            <div id="modal-flavor-text" class="space-y-1.5 leading-snug"></div>
+                        </div>
                     </div>
                 </div>
 
                 <!-- Typ-Schwächen, Resistenzen & Immunitäten -->
                 <div id="modal-type-matchups" class="pt-5 border-t border-slate-200 space-y-3 hidden">
                     <div id="modal-weaknesses-wrap" class="space-y-1.5 hidden">
-                        <span class="text-xs font-semibold text-rose-700">Schwächen (sehr effektiv)</span>
+                        <span id="modal-weaknesses-label" class="text-xs font-semibold text-rose-700">Schwächen (sehr effektiv)</span>
                         <div id="modal-weaknesses-list" class="flex flex-wrap gap-1.5"></div>
                     </div>
                     <div id="modal-resistances-wrap" class="space-y-1.5 hidden">
-                        <span class="text-xs font-semibold text-emerald-700">Resistenzen (nicht sehr effektiv)</span>
+                        <span id="modal-resistances-label" class="text-xs font-semibold text-emerald-700">Resistenzen (nicht sehr effektiv)</span>
                         <div id="modal-resistances-list" class="flex flex-wrap gap-1.5"></div>
                     </div>
                     <div id="modal-immunities-wrap" class="space-y-1.5 hidden">
-                        <span class="text-xs font-semibold text-slate-600">Immunitäten (keine Wirkung)</span>
+                        <span id="modal-immunities-label" class="text-xs font-semibold text-slate-600">Immunitäten (keine Wirkung)</span>
                         <div id="modal-immunities-list" class="flex flex-wrap gap-1.5"></div>
                     </div>
                 </div>
 
-                <!-- Entwicklungskette (inkl. Split-Evolutions in Spalten mit max. 3 Reihen) -->
+                <!-- Entwicklungskette (inkl. Split-Evolutions, PokéAPI-Bedingungen & Item-Sprites) -->
                 <div class="pt-5 border-t border-slate-200 space-y-3">
-                    <h3 class="text-sm font-bold text-slate-900 uppercase tracking-wider">Entwicklungsreihe</h3>
+                    <div class="flex items-center justify-between gap-2">
+                        <h3 id="modal-evo-title" class="text-sm font-bold text-slate-900 uppercase tracking-wider">Entwicklungsreihe</h3>
+                        <span id="modal-evo-source" class="text-[11px] font-medium text-slate-400"></span>
+                    </div>
                     <div id="modal-evolution-container" class="overflow-x-auto pb-2">
-                        <!-- Dynamische Entwicklungsstufen mit Bildern -->
+                        <!-- Dynamische Entwicklungsstufen mit Bildern & Bedingungen -->
                     </div>
                 </div>
             </div>
@@ -228,17 +262,7 @@
                     </div>
                 </div>
 
-                <!-- Buttons rechts: Filter zurücksetzen & FlyOver-Menü -->
-                <div class="flex items-center gap-2 shrink-0">
-                    <button id="btn-reset-all-filters" type="button" title="Alle Filter zurücksetzen" class="hidden px-3.5 py-2.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 font-semibold text-sm items-center gap-1.5 transition cursor-pointer">
-                        <span>↺</span>
-                    </button>
-                    <button id="btn-open-flyover" type="button" class="px-4 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-semibold text-sm flex items-center gap-2 transition cursor-pointer shadow-xs">
-                        <span>☰</span>
-                        <span id="active-sound-badge" class="hidden px-2 py-0.5 rounded-full bg-amber-400 text-slate-950 text-xs font-bold">0</span>
-                    </button>
-                </div>
-            </div>
+
 
             <!-- Zeile 2: Große Suchleiste + ⭐/🌐 Filter -->
             <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5">
@@ -258,6 +282,19 @@
                     <option value="changed">Nur Geänderte</option>
                 </select>
             </div>
+			                <!-- Buttons rechts: Filter zurücksetzen, DE/EN Schalter & FlyOver-Menü -->
+                <div class="flex items-center gap-2 shrink-0">
+                    <button id="btn-reset-all-filters" type="button" title="Alle Filter zurücksetzen" class="hidden px-3.5 py-2.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 font-semibold text-sm items-center gap-1.5 transition cursor-pointer">
+                        <span>↺</span>
+                    </button>
+                    <button id="btn-lang-toggle" type="button" title="Sprache umschalten (DE / EN)" class="px-3 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-900 border border-slate-300 font-bold text-lg leading-none transition cursor-pointer">
+                        🇩🇪
+                    </button>
+                    <button id="btn-open-flyover" type="button" class="px-4 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-semibold text-sm flex items-center gap-2 transition cursor-pointer shadow-xs">
+                        <span>☰</span>
+                        <span id="active-sound-badge" class="hidden px-2 py-0.5 rounded-full bg-amber-400 text-slate-950 text-xs font-bold">0</span>
+                    </button>
+                </div>
         </div>
     </header>
 
@@ -296,29 +333,29 @@
             { id: 172, de: "Pichu", en: "Pichu", sound: "[p]", types: ["electric"], top250: true, popularityRank: null, preevolutionId: null }
         ];
 
-        // Deutsche Typ-Namen & offizielle PokéWiki Hex-Farben
+       // Deutsche & englische Typ-Namen & offizielle PokéWiki Hex-Farben
         const TYPE_META = {
-            normal:   { de: "Normal",   bg: "#a8a878", text: "text-white" },
-            fire:     { de: "Feuer",    bg: "#f08030", text: "text-white" },
-            water:    { de: "Wasser",   bg: "#6890f0", text: "text-white" },
-            electric: { de: "Elektro",  bg: "#f8d030", text: "text-amber-950" },
-            grass:    { de: "Pflanze",  bg: "#78c850", text: "text-white" },
-            ice:      { de: "Eis",      bg: "#68baac", text: "text-cyan-950" },
-            fighting: { de: "Kampf",    bg: "#c03028", text: "text-white" },
-            poison:   { de: "Gift",     bg: "#a040a0", text: "text-white" },
-            ground:   { de: "Boden",    bg: "#e0c068", text: "text-amber-950" },
-            flying:   { de: "Flug",     bg: "#a890f0", text: "text-white" },
-            psychic:  { de: "Psycho",   bg: "#f85888", text: "text-white" },
-            bug:      { de: "Käfer",    bg: "#a8b820", text: "text-white" },
-            rock:     { de: "Gestein",  bg: "#b8a038", text: "text-white" },
-            ghost:    { de: "Geist",    bg: "#705898", text: "text-white" },
-            dragon:   { de: "Drache",   bg: "#7038f8", text: "text-white" },
-            dark:     { de: "Unlicht",  bg: "#705848", text: "text-white" },
-            steel:    { de: "Stahl",    bg: "#b8b8d0", text: "text-slate-950" },
-            fairy:    { de: "Fee",      bg: "#ee99ac", text: "text-rose-950" }
+            normal:   { de: "Normal",   en: "Normal",   bg: "#a8a878", text: "text-white" },
+            fire:     { de: "Feuer",    en: "Fire",     bg: "#f08030", text: "text-white" },
+            water:    { de: "Wasser",   en: "Water",    bg: "#6890f0", text: "text-white" },
+            electric: { de: "Elektro",  en: "Electric", bg: "#f8d030", text: "text-amber-950" },
+            grass:    { de: "Pflanze",  en: "Grass",    bg: "#78c850", text: "text-white" },
+            ice:      { de: "Eis",      en: "Ice",      bg: "#68baac", text: "text-cyan-950" },
+            fighting: { de: "Kampf",    en: "Fighting", bg: "#c03028", text: "text-white" },
+            poison:   { de: "Gift",     en: "Poison",   bg: "#a040a0", text: "text-white" },
+            ground:   { de: "Boden",    en: "Ground",   bg: "#e0c068", text: "text-amber-950" },
+            flying:   { de: "Flug",     en: "Flying",   bg: "#a890f0", text: "text-white" },
+            psychic:  { de: "Psycho",   en: "Psychic",  bg: "#f85888", text: "text-white" },
+            bug:      { de: "Käfer",    en: "Bug",      bg: "#a8b820", text: "text-white" },
+            rock:     { de: "Gestein",  en: "Rock",     bg: "#b8a038", text: "text-white" },
+            ghost:    { de: "Geist",    en: "Ghost",    bg: "#705898", text: "text-white" },
+            dragon:   { de: "Drache",   en: "Dragon",   bg: "#7038f8", text: "text-white" },
+            dark:     { de: "Unlicht",  en: "Dark",     bg: "#705848", text: "text-white" },
+            steel:    { de: "Stahl",    en: "Steel",    bg: "#b8b8d0", text: "text-slate-950" },
+            fairy:    { de: "Fee",      en: "Fairy",    bg: "#ee99ac", text: "text-rose-950" }
         };
-		
-		    const TYPE_DEFENSE_CHART = {
+
+        const TYPE_DEFENSE_CHART = {
             normal:   { fighting: 2, ghost: 0 },
             fire:     { fire: 0.5, water: 2, grass: 0.5, ice: 0.5, ground: 2, bug: 0.5, rock: 2, steel: 0.5, fairy: 0.5 },
             water:    { fire: 0.5, water: 0.5, electric: 2, grass: 2, ice: 0.5, steel: 0.5 },
@@ -393,7 +430,6 @@
             const fallbackSvg = getTypeIconSvg(typeKey, sizeClass);
             if (!url) return fallbackSvg;
             const meta = TYPE_META[typeKey] || { de: typeKey };
-            // Nutzt das PokéWiki-Symbol und zeigt bei Ladefehlern automatisch das Inline-SVG
             return `<span class="inline-flex items-center justify-center shrink-0"><img src="${url}" alt="${meta.de}" class="${sizeClass} object-contain shrink-0 pointer-events-none" loading="lazy" onerror="this.classList.add('hidden'); if(this.nextElementSibling) this.nextElementSibling.classList.remove('hidden');"><span class="hidden">${fallbackSvg}</span></span>`;
         }
 
@@ -431,8 +467,28 @@
             return `${mult}×`;
         }
 
+function getTypeLabel(typeKey) {
+            const meta = TYPE_META[typeKey];
+            if (!meta) return typeKey;
+            return state.lang === 'en' ? (meta.en || meta.de) : meta.de;
+        }
+
+        function getPokemonDisplayName(poke) {
+            if (!poke) return '';
+            return state.lang === 'en' ? (poke.en || poke.de) : (poke.de || poke.en);
+        }
+
+        function getPokemonSound(poke) {
+            if (!poke) return '–';
+            if (state.lang === 'en') {
+                return poke.sounden ? String(poke.sounden).trim() : '–';
+            }
+            return poke.sound ? String(poke.sound).trim() : '–';
+        }
+
         function renderTypeBadgeHtml(typeKey, mult = null, clickable = false) {
-            const meta = TYPE_META[typeKey] || { de: typeKey, bg: "#e2e8f0", text: "text-slate-800" };
+            const meta = TYPE_META[typeKey] || { de: typeKey, en: typeKey, bg: "#e2e8f0", text: "text-slate-800" };
+            const label = state.lang === 'en' ? (meta.en || meta.de) : meta.de;
             const multHtml = mult !== null
                 ? `<span class="ml-0.5 px-1.5 py-0.5 rounded-md bg-black/25 text-xs leading-none font-extrabold tabular-nums">${formatMultiplier(mult)}</span>`
                 : '';
@@ -440,16 +496,12 @@
             const sizeClasses = mult !== null ? 'px-2.5 py-1 text-sm gap-1.5' : 'px-3.5 py-1.5 text-base gap-2';
             const styleAttr = `style="background-color: ${meta.bg};"`;
             if (clickable) {
-                return `<button type="button" data-filter-type="${typeKey}" ${styleAttr} title="Alle Pokémon vom Typ ${meta.de} anzeigen" class="inline-flex items-center font-bold transition hover:scale-105 active:scale-95 cursor-pointer type-badge-text type-badge-pill ${sizeClasses}">${getTypeIconHtml(typeKey, iconSize)}<span>${meta.de}</span>${multHtml}</button>`;
+                return `<button type="button" data-filter-type="${typeKey}" ${styleAttr} title="${label}" class="inline-flex items-center font-bold transition hover:scale-105 active:scale-95 cursor-pointer type-badge-text type-badge-pill ${sizeClasses}">${getTypeIconHtml(typeKey, iconSize)}<span>${label}</span>${multHtml}</button>`;
             }
-            return `<span ${styleAttr} class="inline-flex items-center font-bold type-badge-text type-badge-pill ${sizeClasses}">${getTypeIconHtml(typeKey, iconSize)}<span>${meta.de}</span>${multHtml}</span>`;
+            return `<span ${styleAttr} class="inline-flex items-center font-bold type-badge-text type-badge-pill ${sizeClasses}">${getTypeIconHtml(typeKey, iconSize)}<span>${label}</span>${multHtml}</span>`;
         }
-        
 
-        /**
-         * Aktualisiert den Typen- und Effektivitäts-Bereich im Detail-Modal
-         */
-        function renderModalTypesAndMatchups(poke) {
+        function renderModalTypesAndMatchups(poke, overrideTypes = null) {
             const typesContainer = document.getElementById('modal-types-container');
             const matchupsSection = document.getElementById('modal-type-matchups');
             const weakWrap = document.getElementById('modal-weaknesses-wrap');
@@ -461,7 +513,10 @@
 
             if (!typesContainer || !matchupsSection) return;
 
-            const types = Array.isArray(poke && poke.types) ? poke.types.filter(t => TYPE_META[t]) : [];
+            const rawTypes = Array.isArray(overrideTypes) && overrideTypes.length > 0
+                ? overrideTypes
+                : (Array.isArray(poke && poke.types) ? poke.types : []);
+            const types = rawTypes.filter(t => TYPE_META[t]);
 
             if (types.length === 0) {
                 typesContainer.innerHTML = `<span class="text-xs text-slate-400 italic">Keine Typen hinterlegt.</span>`;
@@ -493,7 +548,6 @@
                 immWrap.classList.add('hidden');
             }
 
-            // Klick auf ein Typ-Badge filtert direkt nach diesem Typ und schließt das Modal
             document.querySelectorAll('#detail-modal-card [data-filter-type]').forEach(btn => {
                 btn.addEventListener('click', () => {
                     const typeKey = btn.getAttribute('data-filter-type');
@@ -511,11 +565,12 @@
             const select = document.getElementById('filter-type');
             if (!select) return;
             const currentVal = state.filters.type || 'all';
-            const optionsHtml = ['<option value="all">Alle Typen</option>']
+            const allLabel = state.lang === 'en' ? 'All types' : 'Alle Typen';
+            const optionsHtml = [`<option value="all">${allLabel}</option>`]
                 .concat(
                     Object.keys(TYPE_META)
-                        .sort((a, b) => TYPE_META[a].de.localeCompare(TYPE_META[b].de, 'de'))
-                        .map(key => `<option value="${key}">${TYPE_META[key].de}</option>`)
+                        .sort((a, b) => getTypeLabel(a).localeCompare(getTypeLabel(b), state.lang))
+                        .map(key => `<option value="${key}">${getTypeLabel(key)}</option>`)
                 );
             select.innerHTML = optionsHtml.join('');
             select.value = currentVal;
@@ -581,9 +636,11 @@
             applyFilters();
             showToast('Alle Filter zurückgesetzt.', 'info');
         }
+
         const PAGE_SIZE = 48;
 
         const state = {
+            lang: 'de',
             originalData: [],
             data: [],
             byId: new Map(),
@@ -593,17 +650,67 @@
             filteredList: [],
             renderLimit: PAGE_SIZE,
             activeModalId: null,
+            modalSprites: {
+                forms: [],
+                activeFormId: null,
+                activeFormName: null,
+                sets: [],
+                activeSetKey: 'official-artwork',
+                isShiny: false,
+                isFemale: false,
+                cacheSpecies: new Map(),
+                cachePokemon: new Map(),
+                cacheEvoChain: new Map(),
+                cacheItem: new Map()
+            },
             filters: {
                 search: '',
                 top250: 'all',
                 type: 'all',
-                sounds: new Set() // Leer = alle Anlaute anzeigen
+                sounds: new Set()
             }
         };
 
         function getArtworkUrl(id) {
             return `https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/${id}.png`;
         }
+
+        function getItemSpriteUrl(slug) {
+            return `https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/items/${slug}.png`;
+        }
+
+        function formatSlugLabel(slug) {
+            if (!slug) return '';
+            return String(slug).split('-').map(w => w.charAt(0).toUpperCase() + w.slice(1)).join(' ');
+        }
+
+        async function getLocalizedItemInfo(itemObj) {
+            if (!itemObj || !itemObj.name) return null;
+            const slug = itemObj.name;
+            const cacheKey = `${slug}:${state.lang}`;
+            if (state.modalSprites.cacheItem.has(cacheKey)) {
+                return state.modalSprites.cacheItem.get(cacheKey);
+            }
+            const fallback = { slug, label: formatSlugLabel(slug), sprite: getItemSpriteUrl(slug) };
+            try {
+                const res = await fetch(itemObj.url || `https://pokeapi.co/api/v2/item/${slug}`);
+                if (!res.ok) throw new Error('Item not found');
+                const data = await res.json();
+                const localizedName = (data.names || []).find(n => n.language && n.language.name === state.lang)?.name
+                    || (data.names || []).find(n => n.language && n.language.name === 'en')?.name;
+                const info = {
+                    slug,
+                    label: localizedName || fallback.label,
+                    sprite: data.sprites?.default || getItemSpriteUrl(slug)
+                };
+                state.modalSprites.cacheItem.set(cacheKey, info);
+                return info;
+            } catch (e) {
+                state.modalSprites.cacheItem.set(cacheKey, fallback);
+                return fallback;
+            }
+        }
+
         function showToast(message, type = 'info') {
             const container = document.getElementById('toast-container');
             const toast = document.createElement('div');
@@ -627,9 +734,6 @@
             return poke && poke.top250 === true;
         }
 
-        /**
-         * Findet die Basis-Stufe einer Entwicklungskette (um z.B. bei Myrapla/Duflor/Giflor/Blubella immer bei Myrapla zu starten)
-         */
         function getRootPokemon(poke) {
             let current = poke;
             const visited = new Set([poke.id]);
@@ -641,132 +745,12 @@
             return current;
         }
 
-        /**
-         * Rendert eine Spalte mit bis zu 3 Pokémon untereinander; bei mehr als 3 Verzweigungen entstehen weitere Spalten
-         */
-        function renderEvolutionColumnGroup(list, activeId) {
-            const chunks = [];
-            for (let i = 0; i < list.length; i += 3) {
-                chunks.push(list.slice(i, i + 3));
-            }
-            return `
-                <div class="flex items-center gap-2.5 shrink-0">
-                    ${chunks.map(chunk => `
-                        <div class="flex flex-col gap-2.5">
-                            ${chunk.map(p => renderEvolutionNodeCard(p, p.id === activeId)).join('')}
-                        </div>
-                    `).join('')}
-                </div>
-            `;
-        }
-
-        function renderEvolutionNodeCard(p, isCurrent) {
-            return `
-                <button type="button" data-modal-poke-id="${p.id}" class="w-24 sm:w-28 p-2 rounded-2xl border-2 flex flex-col items-center gap-1 transition cursor-pointer shrink-0 ${
-                    isCurrent
-                        ? 'bg-blue-50 border-blue-500 shadow-xs'
-                        : 'bg-slate-50 hover:bg-slate-100 border-slate-200'
-                }">
-                    <img src="${getArtworkUrl(p.id)}" alt="${p.de}" class="w-16 h-16 sm:w-20 sm:h-20 object-contain pointer-events-none" onerror="this.src='https://placehold.co/96x96/f1f5f9/64748b?text=${encodeURIComponent(p.id)}'">
-                    <span class="text-xs font-bold text-slate-900 truncate max-w-full">${p.de}</span>
-                    <span class="text-[11px] font-semibold text-slate-400 tabular-nums">#${String(p.id).padStart(3, '0')}</span>
-                </button>
-            `;
-        }
-
-        /**
-         * Baut den vollständigen Entwicklungsbaum ab der Basisstufe (inkl. Split-Evolutions wie Myrapla -> Duflor -> Giflor/Blubella)
-         */
-        function buildEvolutionTreeHtml(poke) {
-            const root = getRootPokemon(poke);
-            const firstStageChildren = state.childrenById.get(root.id) || [];
-
-            if (firstStageChildren.length === 0) {
-                return `<p class="text-sm text-slate-500">Dieses Pokémon hat keine Entwicklungen.</p>`;
-            }
-
-            // Sammle alle Stufen (BFS pro Ebene, um Split-Evolutions sauber spaltenweise abzubilden)
-            const stages = [[root]];
-            let currentLevel = firstStageChildren;
-            while (currentLevel.length > 0) {
-                stages.push(currentLevel);
-                const nextLevel = [];
-                currentLevel.forEach(p => {
-                    const kids = state.childrenById.get(p.id) || [];
-                    kids.forEach(k => nextLevel.push(k));
-                });
-                currentLevel = nextLevel;
-            }
-
-            return `
-                <div class="flex items-center gap-3 w-max">
-                    ${stages.map((stageList, idx) => `
-                        ${idx > 0 ? `<span class="text-slate-400 font-bold text-xl shrink-0">→</span>` : ''}
-                        ${renderEvolutionColumnGroup(stageList, poke.id)}
-                    `).join('')}
-                </div>
-            `;
-        }
-
-        function updateModalStarButton(poke) {
-            const btn = document.getElementById('modal-star-btn');
-            if (!btn || !poke) return;
-            const starred = isStarred(poke);
-            btn.textContent = starred ? '⭐' : '🌐';
-            btn.className = `w-12 h-12 rounded-2xl text-2xl flex items-center justify-center border-2 transition cursor-pointer active:scale-95 ${
-                starred
-                    ? 'bg-amber-50 hover:bg-amber-100 border-amber-300 shadow-xs'
-                    : 'bg-sky-50 hover:bg-sky-100 border-sky-200'
-            }`;
-        }
-
-        function openDetailModal(id) {
-            const poke = state.byId.get(id);
-            if (!poke) return;
-
-            state.activeModalId = id;
-            document.getElementById('modal-id').textContent = `#${String(poke.id).padStart(3, '0')}`;
-            document.getElementById('modal-name-de').textContent = poke.de;
-            document.getElementById('modal-name-en').textContent = poke.en;
-            const img = document.getElementById('modal-img');
-            img.src = getArtworkUrl(poke.id);
-            img.alt = poke.de;
-            img.onerror = () => {
-                img.src = `https://placehold.co/180x180/f1f5f9/64748b?text=${encodeURIComponent(poke.id)}`;
-            };
-
-            const soundBtn = document.getElementById('modal-sound-btn');
-            const soundText = poke.sound || '–';
-            soundBtn.textContent = soundText;
-            soundBtn.onclick = () => {
-                if (soundText && soundText !== '–') {
-                    state.filters.sounds.clear();
-                    state.filters.sounds.add(soundText);
-                    renderSoundChips();
-                    applyFilters();
-                    closeDetailModal();
-                }
-            };
-
-            updateModalStarButton(poke);
-            renderModalTypesAndMatchups(poke);
-
-            const evoContainer = document.getElementById('modal-evolution-container');
-            evoContainer.innerHTML = buildEvolutionTreeHtml(poke);
-            evoContainer.querySelectorAll('[data-modal-poke-id]').forEach(btn => {
-                btn.addEventListener('click', () => {
-                    const nextId = parseInt(btn.getAttribute('data-modal-poke-id'), 10);
-                    openDetailModal(nextId);
-                });
-            });
-
-            const overlay = document.getElementById('detail-modal-overlay');
-            overlay.classList.remove('hidden');
-            overlay.classList.add('flex');
-        }
-
         function closeDetailModal() {
             state.activeModalId = null;
+            if (currentCryAudio) {
+                currentCryAudio.pause();
+                currentCryAudio.currentTime = 0;
+            }
             const overlay = document.getElementById('detail-modal-overlay');
             overlay.classList.add('hidden');
             overlay.classList.remove('flex');
@@ -793,9 +777,6 @@
             renderList();
         }
 
-        /**
-         * Baut Lookup-Maps für ID -> Pokémon und ID -> Weiterentwicklungen auf
-         */
         function rebuildIndexes() {
             state.byId = new Map();
             state.childrenById = new Map();
@@ -814,9 +795,6 @@
             });
         }
 
-        /**
-         * Lädt die Datenbasis (aus window.POKEMON_DATA oder aus einer hochgeladenen Datei)
-         */
         function initData(rawArray, sourceText = '') {
             state.originalData = rawArray.map(p => ({ ...p }));
             state.data = rawArray.map(p => ({ ...p }));
@@ -834,17 +812,15 @@
             applyFilters();
         }
 
-        /**
-         * Erzeugt die Anlaut-Buttons für die Mehrfachauswahl im FlyOver-Menü
-         */
         function buildSoundChips() {
             const soundsSet = new Set();
             state.data.forEach(p => {
-                if (p.sound && String(p.sound).trim()) {
-                    soundsSet.add(String(p.sound).trim());
+                const snd = getPokemonSound(p);
+                if (snd && snd !== '–') {
+                    soundsSet.add(snd);
                 }
             });
-            state.allSounds = Array.from(soundsSet).sort((a, b) => a.localeCompare(b, 'de'));
+            state.allSounds = Array.from(soundsSet).sort((a, b) => a.localeCompare(b, state.lang));
             renderSoundChips();
         }
 
@@ -904,6 +880,973 @@
             }
         }
 
+        function updateModalStarButton(poke) {
+            const btn = document.getElementById('modal-star-btn');
+            if (!btn || !poke) return;
+            const starred = isStarred(poke);
+            btn.textContent = starred ? '⭐' : '🌐';
+            btn.className = `w-12 h-12 rounded-2xl text-2xl flex items-center justify-center border-2 transition cursor-pointer active:scale-95 ${
+                starred
+                    ? 'bg-amber-50 hover:bg-amber-100 border-amber-300 shadow-xs'
+                    : 'bg-sky-50 hover:bg-sky-100 border-sky-200'
+            }`;
+        }
+
+        // Zentrale Konfiguration für Sprite-Sets: Reihenfolge und Namen kannst du hier einfach selbst anpassen
+        const SPRITE_SET_CONFIG = [
+            { key: 'official-artwork', label: 'Zeichnung' },
+            { key: 'home', label: '🏠 Pokémon HOME' },
+            { key: 'showdown', label: '🆚 Showdown' },
+            { key: 'dream_world', label: '💤 Dream World' },
+            { key: 'default', label: 'Standard' },
+			{ key: 'ver-red-green-japan', label: '🟢 Grün' },			
+            { key: 'ver-red-blue', label: '🔴🔵 Rot & Blau' },
+            { key: 'ver-yellow', label: '🟡 Gelb' },
+            { key: 'ver-gold', label: '🥇 Gold' },
+            { key: 'ver-silver', label: '🥈 Silber' },
+            { key: 'ver-crystal', label: '🔮 Kristall' },
+            { key: 'ver-ruby-sapphire', label: '🟥🔷 Rubin & Saphir' },
+            { key: 'ver-emerald', label: '🟩 Smaragd' },
+            { key: 'ver-firered-leafgreen', label: '🔥🍃 Feuerrot & Blattgrün' },
+            { key: 'ver-diamond-pearl', label: '💎🫧 Diamant & Perl' },
+            { key: 'ver-platinum', label: '🩶 Platin' },
+            { key: 'ver-heartgold-soulsilver', label: 'HeartGold & Soulsilver' },
+            { key: 'ver-black-white', label: '⬛⬜ Schwarz & Weiß' },
+            { key: 'ver-x-y', label: 'X & Y' },
+            { key: 'ver-omega-ruby-alpha-sapphire', label: '🟥🔷 Omega Rubin & Alpha Saphir' },
+            { key: 'ver-sun-moon', label: '☀️🌙 Sonne & Mond' },
+            { key: 'ver-ultra-sun-ultra-moon', label: '☀️🌙2️⃣ Ultrasonne & Ultramond' },
+            { key: 'ver-lets-go-pikachu-lets-go-eevee', label: '🚶 Let\'s Go Pikachu & Evoli' },		
+            { key: 'ver-sword-shield', label: '⚔️🛡️ Schwert & Schild' },	
+            { key: 'ver-brilliant-diamond-shining-pearl', label: 'Strahlender Diamant & Leuchtende Perle' },				
+            { key: 'ver-legends-arceus', label: 'Legenden Arceus' },			
+            { key: 'ver-scarlet-violet', label: 'Karmesin & Purpur' }	,
+			{ key: 'ver-legends-za', label: 'Legenden Z-A' },
+            { key: 'ver-champions', label: '🏆 Pokémon Champions' }		
+            
+        ];
+
+        function extractAvailableSpriteSets(apiData) {
+            const s = (apiData && apiData.sprites) || {};
+            const other = s.other || {};
+            const candidates = [
+                { key: 'official-artwork', data: other['official-artwork'] },
+                { key: 'home', data: other['home'] },
+                { key: 'showdown', data: other['showdown'] },
+                { key: 'default', data: s },
+                { key: 'dream_world', data: other['dream_world'] }
+            ];
+
+            if (s.versions && typeof s.versions === 'object') {
+                const isNonDefaultForm = Boolean(apiData && apiData.is_default === false);
+                const formName = String((apiData && apiData.name) || '').toLowerCase();
+                const isPostGen5Form = isNonDefaultForm && (
+                    formName.includes('-mega') ||
+                    formName.includes('-gmax') ||
+                    formName.includes('-alola') ||
+                    formName.includes('-galar') ||
+                    formName.includes('-hisui') ||
+                    formName.includes('-paldea') ||
+                    formName.includes('-primal') ||
+                    formName.includes('-totem')
+                );
+                Object.values(s.versions).forEach(genObj => {
+                    if (!genObj || typeof genObj !== 'object') return;
+                    Object.entries(genObj).forEach(([verKey, verData]) => {
+                        if (verKey === 'icons') return;
+                        if (verKey === 'black-white' && isPostGen5Form) return;
+                        if (verData && verData.front_default) {
+                            const anim = verData.animated && verData.animated.front_default ? verData.animated : null;
+                            candidates.push({
+                                key: `ver-${verKey}`,
+                                data: verData,
+                                animated: anim
+                            });
+                        }
+                    });
+                });
+            }
+
+            const configMap = new Map(SPRITE_SET_CONFIG.map((cfg, idx) => [cfg.key, { label: cfg.label, order: idx }]));
+            const seenKeys = new Set();
+
+            return candidates
+                .filter(c => {
+                    if (!c.data || !c.data.front_default) return false;
+                    if (seenKeys.has(c.key)) return false;
+                    seenKeys.add(c.key);
+                    return true;
+                })
+                .map(c => {
+                    const cfg = configMap.get(c.key);
+                    return {
+                        key: c.key,
+                        label: cfg ? cfg.label : c.key.replace(/^ver-/, ''),
+                        order: cfg ? cfg.order : 999,
+                        front: c.data.front_default,
+                        frontShiny: c.data.front_shiny || null,
+                        frontFemale: c.data.front_female || null,
+                        frontShinyFemale: c.data.front_shiny_female || null,
+                        back: c.data.back_default || null,
+                        backShiny: c.data.back_shiny || null,
+                        backFemale: c.data.back_female || null,
+                        backShinyFemale: c.data.back_shiny_female || null,
+                        animFront: c.animated ? c.animated.front_default : null,
+                        animFrontShiny: c.animated ? (c.animated.front_shiny || null) : null,
+                        animFrontFemale: c.animated ? (c.animated.front_female || null) : null,
+                        animFrontShinyFemale: c.animated ? (c.animated.front_shiny_female || null) : null,
+                        animBack: c.animated ? (c.animated.back_default || null) : null,
+                        animBackShiny: c.animated ? (c.animated.back_shiny || null) : null,
+                        animBackFemale: c.animated ? (c.animated.back_female || null) : null,
+                        animBackShinyFemale: c.animated ? (c.animated.back_shiny_female || null) : null
+                    };
+                })
+                .sort((a, b) => a.order - b.order);
+        }
+
+        function formatFormLabel(rawName) {
+            if (!rawName) return 'Standard';
+            return rawName
+                .split('-')
+                .map(w => w.charAt(0).toUpperCase() + w.slice(1))
+                .join(' ');
+        }
+
+        function renderActiveModalSprite() {
+            const img = document.getElementById('modal-img');
+            const backImg = document.getElementById('modal-img-back');
+            const shinyBtn = document.getElementById('modal-shiny-btn');
+            const genderBtn = document.getElementById('modal-gender-btn');
+            const set = state.modalSprites.sets.find(x => x.key === state.modalSprites.activeSetKey)
+                || state.modalSprites.sets[0];
+
+            if (!set) {
+                backImg.classList.add('hidden');
+                shinyBtn.classList.add('hidden');
+                shinyBtn.classList.remove('flex');
+                if (genderBtn) {
+                    genderBtn.classList.add('hidden');
+                    genderBtn.classList.remove('flex');
+                }
+                return;
+            }
+
+            const hasShiny = Boolean(set.frontShiny || set.backShiny || set.frontShinyFemale || set.backShinyFemale);
+            if (!hasShiny) {
+                state.modalSprites.isShiny = false;
+            }
+
+            const hasGenderDiff = Boolean(set.frontFemale || set.backFemale || set.frontShinyFemale || set.backShinyFemale);
+            if (!hasGenderDiff) {
+                state.modalSprites.isFemale = false;
+            }
+
+            shinyBtn.classList.toggle('hidden', !hasShiny);
+            shinyBtn.classList.toggle('flex', hasShiny);
+            shinyBtn.className = `w-11 h-11 rounded-2xl text-xl items-center justify-center border-2 transition cursor-pointer active:scale-95 ${
+                hasShiny ? 'flex' : 'hidden'
+            } ${
+                state.modalSprites.isShiny
+                    ? 'bg-amber-100 border-amber-400 shadow-xs'
+                    : 'bg-slate-100 hover:bg-amber-50 border-slate-200'
+            }`;
+
+            if (genderBtn) {
+                genderBtn.textContent = state.modalSprites.isFemale ? '♀' : '♂';
+                genderBtn.title = state.modalSprites.isFemale
+                    ? 'Weibliche Form (klicken für männlich)'
+                    : 'Männliche Form (klicken für weiblich)';
+                genderBtn.className = `w-11 h-11 rounded-2xl text-xl font-bold items-center justify-center border-2 transition cursor-pointer active:scale-95 ${
+                    hasGenderDiff ? 'flex' : 'hidden'
+                } ${
+                    state.modalSprites.isFemale
+                        ? 'bg-rose-100 border-rose-300 text-rose-700 shadow-xs'
+                        : 'bg-sky-100 border-sky-300 text-sky-700 shadow-xs'
+                }`;
+            }
+
+            const wantShiny = state.modalSprites.isShiny;
+            const wantFemale = state.modalSprites.isFemale;
+
+            const pickVariant = (def, shiny, female, shinyFemale) => {
+                if (wantShiny && wantFemale && shinyFemale) return shinyFemale;
+                if (wantFemale && female) return female;
+                if (wantShiny && shiny) return shiny;
+                return def;
+            };
+
+            const frontSrc = pickVariant(set.front, set.frontShiny, set.frontFemale, set.frontShinyFemale);
+            const backSrc = pickVariant(set.back, set.backShiny, set.backFemale, set.backShinyFemale);
+
+            const activeFront = set.animFront
+                ? pickVariant(set.animFront, set.animFrontShiny, set.animFrontFemale, set.animFrontShinyFemale)
+                : frontSrc;
+            const activeBack = set.animBack
+                ? pickVariant(set.animBack, set.animBackShiny, set.animBackFemale, set.animBackShinyFemale)
+                : backSrc;
+
+            img.src = activeFront;
+            if (activeBack) {
+                backImg.src = activeBack;
+                backImg.classList.remove('hidden');
+            } else {
+                backImg.classList.add('hidden');
+                backImg.src = '';
+            }
+        }
+
+        function renderModalFlavorText(species, setKey) {
+            const wrap = document.getElementById('modal-flavor-wrap');
+            const target = document.getElementById('modal-flavor-text');
+            if (!wrap || !target) return;
+
+            const entries = (species && Array.isArray(species.flavor_text_entries))
+                ? species.flavor_text_entries.filter(e => e.language && e.language.name === state.lang)
+                : [];
+
+            if (entries.length === 0) {
+                wrap.classList.add('hidden');
+                target.innerHTML = '';
+                return;
+            }
+
+            const cleanText = txt => String(txt || '').replace(/[\f\n\r]+/g, ' ').replace(/\s+/g, ' ').trim();
+            const verMap = new Map();
+            entries.forEach(e => {
+                const vName = e.version?.name;
+                if (vName && !verMap.has(vName)) verMap.set(vName, cleanText(e.flavor_text));
+            });
+
+            // Bei sword-shield immer beide Texte anzeigen
+            if (setKey === 'ver-sword-shield' || setKey === 'sword-shield') {
+                const parts = [];
+                if (verMap.has('sword')) {
+                    parts.push(`<p><strong class="text-slate-900">${state.lang === 'en' ? 'Sword' : 'Schwert'}:</strong> ${verMap.get('sword')}</p>`);
+                }
+                if (verMap.has('shield')) {
+                    parts.push(`<p><strong class="text-slate-900">${state.lang === 'en' ? 'Shield' : 'Schild'}:</strong> ${verMap.get('shield')}</p>`);
+                }
+                if (parts.length > 0) {
+                    target.innerHTML = parts.join('');
+                    wrap.classList.remove('hidden');
+                    return;
+                }
+            }
+
+            // Ausgewählte Version direkt abfragen (z.B. ver-emerald -> emerald)
+            const keyVer = String(setKey || '').replace(/^ver-/, '');
+            if (keyVer && keyVer !== 'official-artwork' && keyVer !== 'home' && keyVer !== 'showdown' && keyVer !== 'dream_world' && keyVer !== 'default') {
+                const candidates = keyVer.split('-');
+                const exact = verMap.get(keyVer)
+                    || verMap.get(candidates[0])
+                    || (candidates.length > 1 ? verMap.get(candidates.slice(0, 2).join('-')) : null);
+                if (exact) {
+                    target.innerHTML = `<p>${exact}</p>`;
+                    wrap.classList.remove('hidden');
+                    return;
+                }
+            }
+
+            // Standard: Legends: Z-A (Version-ID 106), sonst letzter verfügbarer Eintrag
+            const zaEntry = verMap.get('legends-z-a') || verMap.get('legends-za');
+            if (zaEntry) {
+                target.innerHTML = `<p>${zaEntry}</p>`;
+                wrap.classList.remove('hidden');
+                return;
+            }
+
+            const lastEntry = entries[entries.length - 1];
+            target.innerHTML = `<p>${cleanText(lastEntry.flavor_text)}</p>`;
+            wrap.classList.remove('hidden');
+        }
+
+        function refreshModalFlavorText() {
+            if (state.activeModalId == null) return;
+            const species = state.modalSprites.cacheSpecies.get(state.activeModalId);
+            if (species) {
+                renderModalFlavorText(species, state.modalSprites.activeSetKey);
+            }
+        }
+
+        function openDetailModal(id) {
+            const poke = state.byId.get(id);
+            if (!poke) return;
+
+            state.activeModalId = id;
+            document.getElementById('modal-id').textContent = `#${String(poke.id).padStart(3, '0')}`;
+            document.getElementById('modal-name-de').textContent = getPokemonDisplayName(poke);
+            document.getElementById('modal-name-en').textContent = state.lang === 'en' ? (poke.de || '') : (poke.en || '');
+            const img = document.getElementById('modal-img');
+            img.src = getArtworkUrl(poke.id);
+            img.alt = getPokemonDisplayName(poke);
+            img.onerror = () => {
+                img.src = `https://placehold.co/180x180/f1f5f9/64748b?text=${encodeURIComponent(poke.id)}`;
+            };
+
+            const backImg = document.getElementById('modal-img-back');
+            if (backImg) {
+                backImg.classList.add('hidden');
+                backImg.src = '';
+                backImg.alt = `${getPokemonDisplayName(poke)} Rückansicht`;
+            }
+
+            const soundBtn = document.getElementById('modal-sound-btn');
+            const soundText = getPokemonSound(poke);
+            soundBtn.textContent = soundText;
+            soundBtn.onclick = () => {
+                if (soundText && soundText !== '–') {
+                    state.filters.sounds.clear();
+                    state.filters.sounds.add(soundText);
+                    renderSoundChips();
+                    applyFilters();
+                    closeDetailModal();
+                }
+            };
+
+            const flavorWrap = document.getElementById('modal-flavor-wrap');
+            if (flavorWrap) flavorWrap.classList.add('hidden');
+
+            updateModalStarButton(poke);
+            renderModalTypesAndMatchups(poke);
+            updateModalEvolutionForForm(poke, null);
+            loadModalFormsAndSprites(poke.id);
+
+            const overlay = document.getElementById('detail-modal-overlay');
+            overlay.classList.remove('hidden');
+            overlay.classList.add('flex');
+        }
+
+        /* --- PokéAPI Entwicklungsbedingungen & Item-Bilder --- */
+        function extractSpeciesIdFromUrl(url) {
+            const m = String(url || '').match(/\/pokemon-species\/(\d+)\/?$/);
+            return m ? parseInt(m[1], 10) : null;
+        }
+
+        async function describeEvolutionDetail(detail) {
+            const parts = [];
+            let itemInfo = null;
+            const trigger = detail.trigger?.name || '';
+
+            const hasSpecialLevelCondition =
+                detail.min_happiness != null ||
+                detail.min_affection != null ||
+                detail.min_beauty != null ||
+                detail.known_move?.name ||
+                detail.known_move_type?.name ||
+                detail.location?.name ||
+                detail.party_type?.name ||
+                detail.party_species?.name ||
+                detail.trade_species?.name ||
+                detail.relative_physical_stats != null ||
+                detail.needs_overworld_rain ||
+                detail.turn_upside_down ||
+                detail.time_of_day === 'day' ||
+                detail.time_of_day === 'night';
+
+            if (detail.item) {
+                itemInfo = await getLocalizedItemInfo(detail.item);
+                parts.push(itemInfo.label);
+            } else if (trigger === 'trade') {
+                parts.push('Tausch');
+                if (detail.trade_species?.name) {
+                    parts.push(`gegen ${formatSlugLabel(detail.trade_species.name)}`);
+                }
+            } else if (trigger === 'level-up') {
+                // Sonderbonbon als visuelles Icon für Level-up-Entwicklungen
+                if (!itemInfo) {
+                    itemInfo = {
+                        slug: 'rare-candy',
+                        label: 'Sonderbonbon',
+                        sprite: getItemSpriteUrl('rare-candy')
+                    };
+                }
+                if (detail.min_level != null) {
+                    parts.push(`Lv. ${detail.min_level}`);
+                } else if (!hasSpecialLevelCondition) {
+                    parts.push('Level-up');
+                }
+            } else if (trigger === 'shed') {
+                parts.push('Platz im Team');
+            } else if (trigger === 'tower-of-darkness') {
+                parts.push('Turm des Unlichts');
+            } else if (trigger === 'tower-of-waters') {
+                parts.push('Turm des Wassers');
+            } else if (trigger) {
+                parts.push(formatSlugLabel(trigger));
+            }
+
+            if (detail.held_item) {
+                const held = await getLocalizedItemInfo(detail.held_item);
+                if (!itemInfo) itemInfo = held;
+                parts.push(`trägt ${held.label}`);
+            }
+            if (detail.min_happiness != null || detail.min_affection != null) {
+                parts.push(state.lang === 'en' ? 'Friendship' : 'Zuneigung');
+                if (!itemInfo || itemInfo.slug === 'rare-candy') {
+                    itemInfo = {
+                        slug: 'soothe-bell',
+                        label: state.lang === 'en' ? 'Soothe Bell' : 'Sanftglocke',
+                        sprite: getItemSpriteUrl('soothe-bell')
+                    };
+                }
+            }
+            if (detail.min_beauty != null) {
+                parts.push('Schönheit');
+            }
+            if (detail.time_of_day === 'day') parts.push('Tagsüber');
+            if (detail.time_of_day === 'night') parts.push('Nachts');
+            if (detail.gender === 1) parts.push('♀');
+            if (detail.gender === 2) parts.push('♂');
+            if (detail.party_type?.name) {
+                const pType = TYPE_META[detail.party_type.name]?.de || formatSlugLabel(detail.party_type.name);
+                parts.push(`${pType}-Pokémon im Team`);
+            }
+            if (detail.party_species?.name) {
+                parts.push(`${formatSlugLabel(detail.party_species.name)} im Team`);
+            }
+            if (detail.relative_physical_stats === 1) parts.push('Angr. > Vert.');
+            if (detail.relative_physical_stats === -1) parts.push('Angr. < Vert.');
+            if (detail.relative_physical_stats === 0) parts.push('Angr. = Vert.');
+            if (detail.known_move?.name) parts.push(`Attacke: ${formatSlugLabel(detail.known_move.name)}`);
+            if (detail.known_move_type?.name) {
+                const tDe = TYPE_META[detail.known_move_type.name]?.de || formatSlugLabel(detail.known_move_type.name);
+                parts.push(`Typ-Attacke: ${tDe}`);
+            }
+            if (detail.location?.name) parts.push(`Ort: ${formatSlugLabel(detail.location.name)}`);
+            if (detail.needs_overworld_rain) parts.push('Regen');
+            if (detail.turn_upside_down) parts.push('Kopfüber');
+
+            return {
+                text: parts.length > 0 ? parts.join(' · ') : 'Spezial',
+                item: itemInfo
+            };
+        }
+
+        async function parseEvolutionChainEdges(chainNode, edgesByTargetId = new Map()) {
+            if (!chainNode) return edgesByTargetId;
+            const evolvesTo = Array.isArray(chainNode.evolves_to) ? chainNode.evolves_to : [];
+
+            for (const child of evolvesTo) {
+                const toId = extractSpeciesIdFromUrl(child.species?.url);
+                const details = Array.isArray(child.evolution_details) ? child.evolution_details : [];
+                const described = [];
+                const seen = new Set();
+                for (const d of details) {
+                    const desc = await describeEvolutionDetail(d);
+                    if (!seen.has(desc.text)) {
+                        seen.add(desc.text);
+                        described.push(desc);
+                    }
+                    if (described.length >= 4) break;
+                }
+                if (toId != null) {
+                    edgesByTargetId.set(toId, described);
+                }
+                await parseEvolutionChainEdges(child, edgesByTargetId);
+            }
+            return edgesByTargetId;
+        }
+
+        async function fetchEvolutionEdgesForSpecies(speciesId) {
+            try {
+                let species = state.modalSprites.cacheSpecies.get(speciesId);
+                if (!species) {
+                    const res = await fetch(`https://pokeapi.co/api/v2/pokemon-species/${speciesId}`);
+                    if (!res.ok) return null;
+                    species = await res.json();
+                    state.modalSprites.cacheSpecies.set(speciesId, species);
+                }
+                const chainUrl = species.evolution_chain?.url;
+                if (!chainUrl) return null;
+
+                let chainData = state.modalSprites.cacheEvoChain.get(chainUrl);
+                if (!chainData) {
+                    const res = await fetch(chainUrl);
+                    if (!res.ok) return null;
+                    chainData = await res.json();
+                    state.modalSprites.cacheEvoChain.set(chainUrl, chainData);
+                }
+                return await parseEvolutionChainEdges(chainData.chain, new Map());
+            } catch (e) {
+                return null;
+            }
+        }
+
+        async function fetchAllRegionalVariantsForSpecies(pokeId, baseDe) {
+            const variants = [];
+            try {
+                let species = state.modalSprites.cacheSpecies.get(pokeId);
+                if (!species) {
+                    const res = await fetch(`https://pokeapi.co/api/v2/pokemon-species/${pokeId}`);
+                    if (!res.ok) return variants;
+                    species = await res.json();
+                    state.modalSprites.cacheSpecies.set(pokeId, species);
+                }
+                const varieties = Array.isArray(species.varieties) ? species.varieties : [];
+                const regionalSuffixes = ['-alola', '-galar', '-hisui', '-paldea'];
+                const specialFormSuffixes = ['-rapid-strike', '-single-strike', '-sandy', '-trash', '-plant'];
+
+                // 1. Regionale & spezielle Varieties (z. B. Alola, Galar, Hisui, Paldea, Wulaosu Fließender Stil)
+                for (const v of varieties) {
+                    if (v.is_default) continue;
+                    const formName = v.pokemon?.name || '';
+                    const regSuffix = regionalSuffixes.find(s => formName.endsWith(s));
+                    const isSpecial = specialFormSuffixes.some(s => formName.endsWith(s));
+                    if (!regSuffix && !isSpecial) continue;
+
+                    let formPokeData = state.modalSprites.cachePokemon.get(formName);
+                    if (!formPokeData) {
+                        const res = await fetch(`https://pokeapi.co/api/v2/pokemon/${formName}`);
+                        if (!res.ok) continue;
+                        formPokeData = await res.json();
+                        state.modalSprites.cachePokemon.set(formName, formPokeData);
+                    }
+                    const art = formPokeData.sprites?.other?.['official-artwork']?.front_default
+                        || formPokeData.sprites?.front_default
+                        || null;
+                    if (art) {
+                        let label = getRegionalLabel(baseDe, regSuffix);
+                        if (!regSuffix && formName.endsWith('-rapid-strike')) label = `${baseDe} (Fließend)`;
+                        else if (!regSuffix && formName.endsWith('-single-strike')) label = `${baseDe} (Fokussiert)`;
+                        else if (!regSuffix) label = formatFormLabel(formName);
+                        variants.push({ suffix: regSuffix || formName, formName, label, img: art });
+                    }
+                }
+
+                // 2. Kosmetische Formen (z. B. Burmy / Burmadame: sandy, trash)
+                if (variants.length === 0) {
+                    let baseData = state.modalSprites.cachePokemon.get(pokeId);
+                    if (!baseData) {
+                        const res = await fetch(`https://pokeapi.co/api/v2/pokemon/${pokeId}`);
+                        if (res.ok) {
+                            baseData = await res.json();
+                            state.modalSprites.cachePokemon.set(pokeId, baseData);
+                        }
+                    }
+                    const forms = Array.isArray(baseData?.forms) ? baseData.forms : [];
+                    if (forms.length > 1) {
+                        for (const f of forms.slice(1, 4)) {
+                            const fName = f.name || '';
+                            if (!specialFormSuffixes.some(s => fName.endsWith(s))) continue;
+                            const pfRes = await fetch(`https://pokeapi.co/api/v2/pokemon-form/${fName}`);
+                            if (!pfRes.ok) continue;
+                            const pfData = await pfRes.json();
+                            const art = pfData.sprites?.front_default || null;
+                            if (art) {
+                                let label = formatFormLabel(fName);
+                                if (fName.endsWith('-sandy')) label = `${baseDe} (Sand)`;
+                                else if (fName.endsWith('-trash')) label = `${baseDe} (Lumpen)`;
+                                else if (fName.endsWith('-plant')) label = `${baseDe} (Pflanze)`;
+                                variants.push({ suffix: fName, formName: fName, label, img: art });
+                            }
+                        }
+                    }
+                }
+            } catch (e) {
+                // Bei Netzwerkfehlern einfach ohne Zusatzvarianten fortfahren
+            }
+            return variants;
+        }
+
+        function renderConditionBadge(cond) {
+            const itemHtml = cond.item
+                ? `<img src="${cond.item.sprite}" alt="${cond.item.label}" title="${cond.item.label}" class="w-5 h-5 object-contain shrink-0" onerror="this.classList.add('hidden')">`
+                : '';
+            return `
+                <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-amber-50 border border-amber-200 text-[11px] font-semibold text-amber-950 whitespace-nowrap">
+                    ${itemHtml}
+                    <span>${cond.text}</span>
+                </span>
+            `;
+        }
+
+        function renderEvolutionNodeCard(p, isCurrent, customImgUrl = null, customLabel = null) {
+            const imgSrc = customImgUrl || getArtworkUrl(p.id);
+            const label = customLabel || getPokemonDisplayName(p);
+            return `
+                <button type="button" data-modal-poke-id="${p.id}" class="w-24 sm:w-28 p-2 rounded-2xl border-2 flex flex-col items-center gap-1 transition cursor-pointer shrink-0 ${
+                    isCurrent
+                        ? 'bg-blue-50 border-blue-500 shadow-xs'
+                        : 'bg-slate-50 hover:bg-slate-100 border-slate-200'
+                }">
+                    <img src="${imgSrc}" alt="${label}" class="w-16 h-16 sm:w-20 sm:h-20 object-contain pointer-events-none" onerror="this.src='${getArtworkUrl(p.id)}'">
+                    <span class="text-xs font-bold text-slate-900 truncate max-w-full">${label}</span>
+                    <span class="text-[11px] font-semibold text-slate-400 tabular-nums">#${String(p.id).padStart(3, '0')}</span>
+                </button>
+            `;
+        }
+
+        function getSpriteUrlForActiveSet(apiData, setKey) {
+            if (!apiData) return null;
+            const sets = extractAvailableSpriteSets(apiData);
+            const set = sets.find(x => x.key === setKey) || sets.find(x => x.key === 'official-artwork') || sets[0];
+            if (!set) return null;
+            const wantShiny = state.modalSprites.isShiny;
+            const wantFemale = state.modalSprites.isFemale;
+            const pick = (def, shiny, female, shinyFemale) => {
+                if (wantShiny && wantFemale && shinyFemale) return shinyFemale;
+                if (wantFemale && female) return female;
+                if (wantShiny && shiny) return shiny;
+                return def;
+            };
+            return set.animFront
+                ? pick(set.animFront, set.animFrontShiny, set.animFrontFemale, set.animFrontShinyFemale)
+                : pick(set.front, set.frontShiny, set.frontFemale, set.frontShinyFemale);
+        }
+
+        async function fetchSpriteForEvoNode(pokeId, setKey) {
+            if (!setKey || (setKey === 'official-artwork' && !state.modalSprites.isShiny && !state.modalSprites.isFemale)) {
+                return getArtworkUrl(pokeId);
+            }
+            try {
+                let apiData = state.modalSprites.cachePokemon.get(pokeId);
+                if (!apiData) {
+                    const res = await fetch(`https://pokeapi.co/api/v2/pokemon/${pokeId}`);
+                    if (!res.ok) return getArtworkUrl(pokeId);
+                    apiData = await res.json();
+                    state.modalSprites.cachePokemon.set(pokeId, apiData);
+                }
+                return getSpriteUrlForActiveSet(apiData, setKey) || getArtworkUrl(pokeId);
+            } catch (e) {
+                return getArtworkUrl(pokeId);
+            }
+        }
+
+        function renderEvolutionColumnGroup(list, activeId, overrideMap = null, edgesMap = null, variantsMap = null) {
+            return `
+                <div class="flex flex-col gap-2.5 shrink-0">
+                    ${list.map(p => {
+                        const ov = overrideMap && overrideMap.get(p.id);
+                        const conds = edgesMap && edgesMap.get(p.id);
+                        const extraVariants = (!ov && variantsMap && variantsMap.get(p.id)) || [];
+
+                        // Bedingungen kompakt über dem Pfeil stapeln
+                        const arrowWithCondHtml = conds && conds.length > 0
+                            ? `
+                                <div class="flex flex-col items-center justify-center gap-0.5 min-w-[78px] shrink-0">
+                                    <div class="flex flex-col items-center gap-0.5">
+                                        ${conds.map(c => renderConditionBadge(c)).join('')}
+                                    </div>
+                                    <span class="text-slate-400 font-bold text-lg leading-none">→</span>
+                                </div>
+                            `
+                            : (edgesMap ? `<span class="text-slate-400 font-bold text-lg leading-none shrink-0">→</span>` : '');
+
+                        const baseCard = renderEvolutionNodeCard(p, p.id === activeId, ov?.img || null, ov?.label || null);
+                        const variantCards = extraVariants
+                            .map(v => renderEvolutionNodeCard(p, false, v.img, v.label))
+                            .join('');
+
+                        return `
+                            <div class="flex items-center gap-2">
+                                ${arrowWithCondHtml}
+                                <div class="flex items-center gap-2">
+                                    ${baseCard}
+                                    ${variantCards}
+                                </div>
+                            </div>
+                        `;
+                    }).join('')}
+                </div>
+            `;
+        }
+
+        function buildEvolutionTreeHtml(poke, overrideMap = null, edgesMap = null, variantsMap = null) {
+            const root = getRootPokemon(poke);
+            const firstStageChildren = state.childrenById.get(root.id) || [];
+
+            if (firstStageChildren.length === 0) {
+                return `<p class="text-sm text-slate-500">Dieses Pokémon hat keine Entwicklungen.</p>`;
+            }
+
+            const stages = [[root]];
+            let currentLevel = firstStageChildren;
+            while (currentLevel.length > 0) {
+                stages.push(currentLevel);
+                const nextLevel = [];
+                currentLevel.forEach(p => {
+                    const kids = state.childrenById.get(p.id) || [];
+                    kids.forEach(k => nextLevel.push(k));
+                });
+                currentLevel = nextLevel;
+            }
+
+            return `
+                <div class="flex items-center gap-3 w-max">
+                    ${stages.map((stageList, idx) => `
+                        ${idx > 0 && !edgesMap ? `<span class="text-slate-400 font-bold text-xl shrink-0">→</span>` : ''}
+                        ${renderEvolutionColumnGroup(stageList, poke.id, overrideMap, idx > 0 ? edgesMap : null, variantsMap)}
+                    `).join('')}
+                </div>
+            `;
+        }
+
+        function bindEvolutionNodeClicks(container) {
+            container.querySelectorAll('[data-modal-poke-id]').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    const nextId = parseInt(btn.getAttribute('data-modal-poke-id'), 10);
+                    openDetailModal(nextId);
+                });
+            });
+        }
+
+        async function updateModalEvolutionForForm(poke, formName) {
+            const evoContainer = document.getElementById('modal-evolution-container');
+            const evoSource = document.getElementById('modal-evo-source');
+            if (!evoContainer || !poke) return;
+
+            const suffix = detectRegionalSuffix(formName);
+            let overrideMap = null;
+
+            const root = getRootPokemon(poke);
+            const allInTree = [root];
+            const queue = [root];
+            while (queue.length > 0) {
+                const cur = queue.shift();
+                const kids = state.childrenById.get(cur.id) || [];
+                kids.forEach(k => {
+                    if (!allInTree.some(x => x.id === k.id)) {
+                        allInTree.push(k);
+                        queue.push(k);
+                    }
+                });
+            }
+
+            if (suffix) {
+                overrideMap = new Map();
+                await Promise.all(allInTree.map(async node => {
+                    const art = await fetchRegionalArtworkForEvo(node.id, suffix, state.modalSprites.activeSetKey);
+                    if (art) {
+                        overrideMap.set(node.id, {
+                            img: art,
+                            label: getRegionalLabel(getPokemonDisplayName(node), suffix)
+                        });
+                    }
+                }));
+            } else if (state.modalSprites.activeSetKey !== 'official-artwork' || state.modalSprites.isShiny || state.modalSprites.isFemale) {
+                overrideMap = new Map();
+                await Promise.all(allInTree.map(async node => {
+                    const spr = await fetchSpriteForEvoNode(node.id, state.modalSprites.activeSetKey);
+                    overrideMap.set(node.id, {
+                        img: spr,
+                        label: getPokemonDisplayName(node)
+                    });
+                }));
+            }
+
+            // Sofort lokale Reihe anzeigen
+            evoContainer.innerHTML = buildEvolutionTreeHtml(poke, overrideMap, null, null);
+            bindEvolutionNodeClicks(evoContainer);
+
+            // Entwicklungsbedingungen, Item-Bilder & alle Regional-Varianten von der PokéAPI nachladen
+            if (evoSource) evoSource.textContent = 'Lade Bedingungen…';
+            const [edgesMap] = await Promise.all([
+                fetchEvolutionEdgesForSpecies(poke.id)
+            ]);
+            if (state.activeModalId !== poke.id) return;
+            // Wenn keine feste Regionalform gewählt ist UND keine spezifische Spiel-Auswahl aktiv ist,
+            // optionale Regional-Varianten ergänzen (bei offiziellen Artworks nicht pauschal alles aufblähen)
+            let variantsMap = null;
+            if (!suffix && !formName && state.modalSprites.activeSetKey !== 'official-artwork') {
+                variantsMap = new Map();
+                await Promise.all(allInTree.map(async node => {
+                    const vars = await fetchAllRegionalVariantsForSpecies(node.id, node.de);
+                    if (vars.length > 0) {
+                        variantsMap.set(node.id, vars);
+                    }
+                }));
+            }
+
+            evoContainer.innerHTML = buildEvolutionTreeHtml(poke, overrideMap, edgesMap, variantsMap);
+            bindEvolutionNodeClicks(evoContainer);
+            if (evoSource) evoSource.textContent = edgesMap ? 'PokéAPI' : '';
+        }
+
+        async function loadModalFormSprites(formIdOrName, isPokemonFormEndpoint = false) {
+            const spriteSelect = document.getElementById('modal-sprite-select');
+            const poke = state.byId.get(state.activeModalId);
+            try {
+                if (isPokemonFormEndpoint) {
+                    const formCacheKey = `pf-${formIdOrName}`;
+                    let formData = state.modalSprites.cachePokemon.get(formCacheKey);
+                    if (!formData) {
+                        const res = await fetch(`https://pokeapi.co/api/v2/pokemon-form/${formIdOrName}`);
+                        if (!res.ok) throw new Error('Form nicht gefunden');
+                        formData = await res.json();
+                        state.modalSprites.cachePokemon.set(formCacheKey, formData);
+                    }
+
+                    if (poke && Array.isArray(formData.types) && formData.types.length > 0) {
+                        const formTypes = formData.types
+                            .sort((a, b) => a.slot - b.slot)
+                            .map(t => t.type.name);
+                        renderModalTypesAndMatchups(poke, formTypes);
+                    }
+
+                    const sets = [];
+                    if (formData.sprites && formData.sprites.front_default) {
+                        sets.push({
+                            key: 'default',
+                            label: 'Standard (Spiel)',
+                            front: formData.sprites.front_default,
+                            frontShiny: formData.sprites.front_shiny || null,
+                            back: formData.sprites.back_default || null,
+                            backShiny: formData.sprites.back_shiny || null
+                        });
+                    }
+                    state.modalSprites.sets = sets;
+                    state.modalSprites.activeSetKey = sets.length > 0 ? sets[0].key : 'default';
+                    spriteSelect.innerHTML = sets.map(s => `<option value="${s.key}">${s.label}</option>`).join('');
+                    spriteSelect.value = state.modalSprites.activeSetKey;
+                    renderActiveModalSprite();
+
+                    if (poke) {
+                        await updateModalEvolutionForForm(poke, String(formIdOrName));
+                    }
+                    return;
+                }
+
+                let apiData = state.modalSprites.cachePokemon.get(formIdOrName);
+                if (!apiData) {
+                    const res = await fetch(`https://pokeapi.co/api/v2/pokemon/${formIdOrName}`);
+                    if (!res.ok) throw new Error('Fehler beim Laden');
+                    apiData = await res.json();
+                    state.modalSprites.cachePokemon.set(formIdOrName, apiData);
+                }
+
+                if (poke && Array.isArray(apiData.types) && apiData.types.length > 0) {
+                    const formTypes = apiData.types
+                        .sort((a, b) => a.slot - b.slot)
+                        .map(t => t.type.name);
+                    renderModalTypesAndMatchups(poke, formTypes);
+                }
+
+                const sets = extractAvailableSpriteSets(apiData);
+                state.modalSprites.sets = sets;
+                if (!sets.some(s => s.key === state.modalSprites.activeSetKey)) {
+                    state.modalSprites.activeSetKey = sets.length > 0 ? sets[0].key : 'official-artwork';
+                }
+
+                spriteSelect.innerHTML = sets.map(s => `<option value="${s.key}">${s.label}</option>`).join('');
+                spriteSelect.value = state.modalSprites.activeSetKey;
+                renderActiveModalSprite();
+
+                if (poke) {
+                    state.modalSprites.activeFormName = apiData.name || String(formIdOrName);
+                    await updateModalEvolutionForForm(poke, state.modalSprites.activeFormName);
+                }
+            } catch (e) {
+                spriteSelect.innerHTML = `<option value="official-artwork">Official Artwork</option>`;
+                state.modalSprites.sets = [{
+                    key: 'official-artwork',
+                    label: 'Official Artwork',
+                    front: getArtworkUrl(state.activeModalId),
+                    frontShiny: null,
+                    back: null,
+                    backShiny: null
+                }];
+                state.modalSprites.activeSetKey = 'official-artwork';
+                renderActiveModalSprite();
+            }
+        }
+
+        async function loadModalFormsAndSprites(pokemonId) {
+            const formSelect = document.getElementById('modal-form-select');
+            formSelect.classList.add('hidden');
+            formSelect.innerHTML = '';
+
+            state.modalSprites.activeFormId = pokemonId;
+            state.modalSprites.activeFormName = null;
+            state.modalSprites.isShiny = false;
+            state.modalSprites.isFemale = false;
+            await loadModalFormSprites(pokemonId, false);
+
+            try {
+                let species = state.modalSprites.cacheSpecies.get(pokemonId);
+                if (!species) {
+                    const res = await fetch(`https://pokeapi.co/api/v2/pokemon-species/${pokemonId}`);
+                    if (!res.ok) return;
+                    species = await res.json();
+                    state.modalSprites.cacheSpecies.set(pokemonId, species);
+                }
+
+                const varieties = Array.isArray(species.varieties) ? species.varieties : [];
+                const formOptions = [];
+
+                varieties.forEach(v => {
+                    formOptions.push({
+                        value: v.pokemon.name,
+                        label: v.is_default ? 'Standard' : formatFormLabel(v.pokemon.name),
+                        isPokemonForm: false,
+                        isDefault: v.is_default
+                    });
+                });
+
+                const baseApiData = state.modalSprites.cachePokemon.get(pokemonId);
+                if (varieties.length <= 1 && baseApiData && Array.isArray(baseApiData.forms) && baseApiData.forms.length > 1) {
+                    formOptions.length = 0;
+                    baseApiData.forms.forEach((f, idx) => {
+                        formOptions.push({
+                            value: f.name,
+                            label: formatFormLabel(f.name),
+                            isPokemonForm: true,
+                            isDefault: idx === 0
+                        });
+                    });
+                }
+
+                if (formOptions.length > 1) {
+                    state.modalSprites.forms = formOptions;
+                    formSelect.innerHTML = formOptions
+                        .map(f => `<option value="${f.value}" data-is-pf="${f.isPokemonForm ? '1' : '0'}">${f.label}</option>`)
+                        .join('');
+                    const defForm = formOptions.find(f => f.isDefault) || formOptions[0];
+                    formSelect.value = defForm.value;
+                    formSelect.classList.remove('hidden');
+                }
+
+                renderModalFlavorText(species, state.modalSprites.activeSetKey);
+            } catch (e) {
+                // Formen-Dropdown bleibt einfach ausgeblendet
+            }
+        }
+
+        async function fetchRegionalArtworkForEvo(pokeId, suffix, setKey = null) {
+            if (!suffix) return null;
+            try {
+                let species = state.modalSprites.cacheSpecies.get(pokeId);
+                if (!species) {
+                    const res = await fetch(`https://pokeapi.co/api/v2/pokemon-species/${pokeId}`);
+                    if (!res.ok) return null;
+                    species = await res.json();
+                    state.modalSprites.cacheSpecies.set(pokeId, species);
+                }
+                const varieties = Array.isArray(species.varieties) ? species.varieties : [];
+                const match = varieties.find(v => v.pokemon && v.pokemon.name && v.pokemon.name.endsWith(suffix));
+                if (!match) return null;
+
+                const formName = match.pokemon.name;
+                let formPokeData = state.modalSprites.cachePokemon.get(formName);
+                if (!formPokeData) {
+                    const res = await fetch(`https://pokeapi.co/api/v2/pokemon/${formName}`);
+                    if (!res.ok) return null;
+                    formPokeData = await res.json();
+                    state.modalSprites.cachePokemon.set(formName, formPokeData);
+                }
+                if ((setKey && setKey !== 'official-artwork') || state.modalSprites.isShiny || state.modalSprites.isFemale) {
+                    return getSpriteUrlForActiveSet(formPokeData, setKey || 'official-artwork')
+                        || formPokeData.sprites?.other?.['official-artwork']?.front_default
+                        || formPokeData.sprites?.front_default
+                        || null;
+                }
+                return formPokeData.sprites?.other?.['official-artwork']?.front_default
+                    || formPokeData.sprites?.front_default
+                    || null;
+            } catch (e) {
+                return null;
+            }
+        }
+
         function getCrySlug(enName) {
             if (!enName) return '';
             return enName
@@ -950,7 +1893,7 @@
                 if (state.filters.top250 === 'changed' && !state.changedIds.has(p.id)) return false;
 
                 if (state.filters.sounds.size > 0) {
-                    const snd = String(p.sound || '').trim();
+                    const snd = getPokemonSound(p);
                     if (!state.filters.sounds.has(snd)) return false;
                 }
 
@@ -962,11 +1905,11 @@
                     const deName = (p.de || '').toLowerCase();
                     const enName = (p.en || '').toLowerCase();
                     if (isSingleLetter) {
-                        // Nur Pokémon, die mit genau diesem Buchstaben anfangen
-                        if (!deName.startsWith(q)) return false;
+                        const targetName = state.lang === 'en' ? enName : deName;
+                        if (!targetName.startsWith(q)) return false;
                     } else {
                         const idStr = String(p.id);
-                        const soundMatch = (p.sound || '').toLowerCase().includes(q);
+                        const soundMatch = getPokemonSound(p).toLowerCase().includes(q);
                         const idMatch = idStr === q || idStr.padStart(3, '0').includes(q);
                         if (!deName.includes(q) && !enName.includes(q) && !soundMatch && !idMatch) return false;
                     }
@@ -978,6 +1921,45 @@
             updateFilterBadge();
             state.renderLimit = PAGE_SIZE;
             renderList();
+        }
+
+        function updateStaticLanguageLabels() {
+            const isEn = state.lang === 'en';
+            const searchInput = document.getElementById('search-input');
+            if (searchInput) searchInput.placeholder = isEn ? 'Enter name or number...' : 'Name oder Nummer eingeben...';
+
+            const weakLbl = document.getElementById('modal-weaknesses-label');
+            if (weakLbl) weakLbl.textContent = isEn ? 'Weaknesses (super effective)' : 'Schwächen (sehr effektiv)';
+            const resLbl = document.getElementById('modal-resistances-label');
+            if (resLbl) resLbl.textContent = isEn ? 'Resistances (not very effective)' : 'Resistenzen (nicht sehr effektiv)';
+            const immLbl = document.getElementById('modal-immunities-label');
+            if (immLbl) immLbl.textContent = isEn ? 'Immunities (no effect)' : 'Immunitäten (keine Wirkung)';
+            const evoTitle = document.getElementById('modal-evo-title');
+            if (evoTitle) evoTitle.textContent = isEn ? 'Evolution Chain' : 'Entwicklungsreihe';
+
+            const top250Sel = document.getElementById('filter-top250');
+            if (top250Sel && top250Sel.options.length >= 4) {
+                top250Sel.options[0].text = isEn ? 'All (⭐ & 🌐)' : 'Alle (⭐ & 🌐)';
+                top250Sel.options[1].text = isEn ? 'Only ⭐ Favorites' : 'Nur ⭐ Favoriten';
+                top250Sel.options[2].text = isEn ? 'Only 🌐 Others' : 'Nur 🌐 Andere';
+                top250Sel.options[3].text = isEn ? 'Only Changed' : 'Nur Geänderte';
+            }
+        }
+
+        function toggleLanguage() {
+            state.lang = state.lang === 'de' ? 'en' : 'de';
+            const btn = document.getElementById('btn-lang-toggle');
+            if (btn) btn.textContent = state.lang === 'de' ? '🇩🇪' : '🇬🇧';
+
+            updateStaticLanguageLabels();
+            state.filters.sounds.clear();
+            buildSoundChips();
+            buildTypeFilterDropdown();
+            applyFilters();
+
+            if (state.activeModalId != null) {
+                openDetailModal(state.activeModalId);
+            }
         }
         function openFlyover() {
             const overlay = document.getElementById('flyover-overlay');
@@ -996,6 +1978,7 @@
                 overlay.classList.add('hidden');
             }, 220);
         }
+
         function renderList() {
             const container = document.getElementById('pokemon-list-container');
             const info = document.getElementById('visible-count-info');
@@ -1023,7 +2006,6 @@
 
                 return `
                     <article data-open-modal="${poke.id}" class="bg-white rounded-3xl border-2 ${starred ? 'border-amber-300' : 'border-slate-200'} p-4 shadow-2xs hover:shadow-md hover:border-blue-400 flex flex-col items-center gap-3 transition cursor-pointer relative group">
-                        <!-- Großer Touch-Schalter: ⭐ oder 🌐 oben rechts -->
                         <button type="button" data-toggle-id="${poke.id}" aria-label="${starred ? 'Als Favorit markiert' : 'Nicht als Favorit markiert'}" class="absolute top-3 right-3 w-11 h-11 rounded-2xl text-xl flex items-center justify-center border-2 transition cursor-pointer active:scale-95 z-10 ${
                             starred
                                 ? 'bg-amber-50 hover:bg-amber-100 border-amber-300 shadow-xs'
@@ -1032,23 +2014,20 @@
                             ${starred ? '⭐' : '🌐'}
                         </button>
 
-                        <!-- Großes Pokémon-Bild -->
                         <div class="w-32 h-32 sm:w-36 sm:h-36 flex items-center justify-center pt-2">
                             <img src="${getArtworkUrl(poke.id)}" alt="${poke.de}" loading="lazy" class="w-full h-full object-contain pointer-events-none group-hover:scale-105 transition-transform" onerror="this.src='https://placehold.co/160x160/f1f5f9/64748b?text=${encodeURIComponent(poke.id)}'">
                         </div>
 
-                        <!-- Name & Anlaut (ohne Caption) -->
                         <div class="w-full flex items-center justify-between gap-2 pt-1">
-                            <h2 class="text-base sm:text-lg font-bold text-slate-900 truncate">${poke.de}</h2>
-                            <button type="button" data-filter-sound="${soundText}" class="px-2.5 py-1 rounded-xl bg-slate-100 hover:bg-blue-100 text-slate-800 hover:text-blue-900 border border-slate-200 text-xs sm:text-sm font-bold transition cursor-pointer shrink-0" title="Nach diesem Anlaut filtern">
-                                ${soundText}
+                            <h2 class="text-base sm:text-lg font-bold text-slate-900 truncate">${getPokemonDisplayName(poke)}</h2>
+                            <button type="button" data-filter-sound="${getPokemonSound(poke)}" class="px-2.5 py-1 rounded-xl bg-slate-100 hover:bg-blue-100 text-slate-800 hover:text-blue-900 border border-slate-200 text-xs sm:text-sm font-bold transition cursor-pointer shrink-0" title="${state.lang === 'en' ? 'Filter by this sound' : 'Nach diesem Anlaut filtern'}">
+                                ${getPokemonSound(poke)}
                             </button>
                         </div>
                     </article>
                 `;
             }).join('');
 
-            // Kachel-Klick öffnet das Detail-Modal
             container.querySelectorAll('[data-open-modal]').forEach(card => {
                 card.addEventListener('click', () => {
                     const id = parseInt(card.getAttribute('data-open-modal'), 10);
@@ -1056,7 +2035,6 @@
                 });
             });
 
-            // Favoriten-Button (stopPropagation, damit das Modal nicht mit aufgeht)
             container.querySelectorAll('[data-toggle-id]').forEach(btn => {
                 btn.addEventListener('click', (e) => {
                     e.stopPropagation();
@@ -1065,7 +2043,6 @@
                 });
             });
 
-            // Anlaut-Chip (stopPropagation, damit das Modal nicht mit aufgeht)
             container.querySelectorAll('[data-filter-sound]').forEach(btn => {
                 btn.addEventListener('click', (e) => {
                     e.stopPropagation();
@@ -1086,19 +2063,29 @@
             }
         }
 
-        /**
-         * Automatisch weitere Pokémon laden, sobald das Ende der Seite erreicht ist
-         */
         function loadMoreIfNeeded() {
             if (state.renderLimit < state.filteredList.length) {
                 state.renderLimit += PAGE_SIZE;
                 renderList();
             }
         }
+        function detectRegionalSuffix(formName) {
+            if (!formName || typeof formName !== 'string') return null;
+            const suffixes = ['-alola', '-galar', '-hisui', '-paldea'];
+            return suffixes.find(s => formName.endsWith(s)) || null;
+        }
 
-        /**
-         * Erzeugt den fertigen JavaScript-Inhalt für pokemon_data.js
-         */
+        function getRegionalLabel(baseDe, suffix) {
+            if (!suffix) return baseDe;
+            const prefixMap = {
+                '-alola': 'Alola-',
+                '-galar': 'Galar-',
+                '-hisui': 'Hisui-',
+                '-paldea': 'Paldea-'
+            };
+            return `${prefixMap[suffix] || ''}${baseDe}`;
+        }
+
         function generatePokemonDataJsContent() {
             const lines = state.data.map(p => {
                 const entry = {
@@ -1148,9 +2135,6 @@
             document.body.removeChild(textarea);
         }
 
-        /**
-         * Parst eine manuell ausgewählte pokemon_data.js oder .json Datei
-         */
         function handleFileImport(event) {
             const file = event.target.files && event.target.files[0];
             if (!file) return;
@@ -1193,15 +2177,14 @@
                 initData(FALLBACK_POKEMON, 'Vorschau-Modus (Fallback-Daten)');
             }
 
-            // FlyOver-Steuerung
             document.getElementById('btn-open-flyover').addEventListener('click', openFlyover);
             document.getElementById('btn-close-flyover').addEventListener('click', closeFlyover);
             document.getElementById('btn-reset-all-filters').addEventListener('click', resetAllFilters);
+            document.getElementById('btn-lang-toggle').addEventListener('click', toggleLanguage);
             document.getElementById('flyover-overlay').addEventListener('click', (e) => {
                 if (e.target.id === 'flyover-overlay') closeFlyover();
             });
 
-            // Detail-Modal Steuerung
             document.getElementById('btn-close-modal').addEventListener('click', closeDetailModal);
             document.getElementById('detail-modal-overlay').addEventListener('click', (e) => {
                 if (e.target.id === 'detail-modal-overlay') closeDetailModal();
@@ -1217,8 +2200,31 @@
                     playPokemonCry(poke.en);
                 }
             });
+            document.getElementById('modal-sprite-select').addEventListener('change', (e) => {
+                state.modalSprites.activeSetKey = e.target.value;
+                renderActiveModalSprite();
+                refreshModalFlavorText();
+                const poke = state.byId.get(state.activeModalId);
+                if (poke) updateModalEvolutionForForm(poke, state.modalSprites.activeFormName);
+            });
+            document.getElementById('modal-form-select').addEventListener('change', (e) => {
+                const selectedOpt = e.target.selectedOptions && e.target.selectedOptions[0];
+                const isPf = selectedOpt && selectedOpt.getAttribute('data-is-pf') === '1';
+                loadModalFormSprites(e.target.value, isPf);
+            });
+            document.getElementById('modal-shiny-btn').addEventListener('click', () => {
+                state.modalSprites.isShiny = !state.modalSprites.isShiny;
+                renderActiveModalSprite();
+                const poke = state.byId.get(state.activeModalId);
+                if (poke) updateModalEvolutionForForm(poke, state.modalSprites.activeFormName);
+            });
+            document.getElementById('modal-gender-btn').addEventListener('click', () => {
+                state.modalSprites.isFemale = !state.modalSprites.isFemale;
+                renderActiveModalSprite();
+                const poke = state.byId.get(state.activeModalId);
+                if (poke) updateModalEvolutionForForm(poke, state.modalSprites.activeFormName);
+            });
 
-            // Suche & Löschen-Button
             const searchInput = document.getElementById('search-input');
             searchInput.addEventListener('input', (e) => {
                 state.filters.search = e.target.value;
@@ -1243,7 +2249,6 @@
                 setTypeFilter('all');
             });
 
-            // Anlaut Alle / Keine
             document.getElementById('btn-sounds-all').addEventListener('click', () => {
                 state.filters.sounds = new Set(state.allSounds);
                 renderSoundChips();
@@ -1255,7 +2260,6 @@
                 applyFilters();
             });
 
-            // Sichtbare umschalten & Zurücksetzen
             document.getElementById('btn-visible-enable').addEventListener('click', () => {
                 state.filteredList.forEach(p => {
                     if (!isStarred(p)) {
@@ -1293,7 +2297,6 @@
             document.getElementById('btn-export-js').addEventListener('click', exportPokemonDataJs);
             document.getElementById('btn-copy-js').addEventListener('click', copyPokemonDataJs);
 
-            // Infinite Scroll via IntersectionObserver
             const sentinel = document.getElementById('scroll-sentinel');
             if ('IntersectionObserver' in window && sentinel) {
                 const observer = new IntersectionObserver((entries) => {
