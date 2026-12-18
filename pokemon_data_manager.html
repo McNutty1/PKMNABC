@@ -97,8 +97,25 @@
                 <div class="flex items-center gap-2 w-full md:w-auto order-3 md:order-2 justify-start md:justify-end">
                     <select id="modal-form-select" aria-label="Form wählen" class="hidden bg-white border-2 border-slate-200 text-slate-800 text-xs sm:text-sm font-semibold rounded-xl px-2.5 py-2 focus:outline-none focus:border-blue-500 cursor-pointer flex-1 md:flex-initial md:max-w-[145px]">
                     </select>
-                    <select id="modal-sprite-select" aria-label="Sprite wählen" class="bg-white border-2 border-slate-200 text-slate-800 text-xs sm:text-sm font-semibold rounded-xl px-2.5 py-2 focus:outline-none focus:border-blue-500 cursor-pointer flex-1 md:flex-initial md:max-w-[165px]">
-                        <option value="official-artwork">Official Artwork</option>
+
+                    <!-- Farbiges Custom-Dropdown für Editionen / Sprite-Sets -->
+                    <div id="modal-sprite-dropdown" class="relative flex-1 md:flex-initial md:w-[215px]">
+                        <button id="modal-sprite-btn" type="button" aria-haspopup="listbox" aria-expanded="false" class="w-full bg-white border-2 border-slate-200 hover:border-slate-300 text-slate-800 text-xs sm:text-sm font-semibold rounded-xl px-2.5 py-2 focus:outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 cursor-pointer transition flex items-center justify-between gap-2">
+                            <span id="modal-sprite-btn-content" class="flex items-center gap-2 min-w-0 truncate">
+                                <span class="w-3 h-3 rounded-full shrink-0 border border-black/15" style="background: linear-gradient(135deg, #334155 50%, #f59e0b 50%);"></span>
+                                <span class="truncate">Offizielles Artwork</span>
+                            </span>
+                            <svg id="modal-sprite-chevron" class="w-4 h-4 text-slate-500 shrink-0 transition-transform" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="m6 9 6 6 6-6"/>
+                            </svg>
+                        </button>
+                        <div id="modal-sprite-menu" role="listbox" class="hidden absolute right-0 md:right-0 left-0 md:left-auto mt-1.5 w-full md:w-[280px] max-h-72 overflow-y-auto bg-white rounded-2xl border-2 border-slate-200 shadow-xl z-50 p-1.5 space-y-1">
+                        </div>
+                    </div>
+
+                    <!-- Verstecktes natives Select für 100% Kompatibilität mit bestehender Logik -->
+                    <select id="modal-sprite-select" aria-hidden="true" tabindex="-1" class="hidden">
+                        <option value="official-artwork">Offizielles Artwork</option>
                     </select>
                 </div>
             </div>
@@ -261,8 +278,7 @@
                         </div>
                     </div>
                 </div>
-
-
+            </div>
 
             <!-- Zeile 2: Große Suchleiste + ⭐/🌐 Filter -->
             <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5">
@@ -282,19 +298,20 @@
                     <option value="changed">Nur Geänderte</option>
                 </select>
             </div>
-			                <!-- Buttons rechts: Filter zurücksetzen, DE/EN Schalter & FlyOver-Menü -->
-                <div class="flex items-center gap-2 shrink-0">
-                    <button id="btn-reset-all-filters" type="button" title="Alle Filter zurücksetzen" class="hidden px-3.5 py-2.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 font-semibold text-sm items-center gap-1.5 transition cursor-pointer">
-                        <span>↺</span>
-                    </button>
-                    <button id="btn-lang-toggle" type="button" title="Sprache umschalten (DE / EN)" class="px-3 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-900 border border-slate-300 font-bold text-lg leading-none transition cursor-pointer">
-                        🇩🇪
-                    </button>
-                    <button id="btn-open-flyover" type="button" class="px-4 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-semibold text-sm flex items-center gap-2 transition cursor-pointer shadow-xs">
-                        <span>☰</span>
-                        <span id="active-sound-badge" class="hidden px-2 py-0.5 rounded-full bg-amber-400 text-slate-950 text-xs font-bold">0</span>
-                    </button>
-                </div>
+
+            <!-- Buttons rechts: Filter zurücksetzen, DE/EN Schalter & FlyOver-Menü -->
+            <div class="flex items-center gap-2 shrink-0">
+                <button id="btn-reset-all-filters" type="button" title="Alle Filter zurücksetzen" class="hidden px-3.5 py-2.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 font-semibold text-sm items-center gap-1.5 transition cursor-pointer">
+                    <span>↺</span>
+                </button>
+                <button id="btn-lang-toggle" type="button" title="Sprache umschalten (DE / EN)" class="px-3 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-900 border border-slate-300 font-bold text-lg leading-none transition cursor-pointer">
+                    🇩🇪
+                </button>
+                <button id="btn-open-flyover" type="button" class="px-4 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-semibold text-sm flex items-center gap-2 transition cursor-pointer shadow-xs">
+                    <span>☰</span>
+                    <span id="active-sound-badge" class="hidden px-2 py-0.5 rounded-full bg-amber-400 text-slate-950 text-xs font-bold">0</span>
+                </button>
+            </div>
         </div>
     </header>
 
@@ -333,7 +350,7 @@
             { id: 172, de: "Pichu", en: "Pichu", sound: "[p]", types: ["electric"], top250: true, popularityRank: null, preevolutionId: null }
         ];
 
-       // Deutsche & englische Typ-Namen & offizielle PokéWiki Hex-Farben
+        // Deutsche & englische Typ-Namen & offizielle PokéWiki Hex-Farben
         const TYPE_META = {
             normal:   { de: "Normal",   en: "Normal",   bg: "#a8a878", text: "text-white" },
             fire:     { de: "Feuer",    en: "Fire",     bg: "#f08030", text: "text-white" },
@@ -467,7 +484,7 @@
             return `${mult}×`;
         }
 
-function getTypeLabel(typeKey) {
+        function getTypeLabel(typeKey) {
             const meta = TYPE_META[typeKey];
             if (!meta) return typeKey;
             return state.lang === 'en' ? (meta.en || meta.de) : meta.de;
@@ -747,6 +764,7 @@ function getTypeLabel(typeKey) {
 
         function closeDetailModal() {
             state.activeModalId = null;
+            closeSpriteDropdown();
             if (currentCryAudio) {
                 currentCryAudio.pause();
                 currentCryAudio.currentTime = 0;
@@ -892,39 +910,223 @@ function getTypeLabel(typeKey) {
             }`;
         }
 
-        // Zentrale Konfiguration für Sprite-Sets: Reihenfolge und Namen kannst du hier einfach selbst anpassen
-        const SPRITE_SET_CONFIG = [
-            { key: 'official-artwork', label: 'Zeichnung' },
-            { key: 'home', label: '🏠 Pokémon HOME' },
-            { key: 'showdown', label: '🆚 Showdown' },
-            { key: 'dream_world', label: '💤 Dream World' },
-            { key: 'default', label: 'Standard' },
-			{ key: 'ver-red-green-japan', label: '🟢 Grün' },			
-            { key: 'ver-red-blue', label: '🔴🔵 Rot & Blau' },
-            { key: 'ver-yellow', label: '🟡 Gelb' },
-            { key: 'ver-gold', label: '🥇 Gold' },
-            { key: 'ver-silver', label: '🥈 Silber' },
-            { key: 'ver-crystal', label: '🔮 Kristall' },
-            { key: 'ver-ruby-sapphire', label: '🟥🔷 Rubin & Saphir' },
-            { key: 'ver-emerald', label: '🟩 Smaragd' },
-            { key: 'ver-firered-leafgreen', label: '🔥🍃 Feuerrot & Blattgrün' },
-            { key: 'ver-diamond-pearl', label: '💎🫧 Diamant & Perl' },
-            { key: 'ver-platinum', label: '🩶 Platin' },
-            { key: 'ver-heartgold-soulsilver', label: 'HeartGold & Soulsilver' },
-            { key: 'ver-black-white', label: '⬛⬜ Schwarz & Weiß' },
-            { key: 'ver-x-y', label: 'X & Y' },
-            { key: 'ver-omega-ruby-alpha-sapphire', label: '🟥🔷 Omega Rubin & Alpha Saphir' },
-            { key: 'ver-sun-moon', label: '☀️🌙 Sonne & Mond' },
-            { key: 'ver-ultra-sun-ultra-moon', label: '☀️🌙2️⃣ Ultrasonne & Ultramond' },
-            { key: 'ver-lets-go-pikachu-lets-go-eevee', label: '🚶 Let\'s Go Pikachu & Evoli' },		
-            { key: 'ver-sword-shield', label: '⚔️🛡️ Schwert & Schild' },	
-            { key: 'ver-brilliant-diamond-shining-pearl', label: 'Strahlender Diamant & Leuchtende Perle' },				
-            { key: 'ver-legends-arceus', label: 'Legenden Arceus' },			
-            { key: 'ver-scarlet-violet', label: 'Karmesin & Purpur' }	,
-			{ key: 'ver-legends-za', label: 'Legenden Z-A' },
-            { key: 'ver-champions', label: '🏆 Pokémon Champions' }		
-            
+        // Gruppierte Sprite-Sets inkl. offizieller Editionsfarben (zweifarbig als Gradient-Punkt)
+        const SPRITE_SET_GROUPS = [
+            {
+                group: 'Allgemein & Artworks',
+                items: [
+                    { key: 'official-artwork', label: 'Offizielles Artwork', colors: ['#334155', '#f59e0b'] },
+                    { key: 'home', label: 'Pokémon HOME', colors: ['#10b981', '#0ea5e9'] },
+                    { key: 'showdown', label: 'Showdown', colors: ['#3b82f6', '#6366f1'] },
+                    { key: 'dream_world', label: 'Dream World', colors: ['#f472b6', '#a78bfa'] },
+                    { key: 'default', label: 'Standard-Sprite', colors: ['#64748b', '#94a3b8'] }
+                ]
+            },
+            {
+                group: 'Generation I (Kanto)',
+                items: [
+                    { key: 'ver-red-green-japan', label: 'Grün (JP)', colors: ['#22c55e', '#16a34a'] },
+                    { key: 'ver-red-blue', label: 'Rot & Blau', colors: ['#ef4444', '#2563eb'] },
+                    { key: 'ver-yellow', label: 'Gelb', colors: ['#facc15', '#eab308'] }
+                ]
+            },
+            {
+                group: 'Generation II (Johto)',
+                items: [
+                    { key: 'ver-gold', label: 'Gold', colors: ['#f59e0b', '#b45309'] },
+                    { key: 'ver-silver', label: 'Silber', colors: ['#94a3b8', '#e2e8f0'] },
+                    { key: 'ver-crystal', label: 'Kristall', colors: ['#38bdf8', '#a5f3fc'] }
+                ]
+            },
+            {
+                group: 'Generation III (Hoenn / Kanto)',
+                items: [
+                    { key: 'ver-ruby-sapphire', label: 'Rubin & Saphir', colors: ['#be123c', '#1d4ed8'] },
+                    { key: 'ver-emerald', label: 'Smaragd', colors: ['#10b981', '#047857'] },
+                    { key: 'ver-firered-leafgreen', label: 'Feuerrot & Blattgrün', colors: ['#f97316', '#4ade80'] }
+                ]
+            },
+            {
+                group: 'Generation IV (Sinnoh / Johto)',
+                items: [
+                    { key: 'ver-diamond-pearl', label: 'Diamant & Perl', colors: ['#60a5fa', '#f472b6'] },
+                    { key: 'ver-platinum', label: 'Platin', colors: ['#6b7280', '#d1d5db'] },
+                    { key: 'ver-heartgold-soulsilver', label: 'HeartGold & SoulSilver', colors: ['#d97706', '#94a3b8'] }
+                ]
+            },
+            {
+                group: 'Generation V (Einall)',
+                items: [
+                    { key: 'ver-black-white', label: 'Schwarz & Weiß', colors: ['#0f172a', '#f8fafc'] }
+                ]
+            },
+            {
+                group: 'Generation VI (Kalos / Hoenn)',
+                items: [
+                    { key: 'ver-x-y', label: 'X & Y', colors: ['#1d4ed8', '#dc2626'] },
+                    { key: 'ver-omega-ruby-alpha-sapphire', label: 'Omega Rubin & Alpha Saphir', colors: ['#e11d48', '#2563eb'] }
+                ]
+            },
+            {
+                group: 'Generation VII (Alola / Kanto)',
+                items: [
+                    { key: 'ver-sun-moon', label: 'Sonne & Mond', colors: ['#f59e0b', '#6366f1'] },
+                    { key: 'ver-ultra-sun-ultra-moon', label: 'Ultrasonne & Ultramond', colors: ['#ea580c', '#4338ca'] },
+                    { key: 'ver-lets-go-pikachu-lets-go-eevee', label: "Let's Go, Pikachu! & Evoli!", colors: ['#facc15', '#b45309'] }
+                ]
+            },
+            {
+                group: 'Generation VIII (Galar / Sinnoh / Hisui)',
+                items: [
+                    { key: 'ver-sword-shield', label: 'Schwert & Schild', colors: ['#06b6d4', '#ec4899'] },
+                    { key: 'ver-brilliant-diamond-shining-pearl', label: 'Strahlender Diamant & Leuchtende Perle', colors: ['#38bdf8', '#e879f9'] },
+                    { key: 'ver-legends-arceus', label: 'Legenden: Arceus', colors: ['#d97706', '#1e293b'] }
+                ]
+            },
+            {
+                group: 'Generation IX & Aktuell',
+                items: [
+                    { key: 'ver-scarlet-violet', label: 'Karmesin & Purpur', colors: ['#dc2626', '#7c3aed'] },
+                    { key: 'ver-legends-za', label: 'Legenden: Z-A', colors: ['#16a34a', '#0f172a'] },
+                    { key: 'ver-champions', label: 'Pokémon Champions', colors: ['#0284c7', '#f59e0b'] }
+                ]
+            }
         ];
+
+        const SPRITE_SET_CONFIG = SPRITE_SET_GROUPS.flatMap(g => g.items);
+        const SPRITE_SET_META_MAP = new Map(SPRITE_SET_CONFIG.map(item => [item.key, item]));
+
+        function getSpriteDotHtml(key) {
+            const meta = SPRITE_SET_META_MAP.get(key);
+            const [c1, c2] = (meta && Array.isArray(meta.colors)) ? meta.colors : ['#64748b', '#94a3b8'];
+            return `<span class="w-3.5 h-3.5 rounded-full shrink-0 border border-black/15 shadow-2xs" style="background: linear-gradient(135deg, ${c1} 50%, ${c2} 50%);"></span>`;
+        }
+
+        function updateSpriteDropdownButton(activeKey) {
+            const content = document.getElementById('modal-sprite-btn-content');
+            if (!content) return;
+            const set = state.modalSprites.sets.find(s => s.key === activeKey);
+            const meta = SPRITE_SET_META_MAP.get(activeKey);
+            const label = (set && set.label) || (meta && meta.label) || 'Offizielles Artwork';
+            content.innerHTML = `${getSpriteDotHtml(activeKey)}<span class="truncate">${label}</span>`;
+        }
+
+        function closeSpriteDropdown() {
+            const menu = document.getElementById('modal-sprite-menu');
+            const btn = document.getElementById('modal-sprite-btn');
+            const chevron = document.getElementById('modal-sprite-chevron');
+            if (menu) menu.classList.add('hidden');
+            if (btn) btn.setAttribute('aria-expanded', 'false');
+            if (chevron) chevron.classList.remove('rotate-180');
+        }
+
+        function toggleSpriteDropdown() {
+            const menu = document.getElementById('modal-sprite-menu');
+            const btn = document.getElementById('modal-sprite-btn');
+            const chevron = document.getElementById('modal-sprite-chevron');
+            if (!menu || !btn) return;
+            const isHidden = menu.classList.contains('hidden');
+            if (isHidden) {
+                menu.classList.remove('hidden');
+                btn.setAttribute('aria-expanded', 'true');
+                if (chevron) chevron.classList.add('rotate-180');
+            } else {
+                closeSpriteDropdown();
+            }
+        }
+
+        function selectSpriteSet(key) {
+            state.modalSprites.activeSetKey = key;
+            const nativeSelect = document.getElementById('modal-sprite-select');
+            if (nativeSelect) nativeSelect.value = key;
+            updateSpriteDropdownButton(key);
+            renderGroupedSpriteSelectOptions(nativeSelect, state.modalSprites.sets);
+            closeSpriteDropdown();
+            renderActiveModalSprite();
+            refreshModalFlavorText();
+            const poke = state.byId.get(state.activeModalId);
+            if (poke) updateModalEvolutionForForm(poke, state.modalSprites.activeFormName);
+        }
+
+        function renderGroupedSpriteSelectOptions(selectEl, sets) {
+            if (selectEl) {
+                selectEl.innerHTML = sets.map(s => `<option value="${s.key}">${s.label}</option>`).join('');
+                selectEl.value = state.modalSprites.activeSetKey;
+            }
+
+            updateSpriteDropdownButton(state.modalSprites.activeSetKey);
+
+            const menu = document.getElementById('modal-sprite-menu');
+            if (!menu) return;
+
+            const setByKey = new Map(sets.map(s => [s.key, s]));
+            const usedKeys = new Set();
+            const sections = [];
+
+            SPRITE_SET_GROUPS.forEach(group => {
+                const matched = group.items.map(item => setByKey.get(item.key)).filter(Boolean);
+                if (matched.length === 0) return;
+
+                const buttonsHtml = matched.map(s => {
+                    usedKeys.add(s.key);
+                    const isActive = s.key === state.modalSprites.activeSetKey;
+                    const meta = SPRITE_SET_META_MAP.get(s.key);
+                    const [c1] = (meta && meta.colors) ? meta.colors : ['#64748b'];
+                    return `
+                        <button type="button" role="option" aria-selected="${isActive ? 'true' : 'false'}" data-sprite-option="${s.key}" class="w-full px-2.5 py-2 rounded-xl text-left text-xs sm:text-sm font-semibold flex items-center justify-between gap-2 transition cursor-pointer ${
+                            isActive
+                                ? 'bg-blue-50 text-blue-900 border border-blue-200'
+                                : 'text-slate-700 hover:bg-slate-100 border border-transparent'
+                        }">
+                            <span class="flex items-center gap-2.5 min-w-0">
+                                ${getSpriteDotHtml(s.key)}
+                                <span class="truncate">${s.label}</span>
+                            </span>
+                            ${isActive ? `<span class="w-2 h-2 rounded-full shrink-0" style="background-color: ${c1};"></span>` : ''}
+                        </button>
+                    `;
+                }).join('');
+
+                sections.push(`
+                    <div class="pt-1 first:pt-0">
+                        <div class="px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-slate-400">${group.group}</div>
+                        <div class="space-y-0.5">${buttonsHtml}</div>
+                    </div>
+                `);
+            });
+
+            const leftovers = sets.filter(s => !usedKeys.has(s.key));
+            if (leftovers.length > 0) {
+                const buttonsHtml = leftovers.map(s => {
+                    const isActive = s.key === state.modalSprites.activeSetKey;
+                    return `
+                        <button type="button" role="option" aria-selected="${isActive ? 'true' : 'false'}" data-sprite-option="${s.key}" class="w-full px-2.5 py-2 rounded-xl text-left text-xs sm:text-sm font-semibold flex items-center gap-2.5 transition cursor-pointer ${
+                            isActive
+                                ? 'bg-blue-50 text-blue-900 border border-blue-200'
+                                : 'text-slate-700 hover:bg-slate-100 border border-transparent'
+                        }">
+                            ${getSpriteDotHtml(s.key)}
+                            <span class="truncate">${s.label}</span>
+                        </button>
+                    `;
+                }).join('');
+                sections.push(`
+                    <div class="pt-1">
+                        <div class="px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-slate-400">Weitere</div>
+                        <div class="space-y-0.5">${buttonsHtml}</div>
+                    </div>
+                `);
+            }
+
+            menu.innerHTML = sections.join('');
+            menu.querySelectorAll('[data-sprite-option]').forEach(btn => {
+                btn.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    const key = btn.getAttribute('data-sprite-option');
+                    if (key) selectSpriteSet(key);
+                });
+            });
+        }
 
         function extractAvailableSpriteSets(apiData) {
             const s = (apiData && apiData.sprites) || {};
@@ -1117,7 +1319,6 @@ function getTypeLabel(typeKey) {
                 if (vName && !verMap.has(vName)) verMap.set(vName, cleanText(e.flavor_text));
             });
 
-            // Bei sword-shield immer beide Texte anzeigen
             if (setKey === 'ver-sword-shield' || setKey === 'sword-shield') {
                 const parts = [];
                 if (verMap.has('sword')) {
@@ -1133,7 +1334,6 @@ function getTypeLabel(typeKey) {
                 }
             }
 
-            // Ausgewählte Version direkt abfragen (z.B. ver-emerald -> emerald)
             const keyVer = String(setKey || '').replace(/^ver-/, '');
             if (keyVer && keyVer !== 'official-artwork' && keyVer !== 'home' && keyVer !== 'showdown' && keyVer !== 'dream_world' && keyVer !== 'default') {
                 const candidates = keyVer.split('-');
@@ -1147,7 +1347,6 @@ function getTypeLabel(typeKey) {
                 }
             }
 
-            // Standard: Legends: Z-A (Version-ID 106), sonst letzter verfügbarer Eintrag
             const zaEntry = verMap.get('legends-z-a') || verMap.get('legends-za');
             if (zaEntry) {
                 target.innerHTML = `<p>${zaEntry}</p>`;
@@ -1173,6 +1372,7 @@ function getTypeLabel(typeKey) {
             if (!poke) return;
 
             state.activeModalId = id;
+            closeSpriteDropdown();
             document.getElementById('modal-id').textContent = `#${String(poke.id).padStart(3, '0')}`;
             document.getElementById('modal-name-de').textContent = getPokemonDisplayName(poke);
             document.getElementById('modal-name-en').textContent = state.lang === 'en' ? (poke.de || '') : (poke.en || '');
@@ -1216,7 +1416,6 @@ function getTypeLabel(typeKey) {
             overlay.classList.add('flex');
         }
 
-        /* --- PokéAPI Entwicklungsbedingungen & Item-Bilder --- */
         function extractSpeciesIdFromUrl(url) {
             const m = String(url || '').match(/\/pokemon-species\/(\d+)\/?$/);
             return m ? parseInt(m[1], 10) : null;
@@ -1252,7 +1451,6 @@ function getTypeLabel(typeKey) {
                     parts.push(`gegen ${formatSlugLabel(detail.trade_species.name)}`);
                 }
             } else if (trigger === 'level-up') {
-                // Sonderbonbon als visuelles Icon für Level-up-Entwicklungen
                 if (!itemInfo) {
                     itemInfo = {
                         slug: 'rare-candy',
@@ -1386,7 +1584,6 @@ function getTypeLabel(typeKey) {
                 const regionalSuffixes = ['-alola', '-galar', '-hisui', '-paldea'];
                 const specialFormSuffixes = ['-rapid-strike', '-single-strike', '-sandy', '-trash', '-plant'];
 
-                // 1. Regionale & spezielle Varieties (z. B. Alola, Galar, Hisui, Paldea, Wulaosu Fließender Stil)
                 for (const v of varieties) {
                     if (v.is_default) continue;
                     const formName = v.pokemon?.name || '';
@@ -1413,7 +1610,6 @@ function getTypeLabel(typeKey) {
                     }
                 }
 
-                // 2. Kosmetische Formen (z. B. Burmy / Burmadame: sandy, trash)
                 if (variants.length === 0) {
                     let baseData = state.modalSprites.cachePokemon.get(pokeId);
                     if (!baseData) {
@@ -1443,7 +1639,6 @@ function getTypeLabel(typeKey) {
                     }
                 }
             } catch (e) {
-                // Bei Netzwerkfehlern einfach ohne Zusatzvarianten fortfahren
             }
             return variants;
         }
@@ -1520,7 +1715,6 @@ function getTypeLabel(typeKey) {
                         const conds = edgesMap && edgesMap.get(p.id);
                         const extraVariants = (!ov && variantsMap && variantsMap.get(p.id)) || [];
 
-                        // Bedingungen kompakt über dem Pfeil stapeln
                         const arrowWithCondHtml = conds && conds.length > 0
                             ? `
                                 <div class="flex flex-col items-center justify-center gap-0.5 min-w-[78px] shrink-0">
@@ -1634,18 +1828,15 @@ function getTypeLabel(typeKey) {
                 }));
             }
 
-            // Sofort lokale Reihe anzeigen
             evoContainer.innerHTML = buildEvolutionTreeHtml(poke, overrideMap, null, null);
             bindEvolutionNodeClicks(evoContainer);
 
-            // Entwicklungsbedingungen, Item-Bilder & alle Regional-Varianten von der PokéAPI nachladen
             if (evoSource) evoSource.textContent = 'Lade Bedingungen…';
             const [edgesMap] = await Promise.all([
                 fetchEvolutionEdgesForSpecies(poke.id)
             ]);
             if (state.activeModalId !== poke.id) return;
-            // Wenn keine feste Regionalform gewählt ist UND keine spezifische Spiel-Auswahl aktiv ist,
-            // optionale Regional-Varianten ergänzen (bei offiziellen Artworks nicht pauschal alles aufblähen)
+
             let variantsMap = null;
             if (!suffix && !formName && state.modalSprites.activeSetKey !== 'official-artwork') {
                 variantsMap = new Map();
@@ -1659,7 +1850,7 @@ function getTypeLabel(typeKey) {
 
             evoContainer.innerHTML = buildEvolutionTreeHtml(poke, overrideMap, edgesMap, variantsMap);
             bindEvolutionNodeClicks(evoContainer);
-            if (evoSource) evoSource.textContent = edgesMap ? 'PokéAPI' : '';
+            if (evoSource) evoSource.textContent = '';
         }
 
         async function loadModalFormSprites(formIdOrName, isPokemonFormEndpoint = false) {
@@ -1696,8 +1887,7 @@ function getTypeLabel(typeKey) {
                     }
                     state.modalSprites.sets = sets;
                     state.modalSprites.activeSetKey = sets.length > 0 ? sets[0].key : 'default';
-                    spriteSelect.innerHTML = sets.map(s => `<option value="${s.key}">${s.label}</option>`).join('');
-                    spriteSelect.value = state.modalSprites.activeSetKey;
+                    renderGroupedSpriteSelectOptions(spriteSelect, sets);
                     renderActiveModalSprite();
 
                     if (poke) {
@@ -1727,8 +1917,7 @@ function getTypeLabel(typeKey) {
                     state.modalSprites.activeSetKey = sets.length > 0 ? sets[0].key : 'official-artwork';
                 }
 
-                spriteSelect.innerHTML = sets.map(s => `<option value="${s.key}">${s.label}</option>`).join('');
-                spriteSelect.value = state.modalSprites.activeSetKey;
+                renderGroupedSpriteSelectOptions(spriteSelect, sets);
                 renderActiveModalSprite();
 
                 if (poke) {
@@ -1736,16 +1925,17 @@ function getTypeLabel(typeKey) {
                     await updateModalEvolutionForForm(poke, state.modalSprites.activeFormName);
                 }
             } catch (e) {
-                spriteSelect.innerHTML = `<option value="official-artwork">Official Artwork</option>`;
-                state.modalSprites.sets = [{
+                const fallbackSets = [{
                     key: 'official-artwork',
-                    label: 'Official Artwork',
+                    label: 'Offizielles Artwork',
                     front: getArtworkUrl(state.activeModalId),
                     frontShiny: null,
                     back: null,
                     backShiny: null
                 }];
+                state.modalSprites.sets = fallbackSets;
                 state.modalSprites.activeSetKey = 'official-artwork';
+                renderGroupedSpriteSelectOptions(spriteSelect, fallbackSets);
                 renderActiveModalSprite();
             }
         }
@@ -1807,7 +1997,6 @@ function getTypeLabel(typeKey) {
 
                 renderModalFlavorText(species, state.modalSprites.activeSetKey);
             } catch (e) {
-                // Formen-Dropdown bleibt einfach ausgeblendet
             }
         }
 
@@ -1961,6 +2150,7 @@ function getTypeLabel(typeKey) {
                 openDetailModal(state.activeModalId);
             }
         }
+
         function openFlyover() {
             const overlay = document.getElementById('flyover-overlay');
             const panel = document.getElementById('flyover-panel');
@@ -2002,8 +2192,6 @@ function getTypeLabel(typeKey) {
 
             container.innerHTML = visibleSlice.map(poke => {
                 const starred = isStarred(poke);
-                const soundText = poke.sound || '–';
-
                 return `
                     <article data-open-modal="${poke.id}" class="bg-white rounded-3xl border-2 ${starred ? 'border-amber-300' : 'border-slate-200'} p-4 shadow-2xs hover:shadow-md hover:border-blue-400 flex flex-col items-center gap-3 transition cursor-pointer relative group">
                         <button type="button" data-toggle-id="${poke.id}" aria-label="${starred ? 'Als Favorit markiert' : 'Nicht als Favorit markiert'}" class="absolute top-3 right-3 w-11 h-11 rounded-2xl text-xl flex items-center justify-center border-2 transition cursor-pointer active:scale-95 z-10 ${
@@ -2069,6 +2257,7 @@ function getTypeLabel(typeKey) {
                 renderList();
             }
         }
+
         function detectRegionalSuffix(formName) {
             if (!formName || typeof formName !== 'string') return null;
             const suffixes = ['-alola', '-galar', '-hisui', '-paldea'];
@@ -2200,12 +2389,20 @@ function getTypeLabel(typeKey) {
                     playPokemonCry(poke.en);
                 }
             });
+
+            // Events für farbiges Custom-Dropdown
+            document.getElementById('modal-sprite-btn').addEventListener('click', (e) => {
+                e.stopPropagation();
+                toggleSpriteDropdown();
+            });
+            document.addEventListener('click', (e) => {
+                const dd = document.getElementById('modal-sprite-dropdown');
+                if (dd && !dd.contains(e.target)) {
+                    closeSpriteDropdown();
+                }
+            });
             document.getElementById('modal-sprite-select').addEventListener('change', (e) => {
-                state.modalSprites.activeSetKey = e.target.value;
-                renderActiveModalSprite();
-                refreshModalFlavorText();
-                const poke = state.byId.get(state.activeModalId);
-                if (poke) updateModalEvolutionForForm(poke, state.modalSprites.activeFormName);
+                selectSpriteSet(e.target.value);
             });
             document.getElementById('modal-form-select').addEventListener('change', (e) => {
                 const selectedOpt = e.target.selectedOptions && e.target.selectedOptions[0];
