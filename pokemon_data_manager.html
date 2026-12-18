@@ -29,6 +29,25 @@
         #flyover-panel {
             transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1);
         }
+        /* Weiße Schrift mit schwarzem Rahmen (wie bei PokéWiki) */
+        .type-badge-text {
+            color: #ffffff;
+            text-shadow:
+                -1px -1px 0 #000,
+                 1px -1px 0 #000,
+                -1px  1px 0 #000,
+                 1px  1px 0 #000,
+                 0px  1px 1px rgba(0, 0, 0, 0.5);
+        }
+        /* Kompakte, abgerundete PokéWiki-Badge-Form mit hellem Rand & sanfter Plastizität */
+        .type-badge-pill {
+            border-radius: 0.55rem;
+            border: 2px solid rgba(255, 255, 255, 0.48);
+            box-shadow:
+                inset 0 1px 0 rgba(255, 255, 255, 0.45),
+                inset 0 -1px 1px rgba(0, 0, 0, 0.14),
+                0 1px 2px rgba(0, 0, 0, 0.12);
+        }
     </style>
 </head>
 <body class="text-slate-800 min-h-screen flex flex-col">
@@ -67,7 +86,6 @@
                     </button>
                     <div class="flex-1 text-center sm:text-left space-y-3">
                         <div class="flex flex-wrap items-center justify-center sm:justify-start gap-2.5">
-                            <span class="text-sm font-semibold text-slate-500">Anlaut:</span>
                             <button id="modal-sound-btn" type="button" class="px-4 py-1.5 rounded-xl bg-blue-50 hover:bg-blue-100 text-blue-900 border border-blue-200 text-base font-bold transition cursor-pointer" title="Nach diesem Anlaut filtern">
                                 [b]
                             </button>
@@ -75,7 +93,6 @@
 
                         <!-- Typen-Badges -->
                         <div class="space-y-1.5">
-                            <span class="text-xs font-bold text-slate-500 uppercase tracking-wider block">Typ</span>
                             <div id="modal-types-container" class="flex flex-wrap items-center justify-center sm:justify-start gap-2">
                                 <!-- Dynamische Typ-Badges -->
                             </div>
@@ -129,7 +146,7 @@
                 <!-- Bereich 1: Anlaut-Mehrfachauswahl -->
                 <div class="space-y-3">
                     <div class="flex items-center justify-between">
-                        <h3 class="text-sm font-bold text-slate-900">Anlaute filtern (Mehrfachauswahl)</h3>
+                        <h3 class="text-sm font-bold text-slate-900">Anlaute filtern</h3>
                         <div class="flex items-center gap-1.5">
                             <button id="btn-sounds-all" type="button" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold border border-slate-200 cursor-pointer">
                                 Alle
@@ -211,11 +228,16 @@
                     </div>
                 </div>
 
-                <!-- Großer Button zum Öffnen des FlyOver-Menüs -->
-                <button id="btn-open-flyover" type="button" class="px-4 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-semibold text-sm flex items-center gap-2 transition cursor-pointer shadow-xs shrink-0">
-                    <span>☰ Filter &amp; Export</span>
-                    <span id="active-sound-badge" class="hidden px-2 py-0.5 rounded-full bg-amber-400 text-slate-950 text-xs font-bold">0</span>
-                </button>
+                <!-- Buttons rechts: Filter zurücksetzen & FlyOver-Menü -->
+                <div class="flex items-center gap-2 shrink-0">
+                    <button id="btn-reset-all-filters" type="button" title="Alle Filter zurücksetzen" class="hidden px-3.5 py-2.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 font-semibold text-sm items-center gap-1.5 transition cursor-pointer">
+                        <span>↺</span>
+                    </button>
+                    <button id="btn-open-flyover" type="button" class="px-4 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-semibold text-sm flex items-center gap-2 transition cursor-pointer shadow-xs">
+                        <span>☰</span>
+                        <span id="active-sound-badge" class="hidden px-2 py-0.5 rounded-full bg-amber-400 text-slate-950 text-xs font-bold">0</span>
+                    </button>
+                </div>
             </div>
 
             <!-- Zeile 2: Große Suchleiste + ⭐/🌐 Filter -->
@@ -244,7 +266,6 @@
         <!-- Kompakte Info-Leiste -->
         <div class="flex flex-wrap items-center justify-between gap-2 text-xs sm:text-sm text-slate-500 px-1">
             <span id="visible-count-info">Lade Pokémon-Daten...</span>
-            <span>Kachel antippen für Details • ⭐ / 🌐 zum Wechseln</span>
         </div>
 
         <!-- Container für große, kindgerechte Pokémon-Karten -->
@@ -275,30 +296,29 @@
             { id: 172, de: "Pichu", en: "Pichu", sound: "[p]", types: ["electric"], top250: true, popularityRank: null, preevolutionId: null }
         ];
 
-        // Deutsche Typ-Namen & Farben
+        // Deutsche Typ-Namen & offizielle PokéWiki Hex-Farben
         const TYPE_META = {
-            normal:   { de: "Normal",   bg: "bg-stone-200",   text: "text-stone-800",  border: "border-stone-300" },
-            fire:     { de: "Feuer",    bg: "bg-orange-500",  text: "text-white",      border: "border-orange-600" },
-            water:    { de: "Wasser",   bg: "bg-blue-500",    text: "text-white",      border: "border-blue-600" },
-            electric: { de: "Elektro",  bg: "bg-amber-400",   text: "text-amber-950",  border: "border-amber-500" },
-            grass:    { de: "Pflanze",  bg: "bg-emerald-500", text: "text-white",      border: "border-emerald-600" },
-            ice:      { de: "Eis",      bg: "bg-cyan-300",    text: "text-cyan-950",   border: "border-cyan-400" },
-            fighting: { de: "Kampf",    bg: "bg-red-700",     text: "text-white",      border: "border-red-800" },
-            poison:   { de: "Gift",     bg: "bg-purple-600",  text: "text-white",      border: "border-purple-700" },
-            ground:   { de: "Boden",    bg: "bg-amber-600",   text: "text-white",      border: "border-amber-700" },
-            flying:   { de: "Flug",     bg: "bg-indigo-400",  text: "text-white",      border: "border-indigo-500" },
-            psychic:  { de: "Psycho",   bg: "bg-pink-500",    text: "text-white",      border: "border-pink-600" },
-            bug:      { de: "Käfer",    bg: "bg-lime-500",    text: "text-lime-950",   border: "border-lime-600" },
-            rock:     { de: "Gestein",  bg: "bg-yellow-700",  text: "text-white",      border: "border-yellow-800" },
-            ghost:    { de: "Geist",    bg: "bg-violet-700",  text: "text-white",      border: "border-violet-800" },
-            dragon:   { de: "Drache",   bg: "bg-indigo-700",  text: "text-white",      border: "border-indigo-800" },
-            dark:     { de: "Unlicht",  bg: "bg-neutral-800", text: "text-white",      border: "border-neutral-900" },
-            steel:    { de: "Stahl",    bg: "bg-slate-400",   text: "text-slate-950",  border: "border-slate-500" },
-            fairy:    { de: "Fee",      bg: "bg-rose-300",    text: "text-rose-950",   border: "border-rose-400" }
+            normal:   { de: "Normal",   bg: "#a8a878", text: "text-white" },
+            fire:     { de: "Feuer",    bg: "#f08030", text: "text-white" },
+            water:    { de: "Wasser",   bg: "#6890f0", text: "text-white" },
+            electric: { de: "Elektro",  bg: "#f8d030", text: "text-amber-950" },
+            grass:    { de: "Pflanze",  bg: "#78c850", text: "text-white" },
+            ice:      { de: "Eis",      bg: "#68baac", text: "text-cyan-950" },
+            fighting: { de: "Kampf",    bg: "#c03028", text: "text-white" },
+            poison:   { de: "Gift",     bg: "#a040a0", text: "text-white" },
+            ground:   { de: "Boden",    bg: "#e0c068", text: "text-amber-950" },
+            flying:   { de: "Flug",     bg: "#a890f0", text: "text-white" },
+            psychic:  { de: "Psycho",   bg: "#f85888", text: "text-white" },
+            bug:      { de: "Käfer",    bg: "#a8b820", text: "text-white" },
+            rock:     { de: "Gestein",  bg: "#b8a038", text: "text-white" },
+            ghost:    { de: "Geist",    bg: "#705898", text: "text-white" },
+            dragon:   { de: "Drache",   bg: "#7038f8", text: "text-white" },
+            dark:     { de: "Unlicht",  bg: "#705848", text: "text-white" },
+            steel:    { de: "Stahl",    bg: "#b8b8d0", text: "text-slate-950" },
+            fairy:    { de: "Fee",      bg: "#ee99ac", text: "text-rose-950" }
         };
-
-        // Verteidigungs-Effektivität (Schadensmultiplikator je Angreifer-Typ)
-        const TYPE_DEFENSE_CHART = {
+		
+		    const TYPE_DEFENSE_CHART = {
             normal:   { fighting: 2, ghost: 0 },
             fire:     { fire: 0.5, water: 2, grass: 0.5, ice: 0.5, ground: 2, bug: 0.5, rock: 2, steel: 0.5, fairy: 0.5 },
             water:    { fire: 0.5, water: 0.5, electric: 2, grass: 2, ice: 0.5, steel: 0.5 },
@@ -319,7 +339,29 @@
             fairy:    { fighting: 0.5, poison: 2, bug: 0.5, dragon: 0, dark: 0.5, steel: 2 }
         };
 
-        // Kompakte Inline-SVG-Symbole für alle 18 Typen (angelehnt an die offiziellen Typ-Icons)
+        // Offizielle PokéWiki PLA-Typ-Symbole (mit Fallback auf Inline-SVG)
+        const POKEWIKI_TYPE_ICONS = {
+            normal:   "https://www.pokewiki.de/images/8/85/Typ-Icon_Normal_%28Symbol%29_PLA.png",
+            fire:     "https://www.pokewiki.de/images/f/f0/Typ-Icon_Feuer_%28Symbol%29_PLA.png",
+            water:    "https://www.pokewiki.de/images/b/b6/Typ-Icon_Wasser_%28Symbol%29_PLA.png",
+            electric: "https://www.pokewiki.de/images/a/a9/Typ-Icon_Elektro_%28Symbol%29_PLA.png",
+            grass:    "https://www.pokewiki.de/images/8/82/Typ-Icon_Pflanze_%28Symbol%29_PLA.png",
+            ice:      "https://www.pokewiki.de/images/d/d8/Typ-Icon_Eis_%28Symbol%29_PLA.png",
+            fighting: "https://www.pokewiki.de/images/3/3c/Typ-Icon_Kampf_%28Symbol%29_PLA.png",
+            poison:   "https://www.pokewiki.de/images/b/b5/Typ-Icon_Gift_%28Symbol%29_PLA.png",
+            ground:   "https://www.pokewiki.de/images/c/cc/Typ-Icon_Boden_%28Symbol%29_PLA.png",
+            flying:   "https://www.pokewiki.de/images/0/00/Typ-Icon_Flug_%28Symbol%29_PLA.png",
+            psychic:  "https://www.pokewiki.de/images/1/12/Typ-Icon_Psycho_%28Symbol%29_PLA.png",
+            bug:      "https://www.pokewiki.de/images/f/fd/Typ-Icon_K%C3%A4fer_%28Symbol%29_PLA.png",
+            rock:     "https://www.pokewiki.de/images/0/0a/Typ-Icon_Gestein_%28Symbol%29_PLA.png",
+            ghost:    "https://www.pokewiki.de/images/c/c0/Typ-Icon_Geist_%28Symbol%29_PLA.png",
+            dragon:   "https://www.pokewiki.de/images/6/6f/Typ-Icon_Drache_%28Symbol%29_PLA.png",
+            dark:     "https://www.pokewiki.de/images/5/58/Typ-Icon_Unlicht_%28Symbol%29_PLA.png",
+            steel:    "https://www.pokewiki.de/images/2/2b/Typ-Icon_Stahl_%28Symbol%29_PLA.png",
+            fairy:    "https://www.pokewiki.de/images/6/6c/Typ-Icon_Fee_%28Symbol%29_PLA.png"
+        };
+
+        // Kompakte Inline-SVG-Symbole als Fallback
         const TYPE_ICON_PATHS = {
             normal:   '<circle cx="12" cy="12" r="7" fill="none" stroke="currentColor" stroke-width="2.6"/><circle cx="12" cy="12" r="3" fill="currentColor"/>',
             fighting: '<path fill="currentColor" d="M7 11V7a1.5 1.5 0 013 0v3h1V6a1.5 1.5 0 013 0v4h1V7a1.5 1.5 0 013 0v6c0 3.5-2.5 6-6 6s-6-2.5-6-6v-2a1 1 0 011-1h0z"/>',
@@ -344,6 +386,15 @@
         function getTypeIconSvg(typeKey, sizeClass = 'w-5 h-5') {
             const path = TYPE_ICON_PATHS[typeKey] || '<circle cx="12" cy="12" r="6" fill="currentColor"/>';
             return `<svg viewBox="0 0 24 24" class="${sizeClass} shrink-0" aria-hidden="true">${path}</svg>`;
+        }
+
+        function getTypeIconHtml(typeKey, sizeClass = 'w-5 h-5') {
+            const url = POKEWIKI_TYPE_ICONS[typeKey];
+            const fallbackSvg = getTypeIconSvg(typeKey, sizeClass);
+            if (!url) return fallbackSvg;
+            const meta = TYPE_META[typeKey] || { de: typeKey };
+            // Nutzt das PokéWiki-Symbol und zeigt bei Ladefehlern automatisch das Inline-SVG
+            return `<span class="inline-flex items-center justify-center shrink-0"><img src="${url}" alt="${meta.de}" class="${sizeClass} object-contain shrink-0 pointer-events-none" loading="lazy" onerror="this.classList.add('hidden'); if(this.nextElementSibling) this.nextElementSibling.classList.remove('hidden');"><span class="hidden">${fallbackSvg}</span></span>`;
         }
 
         function calculateDefenseMatchups(types) {
@@ -381,17 +432,19 @@
         }
 
         function renderTypeBadgeHtml(typeKey, mult = null, clickable = false) {
-            const meta = TYPE_META[typeKey] || { de: typeKey, bg: "bg-slate-200", text: "text-slate-800", border: "border-slate-300" };
+            const meta = TYPE_META[typeKey] || { de: typeKey, bg: "#e2e8f0", text: "text-slate-800" };
             const multHtml = mult !== null
-                ? `<span class="ml-1 px-1.5 py-0.5 rounded-lg bg-black/20 text-xs leading-none font-extrabold tabular-nums">${formatMultiplier(mult)}</span>`
+                ? `<span class="ml-0.5 px-1.5 py-0.5 rounded-md bg-black/25 text-xs leading-none font-extrabold tabular-nums">${formatMultiplier(mult)}</span>`
                 : '';
             const iconSize = mult !== null ? 'w-4 h-4' : 'w-5 h-5';
-            const sizeClasses = mult !== null ? 'px-3 py-1.5 text-sm gap-1.5' : 'px-4 py-2 text-base gap-2';
+            const sizeClasses = mult !== null ? 'px-2.5 py-1 text-sm gap-1.5' : 'px-3.5 py-1.5 text-base gap-2';
+            const styleAttr = `style="background-color: ${meta.bg};"`;
             if (clickable) {
-                return `<button type="button" data-filter-type="${typeKey}" title="Alle Pokémon vom Typ ${meta.de} anzeigen" class="inline-flex items-center rounded-2xl border-2 font-bold shadow-xs transition hover:scale-105 active:scale-95 cursor-pointer ${sizeClasses} ${meta.bg} ${meta.text} ${meta.border}">${getTypeIconSvg(typeKey, iconSize)}<span>${meta.de}</span>${multHtml}</button>`;
+                return `<button type="button" data-filter-type="${typeKey}" ${styleAttr} title="Alle Pokémon vom Typ ${meta.de} anzeigen" class="inline-flex items-center font-bold transition hover:scale-105 active:scale-95 cursor-pointer type-badge-text type-badge-pill ${sizeClasses}">${getTypeIconHtml(typeKey, iconSize)}<span>${meta.de}</span>${multHtml}</button>`;
             }
-            return `<span class="inline-flex items-center rounded-2xl border-2 font-bold shadow-xs ${sizeClasses} ${meta.bg} ${meta.text} ${meta.border}">${getTypeIconSvg(typeKey, iconSize)}<span>${meta.de}</span>${multHtml}</span>`;
+            return `<span ${styleAttr} class="inline-flex items-center font-bold type-badge-text type-badge-pill ${sizeClasses}">${getTypeIconHtml(typeKey, iconSize)}<span>${meta.de}</span>${multHtml}</span>`;
         }
+        
 
         /**
          * Aktualisiert den Typen- und Effektivitäts-Bereich im Detail-Modal
@@ -482,14 +535,51 @@
 
         function updateFilterBadge() {
             const badge = document.getElementById('active-sound-badge');
-            if (!badge) return;
-            const count = state.filters.sounds.size + (state.filters.type !== 'all' ? 1 : 0);
-            if (count > 0) {
-                badge.textContent = String(count);
-                badge.classList.remove('hidden');
-            } else {
-                badge.classList.add('hidden');
+            const resetAllBtn = document.getElementById('btn-reset-all-filters');
+            const flyoverFilterCount = state.filters.sounds.size + (state.filters.type !== 'all' ? 1 : 0);
+
+            if (badge) {
+                if (flyoverFilterCount > 0) {
+                    badge.textContent = String(flyoverFilterCount);
+                    badge.classList.remove('hidden');
+                } else {
+                    badge.classList.add('hidden');
+                }
             }
+
+            if (resetAllBtn) {
+                const hasAnyFilter =
+                    state.filters.search.trim().length > 0 ||
+                    state.filters.top250 !== 'all' ||
+                    state.filters.type !== 'all' ||
+                    state.filters.sounds.size > 0;
+                resetAllBtn.classList.toggle('hidden', !hasAnyFilter);
+                resetAllBtn.classList.toggle('flex', hasAnyFilter);
+            }
+        }
+
+        function resetAllFilters() {
+            state.filters.search = '';
+            state.filters.top250 = 'all';
+            state.filters.type = 'all';
+            state.filters.sounds.clear();
+
+            const searchInput = document.getElementById('search-input');
+            if (searchInput) searchInput.value = '';
+
+            const top250Select = document.getElementById('filter-top250');
+            if (top250Select) top250Select.value = 'all';
+
+            const typeSelect = document.getElementById('filter-type');
+            if (typeSelect) typeSelect.value = 'all';
+
+            const typeResetBtn = document.getElementById('btn-type-reset');
+            if (typeResetBtn) typeResetBtn.classList.add('hidden');
+
+            renderSoundChips();
+            updateFilterBadge();
+            applyFilters();
+            showToast('Alle Filter zurückgesetzt.', 'info');
         }
         const PAGE_SIZE = 48;
 
@@ -885,6 +975,7 @@
                 return true;
             });
 
+            updateFilterBadge();
             state.renderLimit = PAGE_SIZE;
             renderList();
         }
@@ -1105,6 +1196,7 @@
             // FlyOver-Steuerung
             document.getElementById('btn-open-flyover').addEventListener('click', openFlyover);
             document.getElementById('btn-close-flyover').addEventListener('click', closeFlyover);
+            document.getElementById('btn-reset-all-filters').addEventListener('click', resetAllFilters);
             document.getElementById('flyover-overlay').addEventListener('click', (e) => {
                 if (e.target.id === 'flyover-overlay') closeFlyover();
             });
