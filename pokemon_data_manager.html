@@ -1520,13 +1520,79 @@
             };
         }
 
-        async function parseEvolutionChainEdges(chainNode, edgesByTargetId = new Map()) {
+        // Regional-spezifische Nachfolge-Spezies (Galar / Paldea), die nur bei der jeweiligen Form existieren
+        const REGIONAL_EXCLUSIVE_TARGETS = new Map([
+            [863, '-galar'], // Mauzinger (Galar-Mauzi)
+            [864, '-galar'], // Gorgasonn (Galar-Corasonn)
+            [865, '-galar'], // Lauchzelot (Galar-Porenta)
+            [866, '-galar'], // Pantifrost (Galar-Pantimos)
+            [867, '-galar'], // Oghnatoll (Galar-Makabaja)
+            [862, '-galar'], // Barrikadax (Galar-Geradaks)
+            [980, '-paldea'] // Suelord (Paldea-Felino)
+        ]);
+
+        // Items, die ausschließlich zu einer Galar-Form gehören
+        const GALAR_EXCLUSIVE_ITEMS = new Set([
+            'galarica-cuff',
+            'galarica-wreath',
+            'ice-stone' // bei Galar-Flampion -> Galar-Flampivian
+        ]);
+
+        function filterEvolutionDetailsForVariant(toId, details, suffix) {
+            if (!Array.isArray(details) || details.length <= 1) return details;
+
+            // 1. Tragosso -> Knogga (ID 105): Standard = Lv. 28 ohne Tageszeit, Alola = Lv. 28 + Nachts
+            if (toId === 105) {
+                if (suffix === '-alola') {
+                    const alolaOnly = details.filter(d => d.time_of_day === 'night');
+                    if (alolaOnly.length > 0) return alolaOnly;
+                } else {
+                    const baseOnly = details.filter(d => !d.time_of_day);
+                    if (baseOnly.length > 0) return baseOnly;
+                }
+            }
+
+            // 2. Flegmon -> Lahmus (80) / Laschoking (199): Galar nutzt Galarnuss-Reif / -Kranz
+            if (toId === 80 || toId === 199) {
+                if (suffix === '-galar') {
+                    const galarOnly = details.filter(d => d.item && GALAR_EXCLUSIVE_ITEMS.has(d.item.name));
+                    if (galarOnly.length > 0) return galarOnly;
+                } else {
+                    const baseOnly = details.filter(d => !d.item || !GALAR_EXCLUSIVE_ITEMS.has(d.item.name));
+                    if (baseOnly.length > 0) return baseOnly;
+                }
+            }
+
+            // 3. Flampion -> Flampivian (555): Standard = Lv. 35, Galar = Eisstein
+            if (toId === 555) {
+                if (suffix === '-galar') {
+                    const galarOnly = details.filter(d => d.item && d.item.name === 'ice-stone');
+                    if (galarOnly.length > 0) return galarOnly;
+                } else {
+                    const baseOnly = details.filter(d => !d.item || d.item.name !== 'ice-stone');
+                    if (baseOnly.length > 0) return baseOnly;
+                }
+            }
+
+            // 4. Pikachus / Oweis / Smogons Alola- bzw. Galar-Entwicklungen (Raichu 26, Kokowei 103, Smogmog 110)
+            // Hier existieren oft mehrere Einträge (z. B. Donnerstein vs. Level/Ort); falls regionale Einträge
+            // unterscheidbar sind, für Standardform nur Standard-Bedingung behalten
+            if ((toId === 26 || toId === 103 || toId === 110) && !suffix) {
+                const stoneOnly = details.filter(d => d.item != null || d.min_level != null);
+                if (stoneOnly.length > 0) return [stoneOnly[0]];
+            }
+
+            return details;
+        }
+
+        async function parseEvolutionChainEdges(chainNode, edgesByTargetId = new Map(), suffix = null) {
             if (!chainNode) return edgesByTargetId;
             const evolvesTo = Array.isArray(chainNode.evolves_to) ? chainNode.evolves_to : [];
 
             for (const child of evolvesTo) {
                 const toId = extractSpeciesIdFromUrl(child.species?.url);
-                const details = Array.isArray(child.evolution_details) ? child.evolution_details : [];
+                const rawDetails = Array.isArray(child.evolution_details) ? child.evolution_details : [];
+                const details = filterEvolutionDetailsForVariant(toId, rawDetails, suffix);
                 const described = [];
                 const seen = new Set();
                 for (const d of details) {
@@ -1540,12 +1606,12 @@
                 if (toId != null) {
                     edgesByTargetId.set(toId, described);
                 }
-                await parseEvolutionChainEdges(child, edgesByTargetId);
+                await parseEvolutionChainEdges(child, edgesByTargetId, suffix);
             }
             return edgesByTargetId;
         }
 
-        async function fetchEvolutionEdgesForSpecies(speciesId) {
+        async function fetchEvolutionEdgesForSpecies(speciesId, suffix = null) {
             try {
                 let species = state.modalSprites.cacheSpecies.get(speciesId);
                 if (!species) {
@@ -1564,7 +1630,7 @@
                     chainData = await res.json();
                     state.modalSprites.cacheEvoChain.set(chainUrl, chainData);
                 }
-                return await parseEvolutionChainEdges(chainData.chain, new Map());
+                return await parseEvolutionChainEdges(chainData.chain, new Map(), suffix);
             } catch (e) {
                 return null;
             }
@@ -1707,7 +1773,7 @@
             }
         }
 
-        function renderEvolutionColumnGroup(list, activeId, overrideMap = null, edgesMap = null, variantsMap = null) {
+              function renderEvolutionColumnGroup(list, activeId, overrideMap = null, edgesMap = null, variantsMap = null) {
             return `
                 <div class="flex flex-col gap-2.5 shrink-0">
                     ${list.map(p => {
@@ -1745,9 +1811,21 @@
             `;
         }
 
-        function buildEvolutionTreeHtml(poke, overrideMap = null, edgesMap = null, variantsMap = null) {
+        function buildEvolutionTreeHtml(poke, overrideMap = null, edgesMap = null, variantsMap = null, activeSuffix = null) {
             const root = getRootPokemon(poke);
-            const firstStageChildren = state.childrenById.get(root.id) || [];
+            const filterRegionalKids = list => list.filter(child => {
+                const reqSuffix = REGIONAL_EXCLUSIVE_TARGETS.get(child.id);
+                if (!reqSuffix) {
+                    // Wenn eine Regionalform mit eigener Endstufe aktiv ist (z. B. Galar-Corasonn -> Gorgasonn,
+                    // Galar-Mauzi -> Mauzinger, Paldea-Felino -> Suelord), Standard-Entwicklung ausblenden
+                    if (activeSuffix === '-galar' && (child.id === 53 || child.id === 563 || child.id === 122)) return false;
+                    if (activeSuffix === '-paldea' && child.id === 195) return false;
+                    return true;
+                }
+                return activeSuffix === reqSuffix;
+            });
+
+            const firstStageChildren = filterRegionalKids(state.childrenById.get(root.id) || []);
 
             if (firstStageChildren.length === 0) {
                 return `<p class="text-sm text-slate-500">Dieses Pokémon hat keine Entwicklungen.</p>`;
@@ -1759,7 +1837,7 @@
                 stages.push(currentLevel);
                 const nextLevel = [];
                 currentLevel.forEach(p => {
-                    const kids = state.childrenById.get(p.id) || [];
+                    const kids = filterRegionalKids(state.childrenById.get(p.id) || []);
                     kids.forEach(k => nextLevel.push(k));
                 });
                 currentLevel = nextLevel;
@@ -1828,12 +1906,12 @@
                 }));
             }
 
-            evoContainer.innerHTML = buildEvolutionTreeHtml(poke, overrideMap, null, null);
+            evoContainer.innerHTML = buildEvolutionTreeHtml(poke, overrideMap, null, null, suffix);
             bindEvolutionNodeClicks(evoContainer);
 
             if (evoSource) evoSource.textContent = 'Lade Bedingungen…';
             const [edgesMap] = await Promise.all([
-                fetchEvolutionEdgesForSpecies(poke.id)
+                fetchEvolutionEdgesForSpecies(poke.id, suffix)
             ]);
             if (state.activeModalId !== poke.id) return;
 
@@ -1848,7 +1926,7 @@
                 }));
             }
 
-            evoContainer.innerHTML = buildEvolutionTreeHtml(poke, overrideMap, edgesMap, variantsMap);
+            evoContainer.innerHTML = buildEvolutionTreeHtml(poke, overrideMap, edgesMap, variantsMap, suffix);
             bindEvolutionNodeClicks(evoContainer);
             if (evoSource) evoSource.textContent = '';
         }
