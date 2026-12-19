@@ -143,8 +143,8 @@
                             <div id="modal-status-badges" class="flex flex-wrap items-center gap-1.5"></div>
                         </div>
 
-                        <!-- Tablet-optimierte Info-Chips: Größe, Gewicht, Generation, Lebensraum -->
-                        <div id="modal-quick-meta" class="hidden grid grid-cols-2 sm:grid-cols-4 gap-2 pt-0.5 text-left">
+                        <!-- Tablet-optimierte Info-Chips: Größe, Gewicht, Generation, Lebensraum, Körperform -->
+                        <div id="modal-quick-meta" class="hidden grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2 pt-0.5 text-left">
                             <div id="modal-meta-height-wrap" class="px-3 py-2 rounded-2xl bg-slate-50 border border-slate-200">
                                 <span id="modal-meta-height-label" class="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">Größe</span>
                                 <span id="modal-meta-height" class="text-sm sm:text-base font-bold text-slate-900 tabular-nums">–</span>
@@ -161,6 +161,10 @@
                                 <span id="modal-meta-habitat-label" class="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">Lebensraum</span>
                                 <span id="modal-meta-habitat" class="text-sm sm:text-base font-bold text-slate-900 truncate block">–</span>
                             </div>
+                            <button id="modal-meta-shape-wrap" type="button" class="px-3 py-2 rounded-2xl bg-slate-50 hover:bg-indigo-50 border border-slate-200 hover:border-indigo-300 text-left transition cursor-pointer hidden" title="Nach dieser Körperform filtern">
+                                <span id="modal-meta-shape-label" class="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">Körperform</span>
+                                <span id="modal-meta-shape" class="text-sm sm:text-base font-bold text-slate-900 truncate block">–</span>
+                            </button>
                         </div>
 
                         <!-- Typen-Badges -->
@@ -376,6 +380,38 @@
                     <p id="filter-ability-status" class="text-[11px] text-slate-400 hidden"></p>
                 </div>
 
+                <!-- Bereich 1e: Besonderer Status (Legendär, Mysteriös, Baby) -->
+                <div class="space-y-2.5 pt-4 border-t border-slate-200">
+                    <div class="flex items-center justify-between">
+                        <h3 id="filter-special-heading" class="text-sm font-bold text-slate-900">Besonderer Status</h3>
+                        <button id="btn-special-reset" type="button" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold border border-slate-200 cursor-pointer hidden">
+                            Alle
+                        </button>
+                    </div>
+                    <select id="filter-special" aria-label="Nach besonderem Status filtern" class="w-full bg-slate-50 border-2 border-slate-200 text-slate-800 text-sm font-semibold rounded-xl px-3.5 py-2.5 focus:bg-white focus:outline-none focus:border-blue-500 cursor-pointer">
+                        <option value="all">Alle Pokémon</option>
+                        <option value="legendary">👑 Legendär</option>
+                        <option value="mythical">✨ Mysteriös</option>
+                        <option value="baby">🥚 Baby</option>
+                        <option value="regular">Standard (keine davon)</option>
+                    </select>
+                    <p id="filter-special-status" class="text-[11px] text-slate-400 hidden"></p>
+                </div>
+
+                <!-- Bereich 1f: Körperform-Filter (PokéAPI species.shape) -->
+                <div class="space-y-2.5 pt-4 border-t border-slate-200">
+                    <div class="flex items-center justify-between">
+                        <h3 id="filter-shape-heading" class="text-sm font-bold text-slate-900">Nach Körperform filtern</h3>
+                        <button id="btn-shape-reset" type="button" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold border border-slate-200 cursor-pointer hidden">
+                            Alle Formen
+                        </button>
+                    </div>
+                    <select id="filter-shape" aria-label="Nach Körperform filtern" class="w-full bg-slate-50 border-2 border-slate-200 text-slate-800 text-sm font-semibold rounded-xl px-3.5 py-2.5 focus:bg-white focus:outline-none focus:border-blue-500 cursor-pointer">
+                        <option value="all">Alle Körperformen</option>
+                    </select>
+                    <p id="filter-shape-status" class="text-[11px] text-slate-400 hidden"></p>
+                </div>
+
                 <!-- Bereich 2: Sichtbare Pokémon umschalten -->
                 <div class="space-y-2.5 pt-4 border-t border-slate-200">
                     <h3 class="text-sm font-bold text-slate-900">Sichtbare Pokémon umschalten</h3>
@@ -512,6 +548,24 @@
             red:    { de: "Rot",     en: "Red",    hex: "#ef4444" },
             white:  { de: "Weiß",    en: "White",  hex: "#f8fafc" },
             yellow: { de: "Gelb",    en: "Yellow", hex: "#facc15" }
+        };
+
+        // Deutsche & englische Labels für PokéAPI species.shape
+        const POKE_SHAPES = {
+            "ball":      { de: "Kugelförmig",     en: "Ball" },
+            "squiggle":  { de: "Schlangenförmig", en: "Squiggle" },
+            "fish":      { de: "Fischförmig",     en: "Fish" },
+            "arms":      { de: "Arme / Hände",    en: "Arms" },
+            "blob":      { de: "Kopf & Basis",    en: "Blob" },
+            "upright":   { de: "Aufrecht",        en: "Upright" },
+            "legs":      { de: "Zweibeinig",      en: "Legs" },
+            "quadruped": { de: "Vierbeinig",      en: "Quadruped" },
+            "wings":     { de: "Geflügelt",       en: "Wings" },
+            "tentacles": { de: "Tentakel",        en: "Tentacles" },
+            "heads":     { de: "Mehrköpfig",      en: "Heads" },
+            "humanoid":  { de: "Humanoid",        en: "Humanoid" },
+            "bug-wings": { de: "Insektenflügel",  en: "Bug wings" },
+            "armor":     { de: "Gepanzert",       en: "Armor" }
         };
 
         // Deutsche & englische Labels für Generationen, Lebensräume & Schadensklassen
@@ -709,6 +763,12 @@
             return state.lang === 'en' ? meta.en : meta.de;
         }
 
+        function getShapeLabel(shapeKey) {
+            const meta = POKE_SHAPES[shapeKey];
+            if (!meta) return formatSlugLabel(shapeKey);
+            return state.lang === 'en' ? meta.en : meta.de;
+        }
+
         function getPokemonDisplayName(poke) {
             if (!poke) return '';
             return state.lang === 'en' ? (poke.en || poke.de) : (poke.de || poke.en);
@@ -822,6 +882,21 @@
                     Object.keys(POKE_COLORS)
                         .sort((a, b) => getColorLabel(a).localeCompare(getColorLabel(b), state.lang))
                         .map(key => `<option value="${key}">${getColorLabel(key)}</option>`)
+                );
+            select.innerHTML = optionsHtml.join('');
+            select.value = currentVal;
+        }
+
+        function buildShapeFilterDropdown() {
+            const select = document.getElementById('filter-shape');
+            if (!select) return;
+            const currentVal = state.filters.shape || 'all';
+            const allLabel = state.lang === 'en' ? 'All body shapes' : 'Alle Körperformen';
+            const optionsHtml = [`<option value="all">${allLabel}</option>`]
+                .concat(
+                    Object.keys(POKE_SHAPES)
+                        .sort((a, b) => getShapeLabel(a).localeCompare(getShapeLabel(b), state.lang))
+                        .map(key => `<option value="${key}">${getShapeLabel(key)}</option>`)
                 );
             select.innerHTML = optionsHtml.join('');
             select.value = currentVal;
@@ -1044,6 +1119,102 @@
             applyFilters();
         }
 
+        async function setShapeFilter(shapeKey) {
+            state.filters.shape = shapeKey || 'all';
+            const select = document.getElementById('filter-shape');
+            if (select) select.value = state.filters.shape;
+            const resetBtn = document.getElementById('btn-shape-reset');
+            if (resetBtn) resetBtn.classList.toggle('hidden', state.filters.shape === 'all');
+            const statusEl = document.getElementById('filter-shape-status');
+
+            if (state.filters.shape !== 'all' && !state.apiCache.shapeMembers.has(state.filters.shape)) {
+                if (statusEl) {
+                    statusEl.textContent = state.lang === 'en' ? 'Loading shape data from PokéAPI...' : 'Lade Körperform-Daten von PokéAPI...';
+                    statusEl.classList.remove('hidden');
+                }
+                try {
+                    const res = await fetch(`https://pokeapi.co/api/v2/pokemon-shape/${state.filters.shape}`);
+                    if (!res.ok) throw new Error('Fehler');
+                    const data = await res.json();
+                    const ids = new Set();
+                    (data.pokemon_species || []).forEach(sp => {
+                        const sid = extractSpeciesIdFromUrl(sp.url);
+                        if (sid != null) ids.add(sid);
+                    });
+                    state.apiCache.shapeMembers.set(state.filters.shape, ids);
+                } catch (e) {
+                    showToast(state.lang === 'en' ? 'Could not load shape filter.' : 'Körperform-Filter konnte nicht geladen werden.', 'warning');
+                } finally {
+                    if (statusEl) statusEl.classList.add('hidden');
+                }
+            }
+
+            updateFilterBadge();
+            applyFilters();
+        }
+
+        // Lädt einmalig is_legendary, is_mythical & is_baby für alle Pokémon (mit Caching)
+        async function ensureSpeciesFlagsLoaded() {
+            if (state.apiCache.speciesFlagsLoaded) return;
+            if (state.apiCache.speciesFlagsPromise) return state.apiCache.speciesFlagsPromise;
+
+            const statusEl = document.getElementById('filter-special-status');
+            if (statusEl) {
+                statusEl.textContent = state.lang === 'en' ? 'Loading status data from PokéAPI...' : 'Lade Statusdaten von PokéAPI...';
+                statusEl.classList.remove('hidden');
+            }
+
+            state.apiCache.speciesFlagsPromise = (async () => {
+                try {
+                    const ids = state.data.map(p => p.id);
+                    const batchSize = 40;
+                    for (let i = 0; i < ids.length; i += batchSize) {
+                        const batch = ids.slice(i, i + batchSize);
+                        await Promise.all(batch.map(async id => {
+                            if (state.apiCache.speciesFlags.has(id)) return;
+                            try {
+                                let sp = state.modalSprites.cacheSpecies.get(id);
+                                if (!sp) {
+                                    const res = await fetch(`https://pokeapi.co/api/v2/pokemon-species/${id}`);
+                                    if (!res.ok) return;
+                                    sp = await res.json();
+                                    state.modalSprites.cacheSpecies.set(id, sp);
+                                }
+                                state.apiCache.speciesFlags.set(id, {
+                                    is_legendary: Boolean(sp.is_legendary),
+                                    is_mythical: Boolean(sp.is_mythical),
+                                    is_baby: Boolean(sp.is_baby)
+                                });
+                            } catch (e) {
+                                // Einzelne Fehler überspringen
+                            }
+                        }));
+                    }
+                    state.apiCache.speciesFlagsLoaded = true;
+                } finally {
+                    if (statusEl) statusEl.classList.add('hidden');
+                    state.apiCache.speciesFlagsPromise = null;
+                }
+            })();
+
+            return state.apiCache.speciesFlagsPromise;
+        }
+
+        async function setSpecialFilter(specialKey) {
+            state.filters.special = specialKey || 'all';
+            const select = document.getElementById('filter-special');
+            if (select) select.value = state.filters.special;
+            const resetBtn = document.getElementById('btn-special-reset');
+            if (resetBtn) resetBtn.classList.toggle('hidden', state.filters.special === 'all');
+
+            if (state.filters.special !== 'all') {
+                await ensureSpeciesFlagsLoaded();
+            }
+
+            updateFilterBadge();
+            applyFilters();
+        }
+
         function updateFilterBadge() {
             const badge = document.getElementById('active-sound-badge');
             const resetAllBtn = document.getElementById('btn-reset-all-filters');
@@ -1051,7 +1222,9 @@
                 state.filters.sounds.size +
                 (state.filters.type !== 'all' ? 1 : 0) +
                 (state.filters.color !== 'all' ? 1 : 0) +
-                (state.filters.ability !== 'all' ? 1 : 0);
+                (state.filters.ability !== 'all' ? 1 : 0) +
+                (state.filters.special !== 'all' ? 1 : 0) +
+                (state.filters.shape !== 'all' ? 1 : 0);
 
             if (badge) {
                 if (flyoverFilterCount > 0) {
@@ -1069,6 +1242,8 @@
                     state.filters.type !== 'all' ||
                     state.filters.color !== 'all' ||
                     state.filters.ability !== 'all' ||
+                    state.filters.special !== 'all' ||
+                    state.filters.shape !== 'all' ||
                     state.filters.sounds.size > 0;
                 resetAllBtn.classList.toggle('hidden', !hasAnyFilter);
                 resetAllBtn.classList.toggle('flex', hasAnyFilter);
@@ -1081,6 +1256,8 @@
             state.filters.type = 'all';
             state.filters.color = 'all';
             state.filters.ability = 'all';
+            state.filters.special = 'all';
+            state.filters.shape = 'all';
             state.filters.sounds.clear();
 
             const searchInput = document.getElementById('search-input');
@@ -1100,6 +1277,14 @@
             const abilitySelect = document.getElementById('filter-ability');
             if (abilitySelect) abilitySelect.value = 'all';
             document.getElementById('btn-ability-reset')?.classList.add('hidden');
+
+            const specialSelect = document.getElementById('filter-special');
+            if (specialSelect) specialSelect.value = 'all';
+            document.getElementById('btn-special-reset')?.classList.add('hidden');
+
+            const shapeSelect = document.getElementById('filter-shape');
+            if (shapeSelect) shapeSelect.value = 'all';
+            document.getElementById('btn-shape-reset')?.classList.add('hidden');
 
             renderSoundChips();
             updateFilterBadge();
@@ -1122,6 +1307,10 @@
             activeModalId: null,
             apiCache: {
                 colorMembers: new Map(),
+                shapeMembers: new Map(),
+                speciesFlags: new Map(),
+                speciesFlagsLoaded: false,
+                speciesFlagsPromise: null,
                 abilityMembers: new Map(),
                 abilityNames: new Map(),
                 abilityDetails: new Map(),
@@ -1151,6 +1340,8 @@
                 type: 'all',
                 color: 'all',
                 ability: 'all',
+                special: 'all',
+                shape: 'all',
                 sounds: new Set()
             }
         };
@@ -1297,23 +1488,32 @@
                 }
             }
 
-            // 2. Besondere Status-Badges (Legendär, Mysteriös, Baby)
+            // 2. Besondere Status-Badges (Legendär, Mysteriös, Baby) – klickbar zum Filtern
             const statusWrap = document.getElementById('modal-status-badges');
             if (statusWrap) {
                 const badges = [];
                 if (species?.is_legendary) {
-                    badges.push(`<span class="px-2.5 py-1 rounded-xl bg-amber-100 text-amber-900 border border-amber-300 text-xs font-bold">👑 ${isEn ? 'Legendary' : 'Legendär'}</span>`);
+                    badges.push(`<button type="button" data-filter-special="legendary" class="px-2.5 py-1 rounded-xl bg-amber-100 hover:bg-amber-200 text-amber-900 border border-amber-300 text-xs font-bold transition cursor-pointer">👑 ${isEn ? 'Legendary' : 'Legendär'}</button>`);
                 }
                 if (species?.is_mythical) {
-                    badges.push(`<span class="px-2.5 py-1 rounded-xl bg-fuchsia-100 text-fuchsia-900 border border-fuchsia-300 text-xs font-bold">✨ ${isEn ? 'Mythical' : 'Mysteriös'}</span>`);
+                    badges.push(`<button type="button" data-filter-special="mythical" class="px-2.5 py-1 rounded-xl bg-fuchsia-100 hover:bg-fuchsia-200 text-fuchsia-900 border border-fuchsia-300 text-xs font-bold transition cursor-pointer">✨ ${isEn ? 'Mythical' : 'Mysteriös'}</button>`);
                 }
                 if (species?.is_baby) {
-                    badges.push(`<span class="px-2.5 py-1 rounded-xl bg-pink-100 text-pink-900 border border-pink-300 text-xs font-bold">🥚 ${isEn ? 'Baby' : 'Baby'}</span>`);
+                    badges.push(`<button type="button" data-filter-special="baby" class="px-2.5 py-1 rounded-xl bg-pink-100 hover:bg-pink-200 text-pink-900 border border-pink-300 text-xs font-bold transition cursor-pointer">🥚 ${isEn ? 'Baby' : 'Baby'}</button>`);
                 }
                 statusWrap.innerHTML = badges.join('');
+                statusWrap.querySelectorAll('[data-filter-special]').forEach(btn => {
+                    btn.addEventListener('click', () => {
+                        const key = btn.getAttribute('data-filter-special');
+                        if (key) {
+                            setSpecialFilter(key);
+                            closeDetailModal();
+                        }
+                    });
+                });
             }
 
-            // 3. Größe, Gewicht, Generation, Lebensraum
+            // 3. Größe, Gewicht, Generation, Lebensraum, Körperform (species.shape)
             const quickMeta = document.getElementById('modal-quick-meta');
             if (quickMeta) {
                 const heightM = apiData?.height != null ? (apiData.height / 10).toFixed(1).replace('.', isEn ? '.' : ',') + ' m' : '–';
@@ -1342,6 +1542,21 @@
                 } else if (habWrap) {
                     habWrap.classList.add('hidden');
                 }
+
+                const shapeKey = species?.shape?.name;
+                const shapeWrap = document.getElementById('modal-meta-shape-wrap');
+                const shapeEl = document.getElementById('modal-meta-shape');
+                if (shapeKey && shapeWrap && shapeEl) {
+                    shapeEl.textContent = getShapeLabel(shapeKey);
+                    shapeWrap.classList.remove('hidden');
+                    shapeWrap.onclick = () => {
+                        setShapeFilter(shapeKey);
+                        closeDetailModal();
+                    };
+                } else if (shapeWrap) {
+                    shapeWrap.classList.add('hidden');
+                }
+
                 quickMeta.classList.remove('hidden');
             }
 
@@ -1740,6 +1955,7 @@
             buildSoundChips();
             buildTypeFilterDropdown();
             buildColorFilterDropdown();
+            buildShapeFilterDropdown();
             loadAbilityFilterOptions();
             const sourceLabel = document.getElementById('data-source-label');
             if (sourceLabel && sourceText) {
@@ -2333,6 +2549,7 @@
             const statusBadges = document.getElementById('modal-status-badges');
             if (statusBadges) statusBadges.innerHTML = '';
             document.getElementById('modal-quick-meta')?.classList.add('hidden');
+            document.getElementById('modal-meta-shape-wrap')?.classList.add('hidden');
             document.getElementById('modal-catch-happiness')?.classList.add('hidden');
             document.getElementById('modal-ability-detail-card')?.classList.add('hidden');
             document.getElementById('modal-move-detail-card')?.classList.add('hidden');
@@ -2979,6 +3196,12 @@
                     state.modalSprites.cacheSpecies.set(pokemonId, species);
                 }
 
+                state.apiCache.speciesFlags.set(pokemonId, {
+                    is_legendary: Boolean(species.is_legendary),
+                    is_mythical: Boolean(species.is_mythical),
+                    is_baby: Boolean(species.is_baby)
+                });
+
                 const varieties = Array.isArray(species.varieties) ? species.varieties : [];
                 const formOptions = [];
 
@@ -3101,9 +3324,15 @@
                 ? state.apiCache.colorMembers.get(state.filters.color)
                 : null;
 
+            const shapeMemberSet = state.filters.shape !== 'all'
+                ? state.apiCache.shapeMembers.get(state.filters.shape)
+                : null;
+
             const abilityMemberSet = state.filters.ability !== 'all'
                 ? state.apiCache.abilityMembers.get(state.filters.ability)
                 : null;
+
+            const specialFilter = state.filters.special;
 
             state.filteredList = state.data.filter(p => {
                 if (state.filters.top250 === 'top250' && !isStarred(p)) return false;
@@ -3120,7 +3349,17 @@
                 }
 
                 if (colorMemberSet && !colorMemberSet.has(p.id)) return false;
+                if (shapeMemberSet && !shapeMemberSet.has(p.id)) return false;
                 if (abilityMemberSet && !abilityMemberSet.has(p.id)) return false;
+
+                if (specialFilter !== 'all') {
+                    const flags = state.apiCache.speciesFlags.get(p.id);
+                    if (!flags) return false;
+                    if (specialFilter === 'legendary' && !flags.is_legendary) return false;
+                    if (specialFilter === 'mythical' && !flags.is_mythical) return false;
+                    if (specialFilter === 'baby' && !flags.is_baby) return false;
+                    if (specialFilter === 'regular' && (flags.is_legendary || flags.is_mythical || flags.is_baby)) return false;
+                }
 
                 if (q) {
                     const deName = (p.de || '').toLowerCase();
@@ -3172,6 +3411,8 @@
             if (mgLbl) mgLbl.textContent = isEn ? 'Generation' : 'Generation';
             const mhabLbl = document.getElementById('modal-meta-habitat-label');
             if (mhabLbl) mhabLbl.textContent = isEn ? 'Habitat' : 'Lebensraum';
+            const mshapeLbl = document.getElementById('modal-meta-shape-label');
+            if (mshapeLbl) mshapeLbl.textContent = isEn ? 'Shape' : 'Körperform';
             const capLbl = document.getElementById('modal-capture-label');
             if (capLbl) capLbl.textContent = isEn ? 'Capture Rate' : 'Fangrate';
             const hapLbl = document.getElementById('modal-happiness-label');
@@ -3187,6 +3428,19 @@
             if (fcHeading) fcHeading.textContent = isEn ? 'Filter by color' : 'Nach Farbe filtern';
             const faHeading = document.getElementById('filter-ability-heading');
             if (faHeading) faHeading.textContent = isEn ? 'Filter by ability' : 'Nach Fähigkeit filtern';
+            const fsHeading = document.getElementById('filter-special-heading');
+            if (fsHeading) fsHeading.textContent = isEn ? 'Special status' : 'Besonderer Status';
+            const fshHeading = document.getElementById('filter-shape-heading');
+            if (fshHeading) fshHeading.textContent = isEn ? 'Filter by body shape' : 'Nach Körperform filtern';
+
+            const specialSel = document.getElementById('filter-special');
+            if (specialSel && specialSel.options.length >= 5) {
+                specialSel.options[0].text = isEn ? 'All Pokémon' : 'Alle Pokémon';
+                specialSel.options[1].text = isEn ? '👑 Legendary' : '👑 Legendär';
+                specialSel.options[2].text = isEn ? '✨ Mythical' : '✨ Mysteriös';
+                specialSel.options[3].text = isEn ? '🥚 Baby' : '🥚 Baby';
+                specialSel.options[4].text = isEn ? 'Standard (none of these)' : 'Standard (keine davon)';
+            }
 
             const top250Sel = document.getElementById('filter-top250');
             if (top250Sel && top250Sel.options.length >= 4) {
@@ -3207,6 +3461,7 @@
             buildSoundChips();
             buildTypeFilterDropdown();
             buildColorFilterDropdown();
+            buildShapeFilterDropdown();
             buildAbilityFilterDropdown();
             applyFilters();
 
@@ -3528,6 +3783,20 @@
             });
             document.getElementById('btn-ability-reset').addEventListener('click', () => {
                 setAbilityFilter('all');
+            });
+
+            document.getElementById('filter-special').addEventListener('change', (e) => {
+                setSpecialFilter(e.target.value);
+            });
+            document.getElementById('btn-special-reset').addEventListener('click', () => {
+                setSpecialFilter('all');
+            });
+
+            document.getElementById('filter-shape').addEventListener('change', (e) => {
+                setShapeFilter(e.target.value);
+            });
+            document.getElementById('btn-shape-reset').addEventListener('click', () => {
+                setShapeFilter('all');
             });
 
             document.getElementById('btn-sounds-all').addEventListener('click', () => {
