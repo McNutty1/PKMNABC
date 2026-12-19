@@ -74,6 +74,7 @@
                     <div class="min-w-0">
                         <h2 id="modal-name-de" class="text-xl sm:text-2xl font-bold text-slate-900 truncate">Bisasam</h2>
                         <p id="modal-name-en" class="text-xs sm:text-sm text-slate-500 truncate">Bulbasaur</p>
+                        <p id="modal-genus" class="text-xs sm:text-sm font-medium text-blue-700 truncate hidden"></p>
                     </div>
                 </div>
 
@@ -138,6 +139,28 @@
                                 <span id="modal-color-dot" class="w-3.5 h-3.5 rounded-full border border-black/20 shrink-0"></span>
                                 <span id="modal-color-label">Grün</span>
                             </button>
+                            <!-- Besondere Status-Badges (Legendär, Mysteriös, Baby) -->
+                            <div id="modal-status-badges" class="flex flex-wrap items-center gap-1.5"></div>
+                        </div>
+
+                        <!-- Tablet-optimierte Info-Chips: Größe, Gewicht, Generation, Lebensraum -->
+                        <div id="modal-quick-meta" class="hidden grid grid-cols-2 sm:grid-cols-4 gap-2 pt-0.5 text-left">
+                            <div id="modal-meta-height-wrap" class="px-3 py-2 rounded-2xl bg-slate-50 border border-slate-200">
+                                <span id="modal-meta-height-label" class="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">Größe</span>
+                                <span id="modal-meta-height" class="text-sm sm:text-base font-bold text-slate-900 tabular-nums">–</span>
+                            </div>
+                            <div id="modal-meta-weight-wrap" class="px-3 py-2 rounded-2xl bg-slate-50 border border-slate-200">
+                                <span id="modal-meta-weight-label" class="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">Gewicht</span>
+                                <span id="modal-meta-weight" class="text-sm sm:text-base font-bold text-slate-900 tabular-nums">–</span>
+                            </div>
+                            <div id="modal-meta-gen-wrap" class="px-3 py-2 rounded-2xl bg-slate-50 border border-slate-200 hidden">
+                                <span id="modal-meta-gen-label" class="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">Generation</span>
+                                <span id="modal-meta-gen" class="text-sm sm:text-base font-bold text-slate-900 truncate block">–</span>
+                            </div>
+                            <div id="modal-meta-habitat-wrap" class="px-3 py-2 rounded-2xl bg-slate-50 border border-slate-200 hidden">
+                                <span id="modal-meta-habitat-label" class="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">Lebensraum</span>
+                                <span id="modal-meta-habitat" class="text-sm sm:text-base font-bold text-slate-900 truncate block">–</span>
+                            </div>
                         </div>
 
                         <!-- Typen-Badges -->
@@ -147,10 +170,26 @@
                             </div>
                         </div>
 
-                        <!-- Fähigkeiten (PokéAPI, klickbar zum Filtern) -->
+                        <!-- Fähigkeiten (PokéAPI, antippen für Beschreibung) -->
                         <div id="modal-abilities-wrap" class="hidden space-y-1.5">
                             <span id="modal-abilities-label" class="text-xs font-bold uppercase tracking-wider text-slate-400 block">Fähigkeiten</span>
                             <div id="modal-abilities-list" class="flex flex-wrap items-center justify-center sm:justify-start gap-1.5"></div>
+                            <!-- Fähigkeits-Detailkarte (erscheint beim Antippen einer Fähigkeit) -->
+                            <div id="modal-ability-detail-card" class="hidden p-3.5 rounded-2xl bg-violet-50/70 border-2 border-violet-200 text-left space-y-2 mt-2">
+                                <div class="flex items-center justify-between gap-2">
+                                    <div class="flex flex-wrap items-center gap-2 min-w-0">
+                                        <span id="ability-detail-name" class="text-sm sm:text-base font-bold text-slate-900 truncate"></span>
+                                        <span id="ability-detail-hidden" class="hidden text-[10px] font-bold uppercase px-1.5 py-0.5 rounded bg-violet-200 text-violet-900">Versteckt</span>
+                                    </div>
+                                    <button id="btn-close-ability-detail" type="button" aria-label="Fähigkeits-Detail schließen" class="w-8 h-8 rounded-xl bg-white hover:bg-slate-100 text-slate-600 font-bold text-sm flex items-center justify-center border border-slate-200 cursor-pointer shrink-0">✕</button>
+                                </div>
+                                <p id="ability-detail-desc" class="text-xs sm:text-sm text-slate-700 leading-snug"></p>
+                                <div class="flex justify-end">
+                                    <button id="btn-filter-by-active-ability" type="button" class="px-3 py-1.5 rounded-xl bg-violet-600 hover:bg-violet-700 text-white text-xs font-bold transition cursor-pointer">
+                                        Nach dieser Fähigkeit filtern
+                                    </button>
+                                </div>
+                            </div>
                         </div>
 
                         <!-- Pokédex-Flavor-Text (Standard: Legends: Z-A, sonst passend zur gewählten Edition) -->
@@ -168,6 +207,27 @@
                     </div>
                     <div id="modal-stats-list" class="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-2">
                         <!-- Dynamische Statuswert-Balken -->
+                    </div>
+                    <!-- Fangrate & Basis-Freundschaft -->
+                    <div id="modal-catch-happiness" class="hidden grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2">
+                        <div class="p-3 rounded-2xl bg-slate-50 border border-slate-200 space-y-1.5">
+                            <div class="flex items-center justify-between text-xs font-bold text-slate-600">
+                                <span id="modal-capture-label">Fangrate</span>
+                                <span id="modal-capture-val" class="text-slate-900 tabular-nums">–</span>
+                            </div>
+                            <div class="h-2.5 bg-white rounded-full overflow-hidden border border-slate-200">
+                                <div id="modal-capture-bar" class="h-full rounded-full bg-rose-500 transition-all duration-300" style="width: 0%;"></div>
+                            </div>
+                        </div>
+                        <div class="p-3 rounded-2xl bg-slate-50 border border-slate-200 space-y-1.5">
+                            <div class="flex items-center justify-between text-xs font-bold text-slate-600">
+                                <span id="modal-happiness-label">Basis-Freundschaft</span>
+                                <span id="modal-happiness-val" class="text-slate-900 tabular-nums">–</span>
+                            </div>
+                            <div class="h-2.5 bg-white rounded-full overflow-hidden border border-slate-200">
+                                <div id="modal-happiness-bar" class="h-full rounded-full bg-amber-400 transition-all duration-300" style="width: 0%;"></div>
+                            </div>
+                        </div>
                     </div>
                 </div>
 
@@ -206,7 +266,33 @@
                     </div>
                     <!-- Lernmethode Tabs -->
                     <div id="modal-moves-tabs" class="flex flex-wrap gap-1.5"></div>
-                    <div id="modal-moves-list" class="max-h-64 overflow-y-auto pr-1 grid grid-cols-1 sm:grid-cols-2 gap-1.5">
+                    <!-- Attacken-Detailkarte (erscheint beim Antippen einer Attacke) -->
+                    <div id="modal-move-detail-card" class="hidden p-3.5 rounded-2xl bg-blue-50/70 border-2 border-blue-200 space-y-2">
+                        <div class="flex items-center justify-between gap-2">
+                            <div class="flex flex-wrap items-center gap-2 min-w-0">
+                                <span id="move-detail-name" class="text-sm sm:text-base font-bold text-slate-900 truncate"></span>
+                                <span id="move-detail-type"></span>
+                                <span id="move-detail-class" class="px-2 py-0.5 rounded-lg bg-white border border-slate-200 text-xs font-bold text-slate-700"></span>
+                            </div>
+                            <button id="btn-close-move-detail" type="button" aria-label="Attacken-Detail schließen" class="w-8 h-8 rounded-xl bg-white hover:bg-slate-100 text-slate-600 font-bold text-sm flex items-center justify-center border border-slate-200 cursor-pointer shrink-0">✕</button>
+                        </div>
+                        <div class="grid grid-cols-3 gap-2 text-center">
+                            <div class="px-2 py-1.5 rounded-xl bg-white border border-slate-200">
+                                <span id="move-detail-power-lbl" class="text-[10px] font-bold uppercase text-slate-400 block">Stärke</span>
+                                <span id="move-detail-power" class="text-sm font-extrabold text-slate-900 tabular-nums">–</span>
+                            </div>
+                            <div class="px-2 py-1.5 rounded-xl bg-white border border-slate-200">
+                                <span id="move-detail-acc-lbl" class="text-[10px] font-bold uppercase text-slate-400 block">Genauigk.</span>
+                                <span id="move-detail-acc" class="text-sm font-extrabold text-slate-900 tabular-nums">–</span>
+                            </div>
+                            <div class="px-2 py-1.5 rounded-xl bg-white border border-slate-200">
+                                <span id="move-detail-pp-lbl" class="text-[10px] font-bold uppercase text-slate-400 block">AP</span>
+                                <span id="move-detail-pp" class="text-sm font-extrabold text-slate-900 tabular-nums">–</span>
+                            </div>
+                        </div>
+                        <p id="move-detail-flavor" class="text-xs sm:text-sm text-slate-700 leading-snug hidden"></p>
+                    </div>
+                    <div id="modal-moves-list" class="max-h-72 overflow-y-auto pr-1 grid grid-cols-1 sm:grid-cols-2 gap-2">
                         <!-- Dynamische Attackenliste -->
                     </div>
                 </div>
@@ -426,6 +512,37 @@
             red:    { de: "Rot",     en: "Red",    hex: "#ef4444" },
             white:  { de: "Weiß",    en: "White",  hex: "#f8fafc" },
             yellow: { de: "Gelb",    en: "Yellow", hex: "#facc15" }
+        };
+
+        // Deutsche & englische Labels für Generationen, Lebensräume & Schadensklassen
+        const GEN_LABELS = {
+            "generation-i":    { de: "Gen I · Kanto",   en: "Gen I · Kanto" },
+            "generation-ii":   { de: "Gen II · Johto",  en: "Gen II · Johto" },
+            "generation-iii":  { de: "Gen III · Hoenn", en: "Gen III · Hoenn" },
+            "generation-iv":   { de: "Gen IV · Sinnoh", en: "Gen IV · Sinnoh" },
+            "generation-v":    { de: "Gen V · Einall",  en: "Gen V · Unova" },
+            "generation-vi":   { de: "Gen VI · Kalos",  en: "Gen VI · Kalos" },
+            "generation-vii":  { de: "Gen VII · Alola", en: "Gen VII · Alola" },
+            "generation-viii": { de: "Gen VIII · Galar", en: "Gen VIII · Galar" },
+            "generation-ix":   { de: "Gen IX · Paldea", en: "Gen IX · Paldea" }
+        };
+
+        const HABITAT_LABELS = {
+            "cave":          { de: "Höhle",      en: "Cave" },
+            "forest":        { de: "Wald",       en: "Forest" },
+            "grassland":     { de: "Grasland",   en: "Grassland" },
+            "mountain":      { de: "Gebirge",    en: "Mountain" },
+            "rare":          { de: "Selten",     en: "Rare" },
+            "rough-terrain": { de: "Ödland",     en: "Rough Terrain" },
+            "sea":           { de: "Meer",       en: "Sea" },
+            "urban":         { de: "Stadt",      en: "Urban" },
+            "waters-edge":   { de: "Gewässer",   en: "Water's Edge" }
+        };
+
+        const DAMAGE_CLASS_LABELS = {
+            physical: { de: "Physisch", en: "Physical" },
+            special:  { de: "Speziell", en: "Special" },
+            status:   { de: "Status",   en: "Status" }
         };
 
         // Bezeichnungen & Farben für Basis-Statuswerte
@@ -773,6 +890,7 @@
                 const res = await fetch(url || `https://pokeapi.co/api/v2/move/${slug}`);
                 if (!res.ok) throw new Error('Not found');
                 const data = await res.json();
+                state.apiCache.moveDetails.set(slug, data);
                 const deName = (data.names || []).find(n => n.language?.name === 'de')?.name;
                 const enName = (data.names || []).find(n => n.language?.name === 'en')?.name;
                 if (deName) state.apiCache.moveNames.set(`${slug}:de`, deName);
@@ -781,6 +899,61 @@
             } catch (e) {
                 state.apiCache.moveNames.set(cacheKey, fallback);
                 return fallback;
+            }
+        }
+
+        async function showMoveDetailCard(slug, url) {
+            const card = document.getElementById('modal-move-detail-card');
+            if (!card) return;
+            card.classList.remove('hidden');
+
+            let data = state.apiCache.moveDetails.get(slug);
+            if (!data) {
+                document.getElementById('move-detail-name').textContent = getCachedMoveLabel(slug);
+                document.getElementById('move-detail-power').textContent = '…';
+                document.getElementById('move-detail-acc').textContent = '…';
+                document.getElementById('move-detail-pp').textContent = '…';
+                try {
+                    const res = await fetch(url || `https://pokeapi.co/api/v2/move/${slug}`);
+                    if (!res.ok) return;
+                    data = await res.json();
+                    state.apiCache.moveDetails.set(slug, data);
+                    const deName = (data.names || []).find(n => n.language?.name === 'de')?.name;
+                    const enName = (data.names || []).find(n => n.language?.name === 'en')?.name;
+                    if (deName) state.apiCache.moveNames.set(`${slug}:de`, deName);
+                    if (enName) state.apiCache.moveNames.set(`${slug}:en`, enName);
+                } catch (e) {
+                    return;
+                }
+            }
+
+            document.getElementById('move-detail-name').textContent = getCachedMoveLabel(slug);
+            const typeKey = data.type?.name;
+            const typeEl = document.getElementById('move-detail-type');
+            if (typeEl) {
+                typeEl.innerHTML = typeKey && TYPE_META[typeKey] ? renderTypeBadgeHtml(typeKey, null, false) : '';
+            }
+            const clsKey = data.damage_class?.name;
+            const clsMeta = DAMAGE_CLASS_LABELS[clsKey];
+            const clsEl = document.getElementById('move-detail-class');
+            if (clsEl) clsEl.textContent = clsMeta ? (state.lang === 'en' ? clsMeta.en : clsMeta.de) : formatSlugLabel(clsKey);
+
+            document.getElementById('move-detail-power').textContent = data.power != null ? String(data.power) : '–';
+            document.getElementById('move-detail-acc').textContent = data.accuracy != null ? `${data.accuracy}%` : '–';
+            document.getElementById('move-detail-pp').textContent = data.pp != null ? String(data.pp) : '–';
+
+            const flavorEl = document.getElementById('move-detail-flavor');
+            const flavorEntries = (data.flavor_text_entries || []).filter(e => e.language?.name === state.lang);
+            const flavorText = flavorEntries.length > 0
+                ? String(flavorEntries[flavorEntries.length - 1].flavor_text || '').replace(/[\f\n\r]+/g, ' ').trim()
+                : '';
+            if (flavorEl) {
+                if (flavorText) {
+                    flavorEl.textContent = flavorText;
+                    flavorEl.classList.remove('hidden');
+                } else {
+                    flavorEl.classList.add('hidden');
+                }
             }
         }
 
@@ -853,6 +1026,7 @@
                         if (m) ids.add(parseInt(m[1], 10));
                     });
                     state.apiCache.abilityMembers.set(state.filters.ability, ids);
+                    state.apiCache.abilityDetails.set(state.filters.ability, data);
 
                     // Namen gleich cachen
                     const deName = (data.names || []).find(n => n.language?.name === 'de')?.name;
@@ -950,7 +1124,9 @@
                 colorMembers: new Map(),
                 abilityMembers: new Map(),
                 abilityNames: new Map(),
+                abilityDetails: new Map(),
                 moveNames: new Map(),
+                moveDetails: new Map(),
                 abilitiesList: [],
                 abilitiesListLoaded: false
             },
@@ -1031,6 +1207,7 @@
                 const res = await fetch(abilityObj.url || `https://pokeapi.co/api/v2/ability/${slug}`);
                 if (!res.ok) throw new Error('Not found');
                 const data = await res.json();
+                state.apiCache.abilityDetails.set(slug, data);
                 const deName = (data.names || []).find(n => n.language?.name === 'de')?.name;
                 const enName = (data.names || []).find(n => n.language?.name === 'en')?.name;
                 if (deName) state.apiCache.abilityNames.set(`${slug}:de`, deName);
@@ -1039,6 +1216,149 @@
             } catch (e) {
                 state.apiCache.abilityNames.set(cacheKey, fallback);
                 return fallback;
+            }
+        }
+
+        async function showAbilityDetailCard(slug, url, isHidden = false) {
+            const card = document.getElementById('modal-ability-detail-card');
+            const nameEl = document.getElementById('ability-detail-name');
+            const hiddenEl = document.getElementById('ability-detail-hidden');
+            const descEl = document.getElementById('ability-detail-desc');
+            const filterBtn = document.getElementById('btn-filter-by-active-ability');
+            if (!card || !nameEl || !descEl) return;
+
+            card.classList.remove('hidden');
+            nameEl.textContent = getCachedAbilityLabel(slug);
+            if (hiddenEl) {
+                hiddenEl.textContent = state.lang === 'en' ? 'Hidden' : 'Versteckt';
+                hiddenEl.classList.toggle('hidden', !isHidden);
+            }
+            if (filterBtn) {
+                filterBtn.textContent = state.lang === 'en' ? 'Filter by this ability' : 'Nach dieser Fähigkeit filtern';
+                filterBtn.onclick = () => {
+                    setAbilityFilter(slug);
+                    closeDetailModal();
+                };
+            }
+
+            let data = state.apiCache.abilityDetails.get(slug);
+            if (!data) {
+                descEl.textContent = state.lang === 'en' ? 'Loading description...' : 'Lade Beschreibung...';
+                try {
+                    const res = await fetch(url || `https://pokeapi.co/api/v2/ability/${slug}`);
+                    if (!res.ok) throw new Error('Not found');
+                    data = await res.json();
+                    state.apiCache.abilityDetails.set(slug, data);
+                    const deName = (data.names || []).find(n => n.language?.name === 'de')?.name;
+                    const enName = (data.names || []).find(n => n.language?.name === 'en')?.name;
+                    if (deName) state.apiCache.abilityNames.set(`${slug}:de`, deName);
+                    if (enName) state.apiCache.abilityNames.set(`${slug}:en`, enName);
+                } catch (e) {
+                    descEl.textContent = state.lang === 'en' ? 'Description could not be loaded.' : 'Beschreibung konnte nicht geladen werden.';
+                    return;
+                }
+            }
+
+            nameEl.textContent = getCachedAbilityLabel(slug);
+            const cleanText = txt => String(txt || '').replace(/[\f\n\r]+/g, ' ').replace(/\s+/g, ' ').trim();
+            const langFlavor = (data.flavor_text_entries || []).filter(e => e.language?.name === state.lang);
+            const enFlavor = (data.flavor_text_entries || []).filter(e => e.language?.name === 'en');
+            const langEffect = (data.effect_entries || []).find(e => e.language?.name === state.lang);
+            const enEffect = (data.effect_entries || []).find(e => e.language?.name === 'en');
+
+            let description = '';
+            if (langFlavor.length > 0) {
+                description = cleanText(langFlavor[langFlavor.length - 1].flavor_text);
+            } else if (langEffect?.short_effect) {
+                description = cleanText(langEffect.short_effect);
+            } else if (enFlavor.length > 0) {
+                description = cleanText(enFlavor[enFlavor.length - 1].flavor_text);
+            } else if (enEffect?.short_effect) {
+                description = cleanText(enEffect.short_effect);
+            } else {
+                description = state.lang === 'en' ? 'No description available.' : 'Keine Beschreibung verfügbar.';
+            }
+            descEl.textContent = description;
+        }
+
+        function renderModalSpeciesExtras(species, apiData) {
+            const isEn = state.lang === 'en';
+
+            // 1. Kategorie / Genus unter dem Namen
+            const genusEl = document.getElementById('modal-genus');
+            if (genusEl) {
+                const genusEntry = (species?.genera || []).find(g => g.language?.name === state.lang)
+                    || (species?.genera || []).find(g => g.language?.name === 'en');
+                if (genusEntry?.genus) {
+                    genusEl.textContent = genusEntry.genus;
+                    genusEl.classList.remove('hidden');
+                } else {
+                    genusEl.classList.add('hidden');
+                }
+            }
+
+            // 2. Besondere Status-Badges (Legendär, Mysteriös, Baby)
+            const statusWrap = document.getElementById('modal-status-badges');
+            if (statusWrap) {
+                const badges = [];
+                if (species?.is_legendary) {
+                    badges.push(`<span class="px-2.5 py-1 rounded-xl bg-amber-100 text-amber-900 border border-amber-300 text-xs font-bold">👑 ${isEn ? 'Legendary' : 'Legendär'}</span>`);
+                }
+                if (species?.is_mythical) {
+                    badges.push(`<span class="px-2.5 py-1 rounded-xl bg-fuchsia-100 text-fuchsia-900 border border-fuchsia-300 text-xs font-bold">✨ ${isEn ? 'Mythical' : 'Mysteriös'}</span>`);
+                }
+                if (species?.is_baby) {
+                    badges.push(`<span class="px-2.5 py-1 rounded-xl bg-pink-100 text-pink-900 border border-pink-300 text-xs font-bold">🥚 ${isEn ? 'Baby' : 'Baby'}</span>`);
+                }
+                statusWrap.innerHTML = badges.join('');
+            }
+
+            // 3. Größe, Gewicht, Generation, Lebensraum
+            const quickMeta = document.getElementById('modal-quick-meta');
+            if (quickMeta) {
+                const heightM = apiData?.height != null ? (apiData.height / 10).toFixed(1).replace('.', isEn ? '.' : ',') + ' m' : '–';
+                const weightKg = apiData?.weight != null ? (apiData.weight / 10).toFixed(1).replace('.', isEn ? '.' : ',') + ' kg' : '–';
+                document.getElementById('modal-meta-height').textContent = heightM;
+                document.getElementById('modal-meta-weight').textContent = weightKg;
+
+                const genKey = species?.generation?.name;
+                const genWrap = document.getElementById('modal-meta-gen-wrap');
+                const genEl = document.getElementById('modal-meta-gen');
+                if (genKey && genWrap && genEl) {
+                    const gMeta = GEN_LABELS[genKey];
+                    genEl.textContent = gMeta ? (isEn ? gMeta.en : gMeta.de) : formatSlugLabel(genKey);
+                    genWrap.classList.remove('hidden');
+                } else if (genWrap) {
+                    genWrap.classList.add('hidden');
+                }
+
+                const habKey = species?.habitat?.name;
+                const habWrap = document.getElementById('modal-meta-habitat-wrap');
+                const habEl = document.getElementById('modal-meta-habitat');
+                if (habKey && habWrap && habEl) {
+                    const hMeta = HABITAT_LABELS[habKey];
+                    habEl.textContent = hMeta ? (isEn ? hMeta.en : hMeta.de) : formatSlugLabel(habKey);
+                    habWrap.classList.remove('hidden');
+                } else if (habWrap) {
+                    habWrap.classList.add('hidden');
+                }
+                quickMeta.classList.remove('hidden');
+            }
+
+            // 4. Fangrate & Basis-Freundschaft
+            const chWrap = document.getElementById('modal-catch-happiness');
+            if (chWrap && species) {
+                const cap = Number(species.capture_rate);
+                const hap = Number(species.base_happiness);
+                if (!Number.isNaN(cap) && !Number.isNaN(hap)) {
+                    document.getElementById('modal-capture-val').textContent = `${cap} / 255`;
+                    document.getElementById('modal-capture-bar').style.width = `${Math.min(100, Math.round((cap / 255) * 100))}%`;
+                    document.getElementById('modal-happiness-val').textContent = `${hap} / 255`;
+                    document.getElementById('modal-happiness-bar').style.width = `${Math.min(100, Math.round((hap / 255) * 100))}%`;
+                    chWrap.classList.remove('hidden');
+                } else {
+                    chWrap.classList.add('hidden');
+                }
             }
         }
 
@@ -1080,49 +1400,40 @@
 
             wrap.classList.remove('hidden');
             const sorted = [...abilities].sort((a, b) => a.slot - b.slot);
-            // Sofort mit Fallback rendern
-            list.innerHTML = sorted.map(entry => {
+            const buildHtml = namesArr => sorted.map((entry, idx) => {
                 const slug = entry.ability.name;
+                const url = entry.ability.url || '';
+                const label = namesArr ? namesArr[idx] : getCachedAbilityLabel(slug);
                 const hiddenTag = entry.is_hidden
                     ? `<span class="text-[10px] font-bold uppercase px-1.5 py-0.5 rounded bg-violet-100 text-violet-700">${state.lang === 'en' ? 'Hidden' : 'Versteckt'}</span>`
                     : '';
                 return `
-                    <button type="button" data-filter-ability="${slug}" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-slate-100 hover:bg-blue-100 text-slate-800 hover:text-blue-900 border border-slate-200 text-xs sm:text-sm font-semibold transition cursor-pointer">
-                        <span>${getCachedAbilityLabel(slug)}</span>
+                    <button type="button" data-ability-slug="${slug}" data-ability-url="${url}" data-ability-hidden="${entry.is_hidden ? '1' : '0'}" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-violet-100 text-slate-800 hover:text-violet-900 border border-slate-200 hover:border-violet-300 text-xs sm:text-sm font-semibold transition cursor-pointer active:scale-95">
+                        <span>${label}</span>
                         ${hiddenTag}
                     </button>
                 `;
             }).join('');
 
             const bindAbilityClicks = () => {
-                list.querySelectorAll('[data-filter-ability]').forEach(btn => {
+                list.querySelectorAll('[data-ability-slug]').forEach(btn => {
                     btn.addEventListener('click', () => {
-                        const slug = btn.getAttribute('data-filter-ability');
-                        if (slug) {
-                            setAbilityFilter(slug);
-                            closeDetailModal();
-                        }
+                        showAbilityDetailCard(
+                            btn.getAttribute('data-ability-slug'),
+                            btn.getAttribute('data-ability-url'),
+                            btn.getAttribute('data-ability-hidden') === '1'
+                        );
                     });
                 });
             };
+
+            list.innerHTML = buildHtml(null);
             bindAbilityClicks();
 
-            // Lokalisierte Namen asynchron nachladen
             const localizedNames = await Promise.all(sorted.map(entry => getLocalizedAbilityName(entry.ability)));
             if (state.modalSprites.activeApiData !== apiData) return;
 
-            list.innerHTML = sorted.map((entry, idx) => {
-                const slug = entry.ability.name;
-                const hiddenTag = entry.is_hidden
-                    ? `<span class="text-[10px] font-bold uppercase px-1.5 py-0.5 rounded bg-violet-100 text-violet-700">${state.lang === 'en' ? 'Hidden' : 'Versteckt'}</span>`
-                    : '';
-                return `
-                    <button type="button" data-filter-ability="${slug}" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-slate-100 hover:bg-blue-100 text-slate-800 hover:text-blue-900 border border-slate-200 text-xs sm:text-sm font-semibold transition cursor-pointer">
-                        <span>${localizedNames[idx]}</span>
-                        ${hiddenTag}
-                    </button>
-                `;
-            }).join('');
+            list.innerHTML = buildHtml(localizedNames);
             bindAbilityClicks();
         }
 
@@ -1306,12 +1617,18 @@
                     ? `<span class="px-1.5 py-0.5 rounded-md bg-blue-50 text-blue-800 border border-blue-200 text-[11px] font-bold tabular-nums shrink-0">${item.level > 0 ? `Lv. ${item.level}` : 'Start'}</span>`
                     : '';
                 return `
-                    <div class="flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-slate-50 border border-slate-200/80 text-xs sm:text-sm">
+                    <button type="button" data-move-slug="${item.slug}" data-move-url="${item.url}" class="w-full text-left flex items-center justify-between gap-2 px-3 py-2.5 rounded-xl bg-slate-50 hover:bg-blue-50 active:scale-[0.99] border border-slate-200/80 hover:border-blue-300 text-xs sm:text-sm transition cursor-pointer">
                         <span data-move-name="${item.slug}" class="font-semibold text-slate-800 truncate">${getCachedMoveLabel(item.slug)}</span>
                         ${lvlBadge}
-                    </div>
+                    </button>
                 `;
             }).join('');
+
+            listEl.querySelectorAll('[data-move-slug]').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    showMoveDetailCard(btn.getAttribute('data-move-slug'), btn.getAttribute('data-move-url'));
+                });
+            });
 
             section.classList.remove('hidden');
 
@@ -2012,6 +2329,13 @@
             // Neue Bereiche kurz zurücksetzen, bis PokéAPI antwortet
             const colorBtn = document.getElementById('modal-color-btn');
             if (colorBtn) { colorBtn.classList.add('hidden'); colorBtn.classList.remove('inline-flex'); }
+            document.getElementById('modal-genus')?.classList.add('hidden');
+            const statusBadges = document.getElementById('modal-status-badges');
+            if (statusBadges) statusBadges.innerHTML = '';
+            document.getElementById('modal-quick-meta')?.classList.add('hidden');
+            document.getElementById('modal-catch-happiness')?.classList.add('hidden');
+            document.getElementById('modal-ability-detail-card')?.classList.add('hidden');
+            document.getElementById('modal-move-detail-card')?.classList.add('hidden');
             document.getElementById('modal-abilities-wrap')?.classList.add('hidden');
             document.getElementById('modal-stats-section')?.classList.add('hidden');
             document.getElementById('modal-moves-section')?.classList.add('hidden');
@@ -2610,6 +2934,11 @@
                 renderModalStats(apiData);
                 renderModalMovesForVersion(apiData, state.modalSprites.activeSetKey);
 
+                const cachedSpecies = state.modalSprites.cacheSpecies.get(state.activeModalId);
+                if (cachedSpecies) {
+                    renderModalSpeciesExtras(cachedSpecies, apiData);
+                }
+
                 if (poke) {
                     state.modalSprites.activeFormName = apiData.name || String(formIdOrName);
                     await updateModalEvolutionForForm(poke, state.modalSprites.activeFormName);
@@ -2686,6 +3015,7 @@
                 }
 
                 renderModalColor(species);
+                renderModalSpeciesExtras(species, baseApiData);
                 renderModalFlavorText(species, state.modalSprites.activeSetKey);
             } catch (e) {
             }
@@ -2833,6 +3163,25 @@
             if (statsTitle) statsTitle.textContent = isEn ? 'Base Stats' : 'Statuswerte';
             const movesTitle = document.getElementById('modal-moves-title');
             if (movesTitle) movesTitle.textContent = isEn ? 'Moves' : 'Attacken';
+
+            const mhLbl = document.getElementById('modal-meta-height-label');
+            if (mhLbl) mhLbl.textContent = isEn ? 'Height' : 'Größe';
+            const mwLbl = document.getElementById('modal-meta-weight-label');
+            if (mwLbl) mwLbl.textContent = isEn ? 'Weight' : 'Gewicht';
+            const mgLbl = document.getElementById('modal-meta-gen-label');
+            if (mgLbl) mgLbl.textContent = isEn ? 'Generation' : 'Generation';
+            const mhabLbl = document.getElementById('modal-meta-habitat-label');
+            if (mhabLbl) mhabLbl.textContent = isEn ? 'Habitat' : 'Lebensraum';
+            const capLbl = document.getElementById('modal-capture-label');
+            if (capLbl) capLbl.textContent = isEn ? 'Capture Rate' : 'Fangrate';
+            const hapLbl = document.getElementById('modal-happiness-label');
+            if (hapLbl) hapLbl.textContent = isEn ? 'Base Happiness' : 'Basis-Freundschaft';
+            const mpLbl = document.getElementById('move-detail-power-lbl');
+            if (mpLbl) mpLbl.textContent = isEn ? 'Power' : 'Stärke';
+            const maLbl = document.getElementById('move-detail-acc-lbl');
+            if (maLbl) maLbl.textContent = isEn ? 'Accuracy' : 'Genauigk.';
+            const mppLbl = document.getElementById('move-detail-pp-lbl');
+            if (mppLbl) mppLbl.textContent = isEn ? 'PP' : 'AP';
 
             const fcHeading = document.getElementById('filter-color-heading');
             if (fcHeading) fcHeading.textContent = isEn ? 'Filter by color' : 'Nach Farbe filtern';
@@ -3090,6 +3439,12 @@
             });
 
             document.getElementById('btn-close-modal').addEventListener('click', closeDetailModal);
+            document.getElementById('btn-close-ability-detail')?.addEventListener('click', () => {
+                document.getElementById('modal-ability-detail-card')?.classList.add('hidden');
+            });
+            document.getElementById('btn-close-move-detail')?.addEventListener('click', () => {
+                document.getElementById('modal-move-detail-card')?.classList.add('hidden');
+            });
             document.getElementById('detail-modal-overlay').addEventListener('click', (e) => {
                 if (e.target.id === 'detail-modal-overlay') closeDetailModal();
             });
