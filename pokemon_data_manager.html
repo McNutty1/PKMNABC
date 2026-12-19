@@ -122,7 +122,7 @@
 
             <!-- Modal-Inhalt -->
             <div class="flex-1 overflow-y-auto p-6 space-y-6">
-                <!-- Großes Artwork / Sprite (inkl. Back-Sprite falls vorhanden) & Anlaut -->
+                <!-- Großes Artwork / Sprite (inkl. Back-Sprite falls vorhanden), Anlaut & Farbe -->
                 <div class="flex flex-col sm:flex-row items-center gap-6">
                     <button id="modal-cry-btn" type="button" title="Pokémon-Ruf abspielen" class="rounded-3xl bg-slate-50 hover:bg-blue-50/70 border-2 border-slate-200 hover:border-blue-400 flex items-center justify-center gap-3 p-3 shrink-0 relative transition cursor-pointer active:scale-95 group min-w-[10rem] min-h-[10rem] sm:min-w-[12rem] sm:min-h-[12rem]">
                         <img id="modal-img" src="" alt="" class="w-36 h-36 sm:w-44 sm:h-44 object-contain pointer-events-none group-hover:scale-105 transition-transform">
@@ -133,6 +133,11 @@
                             <button id="modal-sound-btn" type="button" class="px-4 py-1.5 rounded-xl bg-blue-50 hover:bg-blue-100 text-blue-900 border border-blue-200 text-base font-bold transition cursor-pointer" title="Nach diesem Anlaut filtern">
                                 [b]
                             </button>
+                            <!-- PokéAPI Farbe-Badge (klickbar zum Filtern) -->
+                            <button id="modal-color-btn" type="button" class="hidden px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-200 text-sm font-semibold items-center gap-2 transition cursor-pointer" title="Nach dieser Farbe filtern">
+                                <span id="modal-color-dot" class="w-3.5 h-3.5 rounded-full border border-black/20 shrink-0"></span>
+                                <span id="modal-color-label">Grün</span>
+                            </button>
                         </div>
 
                         <!-- Typen-Badges -->
@@ -141,10 +146,28 @@
                                 <!-- Dynamische Typ-Badges -->
                             </div>
                         </div>
+
+                        <!-- Fähigkeiten (PokéAPI, klickbar zum Filtern) -->
+                        <div id="modal-abilities-wrap" class="hidden space-y-1.5">
+                            <span id="modal-abilities-label" class="text-xs font-bold uppercase tracking-wider text-slate-400 block">Fähigkeiten</span>
+                            <div id="modal-abilities-list" class="flex flex-wrap items-center justify-center sm:justify-start gap-1.5"></div>
+                        </div>
+
                         <!-- Pokédex-Flavor-Text (Standard: Legends: Z-A, sonst passend zur gewählten Edition) -->
                         <div id="modal-flavor-wrap" class="hidden pt-1 text-sm text-slate-600 bg-slate-50 border border-slate-200 rounded-2xl px-3.5 py-2.5 text-left space-y-1.5">
                             <div id="modal-flavor-text" class="space-y-1.5 leading-snug"></div>
                         </div>
+                    </div>
+                </div>
+
+                <!-- Basis-Statuswerte (Base Stats) -->
+                <div id="modal-stats-section" class="pt-5 border-t border-slate-200 space-y-3 hidden">
+                    <div class="flex items-center justify-between gap-2">
+                        <h3 id="modal-stats-title" class="text-sm font-bold text-slate-900 uppercase tracking-wider">Statuswerte</h3>
+                        <span id="modal-stats-total" class="text-xs font-bold text-slate-500 tabular-nums">Gesamt: 0</span>
+                    </div>
+                    <div id="modal-stats-list" class="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-2">
+                        <!-- Dynamische Statuswert-Balken -->
                     </div>
                 </div>
 
@@ -172,6 +195,19 @@
                     </div>
                     <div id="modal-evolution-container" class="overflow-x-auto pb-2">
                         <!-- Dynamische Entwicklungsstufen mit Bildern & Bedingungen -->
+                    </div>
+                </div>
+
+                <!-- Attacken im ausgewählten Spiel -->
+                <div id="modal-moves-section" class="pt-5 border-t border-slate-200 space-y-3 hidden">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <h3 id="modal-moves-title" class="text-sm font-bold text-slate-900 uppercase tracking-wider">Attacken</h3>
+                        <span id="modal-moves-version-badge" class="text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-600 border border-slate-200"></span>
+                    </div>
+                    <!-- Lernmethode Tabs -->
+                    <div id="modal-moves-tabs" class="flex flex-wrap gap-1.5"></div>
+                    <div id="modal-moves-list" class="max-h-64 overflow-y-auto pr-1 grid grid-cols-1 sm:grid-cols-2 gap-1.5">
+                        <!-- Dynamische Attackenliste -->
                     </div>
                 </div>
             </div>
@@ -224,6 +260,34 @@
                     <select id="filter-type" aria-label="Nach Typ filtern" class="w-full bg-slate-50 border-2 border-slate-200 text-slate-800 text-sm font-semibold rounded-xl px-3.5 py-2.5 focus:bg-white focus:outline-none focus:border-blue-500 cursor-pointer">
                         <option value="all">Alle Typen</option>
                     </select>
+                </div>
+
+                <!-- Bereich 1c: Farbe-Filter (PokéAPI) -->
+                <div class="space-y-2.5 pt-4 border-t border-slate-200">
+                    <div class="flex items-center justify-between">
+                        <h3 id="filter-color-heading" class="text-sm font-bold text-slate-900">Nach Farbe filtern</h3>
+                        <button id="btn-color-reset" type="button" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold border border-slate-200 cursor-pointer hidden">
+                            Alle Farben
+                        </button>
+                    </div>
+                    <select id="filter-color" aria-label="Nach Farbe filtern" class="w-full bg-slate-50 border-2 border-slate-200 text-slate-800 text-sm font-semibold rounded-xl px-3.5 py-2.5 focus:bg-white focus:outline-none focus:border-blue-500 cursor-pointer">
+                        <option value="all">Alle Farben</option>
+                    </select>
+                    <p id="filter-color-status" class="text-[11px] text-slate-400 hidden"></p>
+                </div>
+
+                <!-- Bereich 1d: Fähigkeiten-Filter (PokéAPI) -->
+                <div class="space-y-2.5 pt-4 border-t border-slate-200">
+                    <div class="flex items-center justify-between">
+                        <h3 id="filter-ability-heading" class="text-sm font-bold text-slate-900">Nach Fähigkeit filtern</h3>
+                        <button id="btn-ability-reset" type="button" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold border border-slate-200 cursor-pointer hidden">
+                            Alle Fähigkeiten
+                        </button>
+                    </div>
+                    <select id="filter-ability" aria-label="Nach Fähigkeit filtern" class="w-full bg-slate-50 border-2 border-slate-200 text-slate-800 text-sm font-semibold rounded-xl px-3.5 py-2.5 focus:bg-white focus:outline-none focus:border-blue-500 cursor-pointer">
+                        <option value="all">Alle Fähigkeiten</option>
+                    </select>
+                    <p id="filter-ability-status" class="text-[11px] text-slate-400 hidden"></p>
                 </div>
 
                 <!-- Bereich 2: Sichtbare Pokémon umschalten -->
@@ -349,6 +413,38 @@
             { id: 26, de: "Raichu", en: "Raichu", sound: "[r]", types: ["electric"], top250: true, popularityRank: null, preevolutionId: 25 },
             { id: 172, de: "Pichu", en: "Pichu", sound: "[p]", types: ["electric"], top250: true, popularityRank: null, preevolutionId: null }
         ];
+
+        // Offizielle PokéAPI-Farben mit deutschen/englischen Labels & Hex-Farben
+        const POKE_COLORS = {
+            black:  { de: "Schwarz", en: "Black",  hex: "#334155" },
+            blue:   { de: "Blau",    en: "Blue",   hex: "#3b82f6" },
+            brown:  { de: "Braun",   en: "Brown",  hex: "#92400e" },
+            gray:   { de: "Grau",    en: "Gray",   hex: "#94a3b8" },
+            green:  { de: "Grün",    en: "Green",  hex: "#22c55e" },
+            pink:   { de: "Rosa",    en: "Pink",   hex: "#f472b6" },
+            purple: { de: "Lila",    en: "Purple", hex: "#9333ea" },
+            red:    { de: "Rot",     en: "Red",    hex: "#ef4444" },
+            white:  { de: "Weiß",    en: "White",  hex: "#f8fafc" },
+            yellow: { de: "Gelb",    en: "Yellow", hex: "#facc15" }
+        };
+
+        // Bezeichnungen & Farben für Basis-Statuswerte
+        const STAT_META = {
+            hp:                { de: "KP",          en: "HP",       color: "#22c55e" },
+            attack:            { de: "Angriff",     en: "Attack",   color: "#f97316" },
+            defense:           { de: "Verteid.",    en: "Defense",  color: "#eab308" },
+            "special-attack":  { de: "Sp.-Angr.",   en: "Sp. Atk",  color: "#3b82f6" },
+            "special-defense": { de: "Sp.-Vert.",   en: "Sp. Def",  color: "#14b8a6" },
+            speed:             { de: "Initiative",  en: "Speed",    color: "#ec4899" }
+        };
+
+        // Lernmethoden-Labels für Attacken
+        const LEARN_METHOD_META = {
+            "level-up": { de: "Level-up",  en: "Level-up" },
+            "machine":  { de: "TM / VM",   en: "TM / HM" },
+            "egg":      { de: "Zucht",     en: "Egg" },
+            "tutor":    { de: "Tutor",     en: "Tutor" }
+        };
 
         // Deutsche & englische Typ-Namen & offizielle PokéWiki Hex-Farben
         const TYPE_META = {
@@ -490,6 +586,12 @@
             return state.lang === 'en' ? (meta.en || meta.de) : meta.de;
         }
 
+        function getColorLabel(colorKey) {
+            const meta = POKE_COLORS[colorKey];
+            if (!meta) return formatSlugLabel(colorKey);
+            return state.lang === 'en' ? meta.en : meta.de;
+        }
+
         function getPokemonDisplayName(poke) {
             if (!poke) return '';
             return state.lang === 'en' ? (poke.en || poke.de) : (poke.de || poke.en);
@@ -593,6 +695,95 @@
             select.value = currentVal;
         }
 
+        function buildColorFilterDropdown() {
+            const select = document.getElementById('filter-color');
+            if (!select) return;
+            const currentVal = state.filters.color || 'all';
+            const allLabel = state.lang === 'en' ? 'All colors' : 'Alle Farben';
+            const optionsHtml = [`<option value="all">${allLabel}</option>`]
+                .concat(
+                    Object.keys(POKE_COLORS)
+                        .sort((a, b) => getColorLabel(a).localeCompare(getColorLabel(b), state.lang))
+                        .map(key => `<option value="${key}">${getColorLabel(key)}</option>`)
+                );
+            select.innerHTML = optionsHtml.join('');
+            select.value = currentVal;
+        }
+
+        async function loadAbilityFilterOptions() {
+            const select = document.getElementById('filter-ability');
+            if (!select) return;
+            if (state.apiCache.abilitiesListLoaded) {
+                buildAbilityFilterDropdown();
+                return;
+            }
+            try {
+                const res = await fetch('https://pokeapi.co/api/v2/ability?limit=400');
+                if (!res.ok) return;
+                const data = await res.json();
+                state.apiCache.abilitiesList = (data.results || []).map(a => a.name).sort();
+                state.apiCache.abilitiesListLoaded = true;
+                buildAbilityFilterDropdown();
+            } catch (e) {
+                // Fallback: Liste bleibt mit bereits gecachten Fähigkeiten
+            }
+        }
+
+        function buildAbilityFilterDropdown() {
+            const select = document.getElementById('filter-ability');
+            if (!select) return;
+            const currentVal = state.filters.ability || 'all';
+            const allLabel = state.lang === 'en' ? 'All abilities' : 'Alle Fähigkeiten';
+
+            const slugs = new Set(state.apiCache.abilitiesList || []);
+            state.apiCache.abilityNames.forEach((_, key) => {
+                const slug = key.split(':')[0];
+                if (slug) slugs.add(slug);
+            });
+
+            const sorted = Array.from(slugs).map(slug => ({
+                slug,
+                label: getCachedAbilityLabel(slug)
+            })).sort((a, b) => a.label.localeCompare(b.label, state.lang));
+
+            select.innerHTML = [`<option value="all">${allLabel}</option>`]
+                .concat(sorted.map(item => `<option value="${item.slug}">${item.label}</option>`))
+                .join('');
+            select.value = currentVal;
+        }
+
+        function getCachedAbilityLabel(slug) {
+            const key = `${slug}:${state.lang}`;
+            return state.apiCache.abilityNames.get(key) || formatSlugLabel(slug);
+        }
+
+        function getCachedMoveLabel(slug) {
+            const key = `${slug}:${state.lang}`;
+            return state.apiCache.moveNames.get(key) || formatSlugLabel(slug);
+        }
+
+        async function getLocalizedMoveName(slug, url) {
+            if (!slug) return '';
+            const cacheKey = `${slug}:${state.lang}`;
+            if (state.apiCache.moveNames.has(cacheKey)) {
+                return state.apiCache.moveNames.get(cacheKey);
+            }
+            const fallback = formatSlugLabel(slug);
+            try {
+                const res = await fetch(url || `https://pokeapi.co/api/v2/move/${slug}`);
+                if (!res.ok) throw new Error('Not found');
+                const data = await res.json();
+                const deName = (data.names || []).find(n => n.language?.name === 'de')?.name;
+                const enName = (data.names || []).find(n => n.language?.name === 'en')?.name;
+                if (deName) state.apiCache.moveNames.set(`${slug}:de`, deName);
+                if (enName) state.apiCache.moveNames.set(`${slug}:en`, enName);
+                return state.apiCache.moveNames.get(cacheKey) || fallback;
+            } catch (e) {
+                state.apiCache.moveNames.set(cacheKey, fallback);
+                return fallback;
+            }
+        }
+
         function setTypeFilter(typeKey) {
             state.filters.type = typeKey || 'all';
             const select = document.getElementById('filter-type');
@@ -605,10 +796,88 @@
             applyFilters();
         }
 
+        async function setColorFilter(colorKey) {
+            state.filters.color = colorKey || 'all';
+            const select = document.getElementById('filter-color');
+            if (select) select.value = state.filters.color;
+            const resetBtn = document.getElementById('btn-color-reset');
+            if (resetBtn) resetBtn.classList.toggle('hidden', state.filters.color === 'all');
+            const statusEl = document.getElementById('filter-color-status');
+
+            if (state.filters.color !== 'all' && !state.apiCache.colorMembers.has(state.filters.color)) {
+                if (statusEl) {
+                    statusEl.textContent = state.lang === 'en' ? 'Loading color data from PokéAPI...' : 'Lade Farbdaten von PokéAPI...';
+                    statusEl.classList.remove('hidden');
+                }
+                try {
+                    const res = await fetch(`https://pokeapi.co/api/v2/pokemon-color/${state.filters.color}`);
+                    if (!res.ok) throw new Error('Fehler');
+                    const data = await res.json();
+                    const ids = new Set();
+                    (data.pokemon_species || []).forEach(sp => {
+                        const sid = extractSpeciesIdFromUrl(sp.url);
+                        if (sid != null) ids.add(sid);
+                    });
+                    state.apiCache.colorMembers.set(state.filters.color, ids);
+                } catch (e) {
+                    showToast(state.lang === 'en' ? 'Could not load color filter.' : 'Farbfilter konnte nicht geladen werden.', 'warning');
+                } finally {
+                    if (statusEl) statusEl.classList.add('hidden');
+                }
+            }
+
+            updateFilterBadge();
+            applyFilters();
+        }
+
+        async function setAbilityFilter(abilitySlug) {
+            state.filters.ability = abilitySlug || 'all';
+            const select = document.getElementById('filter-ability');
+            if (select) select.value = state.filters.ability;
+            const resetBtn = document.getElementById('btn-ability-reset');
+            if (resetBtn) resetBtn.classList.toggle('hidden', state.filters.ability === 'all');
+            const statusEl = document.getElementById('filter-ability-status');
+
+            if (state.filters.ability !== 'all' && !state.apiCache.abilityMembers.has(state.filters.ability)) {
+                if (statusEl) {
+                    statusEl.textContent = state.lang === 'en' ? 'Loading ability data from PokéAPI...' : 'Lade Fähigkeitsdaten von PokéAPI...';
+                    statusEl.classList.remove('hidden');
+                }
+                try {
+                    const res = await fetch(`https://pokeapi.co/api/v2/ability/${state.filters.ability}`);
+                    if (!res.ok) throw new Error('Fehler');
+                    const data = await res.json();
+                    const ids = new Set();
+                    (data.pokemon || []).forEach(entry => {
+                        const m = String(entry.pokemon?.url || '').match(/\/pokemon\/(\d+)\/?$/);
+                        if (m) ids.add(parseInt(m[1], 10));
+                    });
+                    state.apiCache.abilityMembers.set(state.filters.ability, ids);
+
+                    // Namen gleich cachen
+                    const deName = (data.names || []).find(n => n.language?.name === 'de')?.name;
+                    const enName = (data.names || []).find(n => n.language?.name === 'en')?.name;
+                    if (deName) state.apiCache.abilityNames.set(`${state.filters.ability}:de`, deName);
+                    if (enName) state.apiCache.abilityNames.set(`${state.filters.ability}:en`, enName);
+                } catch (e) {
+                    showToast(state.lang === 'en' ? 'Could not load ability filter.' : 'Fähigkeitsfilter konnte nicht geladen werden.', 'warning');
+                } finally {
+                    if (statusEl) statusEl.classList.add('hidden');
+                }
+            }
+
+            updateFilterBadge();
+            applyFilters();
+        }
+
         function updateFilterBadge() {
             const badge = document.getElementById('active-sound-badge');
             const resetAllBtn = document.getElementById('btn-reset-all-filters');
-            const flyoverFilterCount = state.filters.sounds.size + (state.filters.type !== 'all' ? 1 : 0);
+            const flyoverFilterCount =
+                state.filters.sounds.size +
+                (state.filters.type !== 'all' ? 1 : 0) +
+                (state.filters.color !== 'all' ? 1 : 0) +
+                (state.filters.ability !== 'all' ? 1 : 0);
 
             if (badge) {
                 if (flyoverFilterCount > 0) {
@@ -624,6 +893,8 @@
                     state.filters.search.trim().length > 0 ||
                     state.filters.top250 !== 'all' ||
                     state.filters.type !== 'all' ||
+                    state.filters.color !== 'all' ||
+                    state.filters.ability !== 'all' ||
                     state.filters.sounds.size > 0;
                 resetAllBtn.classList.toggle('hidden', !hasAnyFilter);
                 resetAllBtn.classList.toggle('flex', hasAnyFilter);
@@ -634,6 +905,8 @@
             state.filters.search = '';
             state.filters.top250 = 'all';
             state.filters.type = 'all';
+            state.filters.color = 'all';
+            state.filters.ability = 'all';
             state.filters.sounds.clear();
 
             const searchInput = document.getElementById('search-input');
@@ -644,9 +917,15 @@
 
             const typeSelect = document.getElementById('filter-type');
             if (typeSelect) typeSelect.value = 'all';
+            document.getElementById('btn-type-reset')?.classList.add('hidden');
 
-            const typeResetBtn = document.getElementById('btn-type-reset');
-            if (typeResetBtn) typeResetBtn.classList.add('hidden');
+            const colorSelect = document.getElementById('filter-color');
+            if (colorSelect) colorSelect.value = 'all';
+            document.getElementById('btn-color-reset')?.classList.add('hidden');
+
+            const abilitySelect = document.getElementById('filter-ability');
+            if (abilitySelect) abilitySelect.value = 'all';
+            document.getElementById('btn-ability-reset')?.classList.add('hidden');
 
             renderSoundChips();
             updateFilterBadge();
@@ -667,10 +946,20 @@
             filteredList: [],
             renderLimit: PAGE_SIZE,
             activeModalId: null,
+            apiCache: {
+                colorMembers: new Map(),
+                abilityMembers: new Map(),
+                abilityNames: new Map(),
+                moveNames: new Map(),
+                abilitiesList: [],
+                abilitiesListLoaded: false
+            },
             modalSprites: {
                 forms: [],
                 activeFormId: null,
                 activeFormName: null,
+                activeApiData: null,
+                activeMoveMethod: 'level-up',
                 sets: [],
                 activeSetKey: 'official-artwork',
                 isShiny: false,
@@ -684,6 +973,8 @@
                 search: '',
                 top250: 'all',
                 type: 'all',
+                color: 'all',
+                ability: 'all',
                 sounds: new Set()
             }
         };
@@ -725,6 +1016,316 @@
             } catch (e) {
                 state.modalSprites.cacheItem.set(cacheKey, fallback);
                 return fallback;
+            }
+        }
+
+        async function getLocalizedAbilityName(abilityObj) {
+            if (!abilityObj || !abilityObj.name) return '';
+            const slug = abilityObj.name;
+            const cacheKey = `${slug}:${state.lang}`;
+            if (state.apiCache.abilityNames.has(cacheKey)) {
+                return state.apiCache.abilityNames.get(cacheKey);
+            }
+            const fallback = formatSlugLabel(slug);
+            try {
+                const res = await fetch(abilityObj.url || `https://pokeapi.co/api/v2/ability/${slug}`);
+                if (!res.ok) throw new Error('Not found');
+                const data = await res.json();
+                const deName = (data.names || []).find(n => n.language?.name === 'de')?.name;
+                const enName = (data.names || []).find(n => n.language?.name === 'en')?.name;
+                if (deName) state.apiCache.abilityNames.set(`${slug}:de`, deName);
+                if (enName) state.apiCache.abilityNames.set(`${slug}:en`, enName);
+                return state.apiCache.abilityNames.get(cacheKey) || fallback;
+            } catch (e) {
+                state.apiCache.abilityNames.set(cacheKey, fallback);
+                return fallback;
+            }
+        }
+
+        async function renderModalColor(species) {
+            const btn = document.getElementById('modal-color-btn');
+            const dot = document.getElementById('modal-color-dot');
+            const label = document.getElementById('modal-color-label');
+            if (!btn || !dot || !label) return;
+
+            const colorKey = species?.color?.name;
+            if (!colorKey || !POKE_COLORS[colorKey]) {
+                btn.classList.add('hidden');
+                btn.classList.remove('inline-flex');
+                return;
+            }
+
+            const meta = POKE_COLORS[colorKey];
+            dot.style.backgroundColor = meta.hex;
+            label.textContent = getColorLabel(colorKey);
+            btn.classList.remove('hidden');
+            btn.classList.add('inline-flex');
+            btn.onclick = () => {
+                setColorFilter(colorKey);
+                closeDetailModal();
+            };
+        }
+
+        async function renderModalAbilities(apiData) {
+            const wrap = document.getElementById('modal-abilities-wrap');
+            const list = document.getElementById('modal-abilities-list');
+            if (!wrap || !list) return;
+
+            const abilities = Array.isArray(apiData?.abilities) ? apiData.abilities : [];
+            if (abilities.length === 0) {
+                wrap.classList.add('hidden');
+                list.innerHTML = '';
+                return;
+            }
+
+            wrap.classList.remove('hidden');
+            const sorted = [...abilities].sort((a, b) => a.slot - b.slot);
+            // Sofort mit Fallback rendern
+            list.innerHTML = sorted.map(entry => {
+                const slug = entry.ability.name;
+                const hiddenTag = entry.is_hidden
+                    ? `<span class="text-[10px] font-bold uppercase px-1.5 py-0.5 rounded bg-violet-100 text-violet-700">${state.lang === 'en' ? 'Hidden' : 'Versteckt'}</span>`
+                    : '';
+                return `
+                    <button type="button" data-filter-ability="${slug}" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-slate-100 hover:bg-blue-100 text-slate-800 hover:text-blue-900 border border-slate-200 text-xs sm:text-sm font-semibold transition cursor-pointer">
+                        <span>${getCachedAbilityLabel(slug)}</span>
+                        ${hiddenTag}
+                    </button>
+                `;
+            }).join('');
+
+            const bindAbilityClicks = () => {
+                list.querySelectorAll('[data-filter-ability]').forEach(btn => {
+                    btn.addEventListener('click', () => {
+                        const slug = btn.getAttribute('data-filter-ability');
+                        if (slug) {
+                            setAbilityFilter(slug);
+                            closeDetailModal();
+                        }
+                    });
+                });
+            };
+            bindAbilityClicks();
+
+            // Lokalisierte Namen asynchron nachladen
+            const localizedNames = await Promise.all(sorted.map(entry => getLocalizedAbilityName(entry.ability)));
+            if (state.modalSprites.activeApiData !== apiData) return;
+
+            list.innerHTML = sorted.map((entry, idx) => {
+                const slug = entry.ability.name;
+                const hiddenTag = entry.is_hidden
+                    ? `<span class="text-[10px] font-bold uppercase px-1.5 py-0.5 rounded bg-violet-100 text-violet-700">${state.lang === 'en' ? 'Hidden' : 'Versteckt'}</span>`
+                    : '';
+                return `
+                    <button type="button" data-filter-ability="${slug}" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-slate-100 hover:bg-blue-100 text-slate-800 hover:text-blue-900 border border-slate-200 text-xs sm:text-sm font-semibold transition cursor-pointer">
+                        <span>${localizedNames[idx]}</span>
+                        ${hiddenTag}
+                    </button>
+                `;
+            }).join('');
+            bindAbilityClicks();
+        }
+
+        function renderModalStats(apiData) {
+            const section = document.getElementById('modal-stats-section');
+            const list = document.getElementById('modal-stats-list');
+            const totalEl = document.getElementById('modal-stats-total');
+            if (!section || !list || !totalEl) return;
+
+            const stats = Array.isArray(apiData?.stats) ? apiData.stats : [];
+            if (stats.length === 0) {
+                section.classList.add('hidden');
+                return;
+            }
+
+            let total = 0;
+            list.innerHTML = stats.map(st => {
+                const key = st.stat?.name;
+                const val = Number(st.base_stat) || 0;
+                total += val;
+                const meta = STAT_META[key] || { de: formatSlugLabel(key), en: formatSlugLabel(key), color: '#64748b' };
+                const label = state.lang === 'en' ? meta.en : meta.de;
+                const pct = Math.min(100, Math.round((val / 180) * 100));
+                return `
+                    <div class="flex items-center gap-2.5">
+                        <span class="w-20 text-xs font-bold text-slate-600 shrink-0">${label}</span>
+                        <span class="w-9 text-xs font-extrabold text-slate-900 text-right tabular-nums shrink-0">${val}</span>
+                        <div class="flex-1 h-2.5 bg-slate-100 rounded-full overflow-hidden border border-slate-200/70">
+                            <div class="h-full rounded-full transition-all duration-300" style="width: ${pct}%; background-color: ${meta.color};"></div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+
+            totalEl.textContent = `${state.lang === 'en' ? 'Total' : 'Gesamt'}: ${total}`;
+            section.classList.remove('hidden');
+        }
+
+        // Mapping von Sprite-Set-Keys zu PokéAPI version_group Namen
+        const SPRITE_KEY_TO_VERSION_GROUP = {
+            'ver-red-green-japan': 'red-blue',
+            'ver-red-blue': 'red-blue',
+            'ver-yellow': 'yellow',
+            'ver-gold': 'gold-silver',
+            'ver-silver': 'gold-silver',
+            'ver-crystal': 'crystal',
+            'ver-ruby-sapphire': 'ruby-sapphire',
+            'ver-emerald': 'emerald',
+            'ver-firered-leafgreen': 'firered-leafgreen',
+            'ver-diamond-pearl': 'diamond-pearl',
+            'ver-platinum': 'platinum',
+            'ver-heartgold-soulsilver': 'heartgold-soulsilver',
+            'ver-black-white': 'black-white',
+            'ver-x-y': 'x-y',
+            'ver-omega-ruby-alpha-sapphire': 'omega-ruby-alpha-sapphire',
+            'ver-sun-moon': 'sun-moon',
+            'ver-ultra-sun-ultra-moon': 'ultra-sun-ultra-moon',
+            'ver-lets-go-pikachu-lets-go-eevee': 'lets-go-pikachu-lets-go-eevee',
+            'ver-sword-shield': 'sword-shield',
+            'ver-brilliant-diamond-shining-pearl': 'brilliant-diamond-and-shining-pearl',
+            'ver-legends-arceus': 'legends-arceus',
+            'ver-scarlet-violet': 'scarlet-violet',
+            'ver-legends-za': 'legends-z-a'
+        };
+
+        function resolveVersionGroupForMoves(apiData, setKey) {
+            const moves = Array.isArray(apiData?.moves) ? apiData.moves : [];
+            const availableGroups = new Set();
+            moves.forEach(m => {
+                (m.version_group_details || []).forEach(vgd => {
+                    if (vgd.version_group?.name) availableGroups.add(vgd.version_group.name);
+                });
+            });
+
+            const preferred = SPRITE_KEY_TO_VERSION_GROUP[setKey];
+            if (preferred && availableGroups.has(preferred)) {
+                return preferred;
+            }
+
+            // Fallback: neuste verfügbare Edition aus SPRITE_KEY_TO_VERSION_GROUP
+            const fallbackOrder = [
+                'legends-z-a', 'scarlet-violet', 'legends-arceus', 'brilliant-diamond-and-shining-pearl',
+                'sword-shield', 'lets-go-pikachu-lets-go-eevee', 'ultra-sun-ultra-moon', 'sun-moon',
+                'omega-ruby-alpha-sapphire', 'x-y', 'black-2-white-2', 'black-white',
+                'heartgold-soulsilver', 'platinum', 'diamond-pearl', 'firered-leafgreen',
+                'emerald', 'ruby-sapphire', 'crystal', 'gold-silver', 'yellow', 'red-blue'
+            ];
+            return fallbackOrder.find(g => availableGroups.has(g)) || Array.from(availableGroups)[0] || null;
+        }
+
+        function renderModalMovesForVersion(apiData, setKey) {
+            const section = document.getElementById('modal-moves-section');
+            const badge = document.getElementById('modal-moves-version-badge');
+            const tabsEl = document.getElementById('modal-moves-tabs');
+            const listEl = document.getElementById('modal-moves-list');
+            if (!section || !badge || !tabsEl || !listEl) return;
+
+            const moves = Array.isArray(apiData?.moves) ? apiData.moves : [];
+            if (moves.length === 0) {
+                section.classList.add('hidden');
+                return;
+            }
+
+            const versionGroup = resolveVersionGroupForMoves(apiData, setKey);
+            if (!versionGroup) {
+                section.classList.add('hidden');
+                return;
+            }
+
+            const metaSet = SPRITE_SET_META_MAP.get(setKey);
+            const matchedKey = Object.keys(SPRITE_KEY_TO_VERSION_GROUP).find(k => SPRITE_KEY_TO_VERSION_GROUP[k] === versionGroup);
+            const badgeLabel = (metaSet && SPRITE_KEY_TO_VERSION_GROUP[setKey] === versionGroup)
+                ? metaSet.label
+                : (matchedKey && SPRITE_SET_META_MAP.get(matchedKey)?.label) || formatSlugLabel(versionGroup);
+            badge.textContent = badgeLabel;
+
+            // Attacken nach Lernmethode gruppieren
+            const byMethod = new Map();
+            moves.forEach(m => {
+                const detail = (m.version_group_details || []).find(vgd => vgd.version_group?.name === versionGroup);
+                if (!detail) return;
+                const method = detail.move_learn_method?.name || 'other';
+                if (!byMethod.has(method)) byMethod.set(method, []);
+                byMethod.get(method).push({
+                    slug: m.move?.name || '',
+                    url: m.move?.url || '',
+                    level: detail.level_learned_at || 0
+                });
+            });
+
+            if (byMethod.size === 0) {
+                section.classList.add('hidden');
+                return;
+            }
+
+            const methodOrder = ['level-up', 'machine', 'egg', 'tutor'];
+            const methods = Array.from(byMethod.keys()).sort((a, b) => {
+                const ia = methodOrder.indexOf(a);
+                const ib = methodOrder.indexOf(b);
+                return (ia === -1 ? 99 : ia) - (ib === -1 ? 99 : ib);
+            });
+
+            if (!byMethod.has(state.modalSprites.activeMoveMethod)) {
+                state.modalSprites.activeMoveMethod = methods[0];
+            }
+
+            const activeMethod = state.modalSprites.activeMoveMethod;
+
+            tabsEl.innerHTML = methods.map(m => {
+                const mMeta = LEARN_METHOD_META[m];
+                const label = mMeta ? (state.lang === 'en' ? mMeta.en : mMeta.de) : formatSlugLabel(m);
+                const count = byMethod.get(m).length;
+                const isActive = m === activeMethod;
+                return `
+                    <button type="button" data-move-method="${m}" class="px-3 py-1.5 rounded-xl text-xs font-bold border transition cursor-pointer ${
+                        isActive
+                            ? 'bg-slate-900 text-white border-slate-900'
+                            : 'bg-slate-50 hover:bg-slate-100 text-slate-700 border-slate-200'
+                    }">
+                        ${label} <span class="opacity-70 tabular-nums">(${count})</span>
+                    </button>
+                `;
+            }).join('');
+
+            tabsEl.querySelectorAll('[data-move-method]').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    state.modalSprites.activeMoveMethod = btn.getAttribute('data-move-method');
+                    renderModalMovesForVersion(apiData, setKey);
+                });
+            });
+
+            const list = byMethod.get(activeMethod) || [];
+            if (activeMethod === 'level-up') {
+                list.sort((a, b) => a.level - b.level || a.slug.localeCompare(b.slug));
+            } else {
+                list.sort((a, b) => a.slug.localeCompare(b.slug));
+            }
+
+            listEl.innerHTML = list.map(item => {
+                const lvlBadge = activeMethod === 'level-up'
+                    ? `<span class="px-1.5 py-0.5 rounded-md bg-blue-50 text-blue-800 border border-blue-200 text-[11px] font-bold tabular-nums shrink-0">${item.level > 0 ? `Lv. ${item.level}` : 'Start'}</span>`
+                    : '';
+                return `
+                    <div class="flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-slate-50 border border-slate-200/80 text-xs sm:text-sm">
+                        <span data-move-name="${item.slug}" class="font-semibold text-slate-800 truncate">${getCachedMoveLabel(item.slug)}</span>
+                        ${lvlBadge}
+                    </div>
+                `;
+            }).join('');
+
+            section.classList.remove('hidden');
+
+            // Bei Deutsch (oder Englisch) fehlende lokalisierte Attackennamen aus der PokéAPI nachladen
+            const missingMoves = list.filter(item => !state.apiCache.moveNames.has(`${item.slug}:${state.lang}`));
+            if (missingMoves.length > 0 && state.lang === 'de') {
+                Promise.all(missingMoves.map(item => getLocalizedMoveName(item.slug, item.url))).then(() => {
+                    if (state.modalSprites.activeApiData !== apiData) return;
+                    if (state.modalSprites.activeMoveMethod !== activeMethod) return;
+                    listEl.querySelectorAll('[data-move-name]').forEach(el => {
+                        const slug = el.getAttribute('data-move-name');
+                        if (slug) el.textContent = getCachedMoveLabel(slug);
+                    });
+                });
             }
         }
 
@@ -821,6 +1422,8 @@
             rebuildIndexes();
             buildSoundChips();
             buildTypeFilterDropdown();
+            buildColorFilterDropdown();
+            loadAbilityFilterOptions();
             const sourceLabel = document.getElementById('data-source-label');
             if (sourceLabel && sourceText) {
                 sourceLabel.textContent = sourceText;
@@ -1044,6 +1647,9 @@
             closeSpriteDropdown();
             renderActiveModalSprite();
             refreshModalFlavorText();
+            if (state.modalSprites.activeApiData) {
+                renderModalMovesForVersion(state.modalSprites.activeApiData, key);
+            }
             const poke = state.byId.get(state.activeModalId);
             if (poke) updateModalEvolutionForForm(poke, state.modalSprites.activeFormName);
         }
@@ -1403,6 +2009,13 @@
                 }
             };
 
+            // Neue Bereiche kurz zurücksetzen, bis PokéAPI antwortet
+            const colorBtn = document.getElementById('modal-color-btn');
+            if (colorBtn) { colorBtn.classList.add('hidden'); colorBtn.classList.remove('inline-flex'); }
+            document.getElementById('modal-abilities-wrap')?.classList.add('hidden');
+            document.getElementById('modal-stats-section')?.classList.add('hidden');
+            document.getElementById('modal-moves-section')?.classList.add('hidden');
+
             const flavorWrap = document.getElementById('modal-flavor-wrap');
             if (flavorWrap) flavorWrap.classList.add('hidden');
 
@@ -1541,7 +2154,6 @@
         function filterEvolutionDetailsForVariant(toId, details, suffix) {
             if (!Array.isArray(details) || details.length <= 1) return details;
 
-            // 1. Tragosso -> Knogga (ID 105): Standard = Lv. 28 ohne Tageszeit, Alola = Lv. 28 + Nachts
             if (toId === 105) {
                 if (suffix === '-alola') {
                     const alolaOnly = details.filter(d => d.time_of_day === 'night');
@@ -1552,7 +2164,6 @@
                 }
             }
 
-            // 2. Flegmon -> Lahmus (80) / Laschoking (199): Galar nutzt Galarnuss-Reif / -Kranz
             if (toId === 80 || toId === 199) {
                 if (suffix === '-galar') {
                     const galarOnly = details.filter(d => d.item && GALAR_EXCLUSIVE_ITEMS.has(d.item.name));
@@ -1563,7 +2174,6 @@
                 }
             }
 
-            // 3. Flampion -> Flampivian (555): Standard = Lv. 35, Galar = Eisstein
             if (toId === 555) {
                 if (suffix === '-galar') {
                     const galarOnly = details.filter(d => d.item && d.item.name === 'ice-stone');
@@ -1574,9 +2184,6 @@
                 }
             }
 
-            // 4. Pikachus / Oweis / Smogons Alola- bzw. Galar-Entwicklungen (Raichu 26, Kokowei 103, Smogmog 110)
-            // Hier existieren oft mehrere Einträge (z. B. Donnerstein vs. Level/Ort); falls regionale Einträge
-            // unterscheidbar sind, für Standardform nur Standard-Bedingung behalten
             if ((toId === 26 || toId === 103 || toId === 110) && !suffix) {
                 const stoneOnly = details.filter(d => d.item != null || d.min_level != null);
                 if (stoneOnly.length > 0) return [stoneOnly[0]];
@@ -1773,7 +2380,7 @@
             }
         }
 
-              function renderEvolutionColumnGroup(list, activeId, overrideMap = null, edgesMap = null, variantsMap = null) {
+        function renderEvolutionColumnGroup(list, activeId, overrideMap = null, edgesMap = null, variantsMap = null) {
             return `
                 <div class="flex flex-col gap-2.5 shrink-0">
                     ${list.map(p => {
@@ -1816,8 +2423,6 @@
             const filterRegionalKids = list => list.filter(child => {
                 const reqSuffix = REGIONAL_EXCLUSIVE_TARGETS.get(child.id);
                 if (!reqSuffix) {
-                    // Wenn eine Regionalform mit eigener Endstufe aktiv ist (z. B. Galar-Corasonn -> Gorgasonn,
-                    // Galar-Mauzi -> Mauzinger, Paldea-Felino -> Suelord), Standard-Entwicklung ausblenden
                     if (activeSuffix === '-galar' && (child.id === 53 || child.id === 563 || child.id === 122)) return false;
                     if (activeSuffix === '-paldea' && child.id === 195) return false;
                     return true;
@@ -1982,6 +2587,8 @@
                     state.modalSprites.cachePokemon.set(formIdOrName, apiData);
                 }
 
+                state.modalSprites.activeApiData = apiData;
+
                 if (poke && Array.isArray(apiData.types) && apiData.types.length > 0) {
                     const formTypes = apiData.types
                         .sort((a, b) => a.slot - b.slot)
@@ -1997,6 +2604,11 @@
 
                 renderGroupedSpriteSelectOptions(spriteSelect, sets);
                 renderActiveModalSprite();
+
+                // Neue Modal-Daten rendern: Fähigkeiten, Statuswerte, Attacken
+                renderModalAbilities(apiData);
+                renderModalStats(apiData);
+                renderModalMovesForVersion(apiData, state.modalSprites.activeSetKey);
 
                 if (poke) {
                     state.modalSprites.activeFormName = apiData.name || String(formIdOrName);
@@ -2073,6 +2685,7 @@
                     formSelect.classList.remove('hidden');
                 }
 
+                renderModalColor(species);
                 renderModalFlavorText(species, state.modalSprites.activeSetKey);
             } catch (e) {
             }
@@ -2154,6 +2767,14 @@
                 }
             }
 
+            const colorMemberSet = state.filters.color !== 'all'
+                ? state.apiCache.colorMembers.get(state.filters.color)
+                : null;
+
+            const abilityMemberSet = state.filters.ability !== 'all'
+                ? state.apiCache.abilityMembers.get(state.filters.ability)
+                : null;
+
             state.filteredList = state.data.filter(p => {
                 if (state.filters.top250 === 'top250' && !isStarred(p)) return false;
                 if (state.filters.top250 === 'not-top250' && isStarred(p)) return false;
@@ -2167,6 +2788,9 @@
                 if (state.filters.type !== 'all') {
                     if (!Array.isArray(p.types) || !p.types.includes(state.filters.type)) return false;
                 }
+
+                if (colorMemberSet && !colorMemberSet.has(p.id)) return false;
+                if (abilityMemberSet && !abilityMemberSet.has(p.id)) return false;
 
                 if (q) {
                     const deName = (p.de || '').toLowerCase();
@@ -2203,6 +2827,17 @@
             if (immLbl) immLbl.textContent = isEn ? 'Immunities (no effect)' : 'Immunitäten (keine Wirkung)';
             const evoTitle = document.getElementById('modal-evo-title');
             if (evoTitle) evoTitle.textContent = isEn ? 'Evolution Chain' : 'Entwicklungsreihe';
+            const abLbl = document.getElementById('modal-abilities-label');
+            if (abLbl) abLbl.textContent = isEn ? 'Abilities' : 'Fähigkeiten';
+            const statsTitle = document.getElementById('modal-stats-title');
+            if (statsTitle) statsTitle.textContent = isEn ? 'Base Stats' : 'Statuswerte';
+            const movesTitle = document.getElementById('modal-moves-title');
+            if (movesTitle) movesTitle.textContent = isEn ? 'Moves' : 'Attacken';
+
+            const fcHeading = document.getElementById('filter-color-heading');
+            if (fcHeading) fcHeading.textContent = isEn ? 'Filter by color' : 'Nach Farbe filtern';
+            const faHeading = document.getElementById('filter-ability-heading');
+            if (faHeading) faHeading.textContent = isEn ? 'Filter by ability' : 'Nach Fähigkeit filtern';
 
             const top250Sel = document.getElementById('filter-top250');
             if (top250Sel && top250Sel.options.length >= 4) {
@@ -2222,6 +2857,8 @@
             state.filters.sounds.clear();
             buildSoundChips();
             buildTypeFilterDropdown();
+            buildColorFilterDropdown();
+            buildAbilityFilterDropdown();
             applyFilters();
 
             if (state.activeModalId != null) {
@@ -2522,6 +3159,20 @@
             });
             document.getElementById('btn-type-reset').addEventListener('click', () => {
                 setTypeFilter('all');
+            });
+
+            document.getElementById('filter-color').addEventListener('change', (e) => {
+                setColorFilter(e.target.value);
+            });
+            document.getElementById('btn-color-reset').addEventListener('click', () => {
+                setColorFilter('all');
+            });
+
+            document.getElementById('filter-ability').addEventListener('change', (e) => {
+                setAbilityFilter(e.target.value);
+            });
+            document.getElementById('btn-ability-reset').addEventListener('click', () => {
+                setAbilityFilter('all');
             });
 
             document.getElementById('btn-sounds-all').addEventListener('click', () => {
