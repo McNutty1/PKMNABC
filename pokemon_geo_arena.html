@@ -10,8 +10,11 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@500;600;700;800&family=Plus+Jakarta+Sans:wght@700;800&display=swap" rel="stylesheet">
-    <!-- Zentrale Navigation & Datenverwaltung -->
+    <!-- Supabase & Zentrale Navigation / Datenverwaltung -->
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script src="nav.js"></script>
+    <!-- TopoJSON Client für Länderumrisse aus world-atlas -->
+    <script src="https://cdn.jsdelivr.net/npm/topojson-client@3/dist/topojson-client.min.js"></script>
     <!-- iOS Home-Bildschirm Icons (Apple Touch Icons) -->
     <link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png">
     <link rel="apple-touch-icon" sizes="167x167" href="icons/apple-touch-icon-167x167.png">
@@ -26,7 +29,7 @@
     <!-- Standard Favicons -->
     <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32x32.png">
     <link rel="icon" type="image/png" sizes="16x16" href="icons/favicon-16x16.png">
-    <link rel="shortcut icon" href="icons/favicon.ico" type="image/x-icon">    
+    <link rel="shortcut icon" href="icons/favicon.ico" type="image/x-icon">
     <style>
         body {
             font-family: 'Inter', sans-serif;
@@ -72,8 +75,9 @@
         #side-drawer {
             transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
         }
-        #drawer-backdrop {
-            transition: opacity 0.25s ease;
+        #drawer-backdrop,
+        #caught-dex-modal {
+            transition: opacity 0.22s ease;
         }
     </style>
 </head>
@@ -85,20 +89,14 @@
             <span class="w-3.5 h-3.5 rounded-full bg-teal-600 ring-4 ring-teal-600/20"></span>
             <h1 class="font-display text-base sm:text-lg font-extrabold tracking-tight text-slate-800">Weltreise</h1>
             <span id="active-mode-pill" class="hidden sm:inline-block text-xs font-bold px-2.5 py-0.5 rounded-md bg-slate-200/80 text-slate-700">
-                Mix · Top 250
+                Mix · Favoriten
             </span>
         </div>
 
         <div class="flex items-center gap-2 sm:gap-3">
-            <!-- Serie -->
-            <div class="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white border border-slate-200/90 text-xs sm:text-sm font-bold text-slate-700">
-                <span class="text-amber-500">★</span>
-                <span id="streak-display" class="font-display text-base text-slate-900">0</span>
-            </div>
-
-            <!-- Gefangene Pokémon -->
-            <button id="open-dex-btn" type="button" class="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-white hover:bg-slate-50 border border-slate-200/90 text-xs sm:text-sm font-bold text-slate-800 cursor-pointer transition">
-                <span class="w-4 h-4 rounded-full border-2 border-slate-800 bg-gradient-to-b from-rose-500 from-45% via-slate-800 via-50% to-white to-55%"></span>
+            <!-- Gefangene Pokémon (öffnet großes Übersichts-Modal) -->
+            <button id="open-dex-btn" type="button" aria-label="Gefangene Pokémon ansehen" class="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-white hover:bg-slate-50 border border-slate-200/90 text-xs sm:text-sm font-bold text-slate-800 cursor-pointer transition">
+                <span id="header-pokeball-icon" class="flex items-center"></span>
                 <span id="caught-count-display" class="font-display text-base">0</span>
             </button>
 
@@ -118,10 +116,8 @@
 
             <!-- LINKE SEITE: Pokémon auf Weltreise (5 Spalten) -->
             <section class="md:col-span-5 bg-white rounded-3xl border border-slate-200/90 p-5 sm:p-6 flex flex-col justify-between relative overflow-hidden">
-                <!-- Sanfter Karten-Boden -->
                 <div class="absolute inset-x-0 bottom-0 h-2/5 bg-teal-50/75 border-t border-teal-100/80 pointer-events-none"></div>
 
-                <!-- Pokémon Name & Fang-Fortschritt -->
                 <div class="relative z-10 flex items-start justify-between gap-2">
                     <div>
                         <span id="pokemon-number" class="text-xs font-bold text-slate-400">#025</span>
@@ -133,7 +129,6 @@
                     <div id="catch-progress-balls" class="flex items-center gap-1.5 pt-1" title="3 richtige Aufgaben zum Fangen"></div>
                 </div>
 
-                <!-- Visuelle Bühne (Pokémon + optionaler Kompass / Flagge / Landschaft) -->
                 <div class="relative z-10 flex-1 flex flex-col items-center justify-center my-3 min-h-[210px] sm:min-h-[250px]">
                     <div class="w-44 h-44 sm:w-52 sm:h-52 flex items-center justify-center relative">
                         <div class="absolute bottom-3 w-32 h-5 bg-slate-900/10 rounded-full"></div>
@@ -145,7 +140,6 @@
                         </div>
                     </div>
 
-                    <!-- Vorlese-Button (Audio nur auf Knopfdruck im Standard) -->
                     <button id="speak-btn" type="button" class="mt-2 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white/95 hover:bg-white border border-slate-200 text-xs font-bold text-slate-700 shadow-xs transition cursor-pointer">
                         <svg class="w-3.5 h-3.5 text-teal-600" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" d="M19.114 5.636a9 9 0 010 12.728M16.463 8.288a5.25 5.25 0 010 7.424M6.75 8.25l4.72-4.72a.75.75 0 011.28.53v15.88a.75.75 0 01-1.28.53l-4.72-4.72H4.51c-.88 0-1.704-.507-1.938-1.354A9.01 9.01 0 012.25 12c0-.83.112-1.633.322-2.396C2.806 8.756 3.63 8.25 4.51 8.25H6.75z" />
@@ -154,13 +148,11 @@
                     </button>
                 </div>
 
-                <!-- Statuszeile unten -->
                 <div class="relative z-10 flex items-center justify-between gap-2 pt-2">
                     <p id="battle-status" class="text-xs sm:text-sm font-semibold text-slate-600">
-                        Löse 3 Geografie-Aufgaben für den Ball.
-                    </p>
+                     </p>
                     <button id="skip-pokemon-btn" type="button" class="text-xs font-bold text-slate-500 hover:text-slate-800 px-2.5 py-1.5 rounded-lg hover:bg-white/80 transition cursor-pointer shrink-0">
-                        Weiter
+                        Überspringen
                     </button>
                 </div>
             </section>
@@ -168,7 +160,6 @@
             <!-- RECHTE SEITE: Geografie-Aufgabe & große Tablet-Antworten (7 Spalten) -->
             <section class="md:col-span-7 bg-white rounded-3xl border border-slate-200/90 p-5 sm:p-7 flex flex-col justify-between gap-4">
 
-                <!-- Aufgaben-Kategorie & Tipp-Button -->
                 <div class="flex items-center justify-between gap-2">
                     <span id="task-category-label" class="text-xs font-bold uppercase tracking-wider text-teal-700">
                         Himmelsrichtungen
@@ -178,23 +169,20 @@
                     </button>
                 </div>
 
-                <!-- Zentrale Aufgaben-Box mit visueller SVG-Grafik (Kompass / Flagge / Region) -->
                 <div class="flex-1 flex flex-col items-center justify-center bg-slate-50/90 rounded-2xl border border-slate-200/70 px-5 py-5 text-center gap-3">
-                    <div id="visual-media-box" class="flex items-center justify-center min-h-[76px]"></div>
+                    <div id="visual-media-box" class="flex items-center justify-center min-h-[88px]"></div>
                     <h2 id="geo-question" class="font-display text-xl sm:text-2xl lg:text-[26px] font-extrabold text-slate-900 leading-snug max-w-xl">
-                        Lade Aufgabe...
+                        Lade Weltreise-Daten...
                     </h2>
                     <div id="hint-box" class="hidden pt-2.5 border-t border-slate-200 w-full max-w-md">
                         <p id="hint-text" class="text-xs sm:text-sm font-semibold text-slate-600"></p>
                     </div>
                 </div>
 
-                <!-- Rückmeldung -->
                 <div id="feedback-banner" class="h-10 rounded-xl px-4 flex items-center justify-center text-center text-sm font-bold text-slate-500 bg-slate-50 transition-colors">
                     Tippe auf die richtige Antwort
                 </div>
 
-                <!-- 4 Große Tablet-Antwortbuttons (2x2 Raster) -->
                 <div id="answers-grid" class="grid grid-cols-2 gap-3.5 sm:gap-4">
                     <button type="button" class="answer-btn tactile-btn font-display text-base sm:text-lg font-extrabold py-4 sm:py-5 px-3 rounded-2xl bg-white hover:bg-slate-50 text-slate-900 border-2 border-slate-200 cursor-pointer leading-tight"></button>
                     <button type="button" class="answer-btn tactile-btn font-display text-base sm:text-lg font-extrabold py-4 sm:py-5 px-3 rounded-2xl bg-white hover:bg-slate-50 text-slate-900 border-2 border-slate-200 cursor-pointer leading-tight"></button>
@@ -206,19 +194,49 @@
         </div>
     </main>
 
+    <!-- GROSSES FELD: Gefangene Pokémon mit Absprungpunkt zum Lexikon -->
+    <div id="caught-dex-modal" class="hidden fixed inset-0 z-50 bg-slate-900/55 backdrop-blur-[2px] opacity-0 p-3 sm:p-6 flex items-center justify-center" role="dialog" aria-modal="true" aria-labelledby="caught-dex-title">
+        <div class="w-full max-w-5xl max-h-[90dvh] bg-white rounded-3xl border border-slate-200 shadow-2xl flex flex-col overflow-hidden">
+            <div class="px-5 sm:px-7 py-4 border-b border-slate-200 flex items-center justify-between gap-4 bg-slate-50/70">
+                <div class="flex items-center gap-3 min-w-0">
+                    <span id="modal-pokeball-icon" class="flex items-center shrink-0"></span>
+                    <div class="min-w-0">
+                        <h2 id="caught-dex-title" class="font-display text-lg sm:text-2xl font-extrabold text-slate-900 truncate">
+                            Gefangene Pokémon (<span id="modal-caught-count">0</span>)
+                        </h2>
+                        <p class="text-xs sm:text-sm font-medium text-slate-500">
+                            Tippe auf ein Pokémon, um es im Pokédex zu öffnen.
+                        </p>
+                    </div>
+                </div>
+                <div class="flex items-center gap-2 shrink-0">
+                    <a id="open-manager-link" href="pokemon_data_manager.html" class="hidden sm:inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-teal-50 hover:bg-teal-100 text-teal-800 text-xs sm:text-sm font-bold transition">
+                        Pokédex ↗
+                    </a>
+                    <button id="close-dex-modal-btn" type="button" aria-label="Sammlung schließen" class="w-10 h-10 rounded-xl bg-white hover:bg-slate-100 border border-slate-200 text-slate-700 font-black flex items-center justify-center cursor-pointer transition">
+                        ✕
+                    </button>
+                </div>
+            </div>
+
+            <div class="flex-1 overflow-y-auto p-5 sm:p-7">
+                <div id="caught-dex-grid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3.5 sm:gap-4"></div>
+            </div>
+        </div>
+    </div>
+
     <!-- FLYOVER MENÜ VON RECHTS -->
-    <div id="drawer-backdrop" class="hidden fixed inset-0 z-50 bg-slate-900/40 backdrop-blur-[1px] opacity-0"></div>
+    <div id="drawer-backdrop" class="hidden fixed inset-0 z-40 bg-slate-900/40 backdrop-blur-[1px] opacity-0"></div>
 
     <aside id="side-drawer" aria-label="Einstellungen" class="fixed top-0 right-0 bottom-0 z-50 w-full max-w-md bg-white shadow-2xl border-l border-slate-200 translate-x-full flex flex-col">
         <div class="px-6 py-4 border-b border-slate-200 flex items-center justify-between">
-            <h2 class="font-display text-lg font-extrabold text-slate-900">Einstellungen &amp; Pokédex</h2>
+            <h2 class="font-display text-lg font-extrabold text-slate-900">Einstellungen & Pokédex</h2>
             <button id="close-drawer-btn" type="button" aria-label="Schließen" class="w-9 h-9 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold flex items-center justify-center cursor-pointer">
                 ✕
             </button>
         </div>
 
         <div class="flex-1 overflow-y-auto p-6 space-y-6">
-            <!-- 1. Themenbereich -->
             <div>
                 <label class="block text-xs font-extrabold uppercase tracking-wider text-slate-400 mb-2.5">
                     Themenbereich
@@ -227,7 +245,7 @@
                     <button type="button" data-mode="mixed" class="mode-btn w-full text-left px-4 py-3 rounded-xl border-2 font-bold text-sm transition cursor-pointer flex items-center justify-between">
                         <div>
                             <div>Weltreise-Mix</div>
-                            <div class="text-xs font-medium opacity-75">Alle 3 Formate pro Pokémon</div>
+                            <div class="text-xs font-medium opacity-75">Kompass, Kontinente, Flaggen, Hauptstädte & Umrisse</div>
                         </div>
                         <span class="mode-check text-base">●</span>
                     </button>
@@ -235,14 +253,14 @@
                     <button type="button" data-mode="compass" class="mode-btn w-full text-left px-4 py-3 rounded-xl border-2 font-bold text-sm transition cursor-pointer flex items-center justify-between">
                         <div>
                             <div>1. Himmelsrichtungen</div>
-                            <div class="text-xs font-medium opacity-75">Norden, Osten, Süden &amp; Westen</div>
+                            <div class="text-xs font-medium opacity-75">Norden, Osten, Süden & Westen</div>
                         </div>
                         <span class="mode-check text-base">○</span>
                     </button>
 
                     <button type="button" data-mode="world" class="mode-btn w-full text-left px-4 py-3 rounded-xl border-2 font-bold text-sm transition cursor-pointer flex items-center justify-between">
                         <div>
-                            <div>2. Kontinente &amp; Lebensräume</div>
+                            <div>2. Kontinente & Lebensräume</div>
                             <div class="text-xs font-medium opacity-75">Wo auf der Erde ist es heiß, kalt oder hoch?</div>
                         </div>
                         <span class="mode-check text-base">○</span>
@@ -250,15 +268,14 @@
 
                     <button type="button" data-mode="flags" class="mode-btn w-full text-left px-4 py-3 rounded-xl border-2 font-bold text-sm transition cursor-pointer flex items-center justify-between">
                         <div>
-                            <div>3. Länder &amp; Flaggen</div>
-                            <div class="text-xs font-medium opacity-75">Deutschland, Nachbarländer &amp; Europa</div>
+                            <div>3. Flaggen, Hauptstädte & Umrisse</div>
+                            <div class="text-xs font-medium opacity-75">Nachbarländer & Reiseziele live per API</div>
                         </div>
                         <span class="mode-check text-base">○</span>
                     </button>
                 </div>
             </div>
 
-            <!-- 2. Sprachausgabe -->
             <div>
                 <label class="block text-xs font-extrabold uppercase tracking-wider text-slate-400 mb-2.5">
                     Sprachausgabe
@@ -273,14 +290,13 @@
                 </div>
             </div>
 
-            <!-- 3. Pokémon-Auswahl (synchron mit nav.js) -->
             <div>
                 <label class="block text-xs font-extrabold uppercase tracking-wider text-slate-400 mb-2.5">
                     Pokémon-Auswahl
                 </label>
                 <div class="grid grid-cols-2 gap-2">
                     <button type="button" data-pool="top250" class="pool-btn px-3.5 py-2.5 rounded-xl border-2 text-xs sm:text-sm font-bold text-left transition cursor-pointer">
-                        <div>⭐ Top 250</div>
+                        <div>⭐ Favoriten</div>
                         <div class="text-[11px] font-medium opacity-75">Bekannte Pokémon</div>
                     </button>
                     <button type="button" data-pool="all" class="pool-btn px-3.5 py-2.5 rounded-xl border-2 text-xs sm:text-sm font-bold text-left transition cursor-pointer">
@@ -290,7 +306,6 @@
                 </div>
             </div>
 
-            <!-- 4. Gefangene Pokémon -->
             <div class="pt-2 border-t border-slate-200">
                 <div class="flex items-center justify-between mb-3">
                     <span class="text-xs font-extrabold uppercase tracking-wider text-slate-400">
@@ -321,9 +336,20 @@
     </aside>
 
     <script>
-        /**
-         * POKÉMON WELTREISE (Geografie für Grundschulkinder)
-         */
+        function renderPokeballIconHtml(caught = true, sizeClass = 'w-5 h-5') {
+            const topColor = caught ? '#ef4444' : '#cbd5e1';
+            const centerFill = caught ? '#ffffff' : '#f1f5f9';
+            const stroke = caught ? '#0f172a' : '#64748b';
+            const opacity = caught ? 'opacity-100' : 'opacity-55';
+            return `
+                <svg viewBox="0 0 24 24" class="${sizeClass} shrink-0 ${opacity}" aria-hidden="true">
+                    <path d="M2 12a10 10 0 0 1 20 0H2z" fill="${topColor}" stroke="${stroke}" stroke-width="2"/>
+                    <path d="M22 12a10 10 0 0 1-20 0h20z" fill="#ffffff" stroke="${stroke}" stroke-width="2"/>
+                    <line x1="2" y1="12" x2="22" y2="12" stroke="${stroke}" stroke-width="2.2"/>
+                    <circle cx="12" cy="12" r="3.6" fill="${centerFill}" stroke="${stroke}" stroke-width="2.2"/>
+                </svg>
+            `;
+        }
 
         const FALLBACK_POKEMON = [
             { id: 1, de: "Bisasam", en: "Bulbasaur", top250: true },
@@ -336,7 +362,45 @@
             { id: 390, de: "Panflam", en: "Chimchar", top250: true }
         ];
 
-        // Kompass-SVG mit markierter Richtung
+        // ISO-3166-1-Alpha-2 Codes für Nachbarländer & beliebte Reiseziele (Daten kommen live aus REST Countries + world-atlas)
+        const GEO_COUNTRY_CODES = [
+            'DE', 'FR', 'NL', 'BE', 'LU', 'CH', 'AT', 'CZ', 'PL', 'DK',
+            'PT', 'ES', 'IT', 'GB', 'IE', 'SE', 'NO', 'FI', 'GR', 'HR',
+            'BA', 'UA', 'TR', 'US', 'CA', 'MX', 'BR', 'AR', 'ZA', 'AU',
+            'JP', 'KR', 'LI', 'CN', 'EG'
+        ];
+
+        const CAPITAL_DE_OVERRIDES = {
+            AT: 'Wien',
+            BE: 'Brüssel',
+            CH: 'Bern',
+            CZ: 'Prag',
+            DK: 'Kopenhagen',
+            FI: 'Helsinki',
+            GR: 'Athen',
+            HR: 'Zagreb',
+            IE: 'Dublin',
+            IT: 'Rom',
+            JP: 'Tokio',
+            KR: 'Seoul',
+            LI: 'Vaduz',
+            LU: 'Luxemburg',
+            NL: 'Amsterdam',
+            NO: 'Oslo',
+            PL: 'Warschau',
+            PT: 'Lissabon',
+            SE: 'Stockholm',
+            TR: 'Ankara',
+            UA: 'Kiew',
+            US: 'Washington, D.C.',
+            ZA: 'Pretoria'
+        };
+
+        const COUNTRY_DE_OVERRIDES = {
+            BA: 'Bosnien und Herzegowina',
+            US: 'USA'
+        };
+
         function buildCompassSVG(highlightDir) {
             const nColor = highlightDir === 'N' ? '#e11d48' : '#334155';
             const eColor = highlightDir === 'O' ? '#e11d48' : '#334155';
@@ -359,213 +423,209 @@
             </svg>`;
         }
 
-        // Einfache, saubere Inline-SVG-Flaggen (ohne externe Bild-URLs)
-        const FLAGS_DATA = [
-            {
-                id: 'de',
-                name: 'Deutschland',
-                capital: 'Berlin',
-                hint: 'Schwarz, Rot, Gold waagerecht – unsere Heimat!',
-                svg: `<svg viewBox="0 0 90 60" class="w-28 h-20 rounded-xl border border-slate-200 shadow-xs overflow-hidden">
-                    <rect width="90" height="20" y="0" fill="#0f172a"/>
-                    <rect width="90" height="20" y="20" fill="#dc2626"/>
-                    <rect width="90" height="20" y="40" fill="#facc15"/>
-                </svg>`
-            },
-            {
-                id: 'fr',
-                name: 'Frankreich',
-                capital: 'Paris',
-                hint: 'Blau, Weiß, Rot senkrecht – Nachbarland im Westen.',
-                svg: `<svg viewBox="0 0 90 60" class="w-28 h-20 rounded-xl border border-slate-200 shadow-xs overflow-hidden">
-                    <rect width="30" height="60" x="0" fill="#1d4ed8"/>
-                    <rect width="30" height="60" x="30" fill="#ffffff"/>
-                    <rect width="30" height="60" x="60" fill="#dc2626"/>
-                </svg>`
-            },
-            {
-                id: 'it',
-                name: 'Italien',
-                capital: 'Rom',
-                hint: 'Grün, Weiß, Rot senkrecht – sieht auf der Karte aus wie ein Stiefel.',
-                svg: `<svg viewBox="0 0 90 60" class="w-28 h-20 rounded-xl border border-slate-200 shadow-xs overflow-hidden">
-                    <rect width="30" height="60" x="0" fill="#16a34a"/>
-                    <rect width="30" height="60" x="30" fill="#ffffff"/>
-                    <rect width="30" height="60" x="60" fill="#dc2626"/>
-                </svg>`
-            },
-            {
-                id: 'nl',
-                name: 'Niederlande',
-                capital: 'Amsterdam',
-                hint: 'Rot, Weiß, Blau waagerecht – Nachbarland im Nordwesten.',
-                svg: `<svg viewBox="0 0 90 60" class="w-28 h-20 rounded-xl border border-slate-200 shadow-xs overflow-hidden">
-                    <rect width="90" height="20" y="0" fill="#dc2626"/>
-                    <rect width="90" height="20" y="20" fill="#ffffff"/>
-                    <rect width="90" height="20" y="40" fill="#1d4ed8"/>
-                </svg>`
-            },
-            {
-                id: 'at',
-                name: 'Österreich',
-                capital: 'Wien',
-                hint: 'Rot, Weiß, Rot waagerecht – Nachbarland im Süden.',
-                svg: `<svg viewBox="0 0 90 60" class="w-28 h-20 rounded-xl border border-slate-200 shadow-xs overflow-hidden">
-                    <rect width="90" height="20" y="0" fill="#dc2626"/>
-                    <rect width="90" height="20" y="20" fill="#ffffff"/>
-                    <rect width="90" height="20" y="40" fill="#dc2626"/>
-                </svg>`
-            },
-            {
-                id: 'ch',
-                name: 'Schweiz',
-                capital: 'Bern',
-                hint: 'Rote Flagge mit großem weißem Kreuz in der Mitte.',
-                svg: `<svg viewBox="0 0 90 60" class="w-28 h-20 rounded-xl border border-slate-200 shadow-xs overflow-hidden">
-                    <rect width="90" height="60" fill="#dc2626"/>
-                    <rect x="38" y="12" width="14" height="36" fill="#ffffff"/>
-                    <rect x="27" y="23" width="36" height="14" fill="#ffffff"/>
-                </svg>`
-            },
-            {
-                id: 'pl',
-                name: 'Polen',
-                capital: 'Warschau',
-                hint: 'Oben Weiß, unten Rot – Nachbarland im Osten.',
-                svg: `<svg viewBox="0 0 90 60" class="w-28 h-20 rounded-xl border border-slate-200 shadow-xs overflow-hidden">
-                    <rect width="90" height="30" y="0" fill="#ffffff"/>
-                    <rect width="90" height="30" y="30" fill="#dc2626"/>
-                </svg>`
-            },
-            {
-                id: 'jp',
-                name: 'Japan',
-                capital: 'Tokio',
-                hint: 'Weiß mit roter Sonne in der Mitte – die Heimat von Pokémon!',
-                svg: `<svg viewBox="0 0 90 60" class="w-28 h-20 rounded-xl border border-slate-200 shadow-xs overflow-hidden">
-                    <rect width="90" height="60" fill="#ffffff"/>
-                    <circle cx="45" cy="30" r="15" fill="#dc2626"/>
-                </svg>`
-            }
-        ];
-
         const WORLD_QUESTIONS = [
-            {
-                id: 'w_northpole',
-                badge: '❄️',
-                q: (name) => `${name} möchte dorthin, wo Eisbären leben und es eisig kalt ist. Wo ist das?`,
-                ans: 'Am Nordpol (Arktis)',
-                opts: ['Am Nordpol (Arktis)', 'In der Sahara-Wüste', 'Im Regenwald', 'Auf einer Vulkaninsel'],
-                hint: 'Ganz oben auf der Weltkugel liegt die eisige Arktis.'
-            },
-            {
-                id: 'w_africa',
-                badge: '🦒',
-                q: (name) => `Auf welchem Kontinent leben Giraffen, Löwen und Elefanten in der Savanne?`,
-                ans: 'Afrika',
-                opts: ['Afrika', 'Europa', 'Antarktis', 'Australien'],
-                hint: 'Afrika liegt südlich von Europa und ist berühmt für seine Savannen.'
-            },
-            {
-                id: 'w_australia',
-                badge: '🦘',
-                q: (name) => `${name} möchte Kängurus und Koalas besuchen. Wohin muss es reisen?`,
-                ans: 'Australien',
-                opts: ['Australien', 'Europa', 'Nordamerika', 'Asien'],
-                hint: 'Dieser Kontinent ist gleichzeitig ein großes Land auf der Südhalbkugel.'
-            },
-            {
-                id: 'w_alps',
-                badge: '⛰️',
-                q: (name) => `Wie heißt das große, hohe Gebirge im Süden von Deutschland, Österreich und der Schweiz?`,
-                ans: 'Die Alpen',
-                opts: ['Die Alpen', 'Die Sahara', 'Der Rhein', 'Die Ostsee'],
-                hint: 'Dort kann man im Winter Ski fahren und im Sommer wandern.'
-            },
-            {
-                id: 'w_sahara',
-                badge: '🏜️',
-                q: (name) => `Wie heißt die größte heiße Sandwüste der Welt in Afrika?`,
-                ans: 'Sahara',
-                opts: ['Sahara', 'Nordpol', 'Alpen', 'Nordsee'],
-                hint: 'Dort regnet es fast nie und es gibt viele Sanddünen.'
-            },
-            {
-                id: 'w_europe',
-                badge: '🌍',
-                q: (name) => `Auf welchem Kontinent liegt Deutschland?`,
-                ans: 'Europa',
-                opts: ['Europa', 'Asien', 'Afrika', 'Südamerika'],
-                hint: 'Auch Frankreich, Italien, Spanien und Polen liegen auf diesem Kontinent.'
-            },
-            {
-                id: 'w_amazon',
-                badge: '🌳',
-                q: (name) => `Wo regnet es fast jeden Tag und wachsen riesige grüne Bäume für Papageien und Affen?`,
-                ans: 'Im tropischen Regenwald',
-                opts: ['Im tropischen Regenwald', 'In der Wüste', 'Am Südpol', 'Auf dem Meeresgrund'],
-                hint: 'Er wird auch „die grüne Lunge der Erde“ genannt.'
-            },
-            {
-                id: 'w_sea_north',
-                badge: '🌊',
-                q: (name) => `Welche beiden Meere grenzen ganz im Norden an Deutschland?`,
-                ans: 'Nordsee und Ostsee',
-                opts: ['Nordsee und Ostsee', 'Pazifik und Indischer Ozean', 'Schwarzes Meer und Nil', 'Rotes Meer und Donau'],
-                hint: 'Im Urlaub fahren viele Familien dort ans Meer mit Watt und Dünen.'
-            }
+            { id: 'w_northpole', badge: '❄️', q: (name) => `${name} möchte dorthin, wo Eisbären leben und es eisig kalt ist. Wo ist das?`, ans: 'Am Nordpol (Arktis)', opts: ['Am Nordpol (Arktis)', 'In der Sahara-Wüste', 'Im Regenwald', 'Auf einer Vulkaninsel'], hint: 'Ganz oben auf der Weltkugel liegt die eisige Arktis.' },
+            { id: 'w_africa', badge: '🦒', q: () => `Auf welchem Kontinent leben Giraffen, Löwen und Elefanten in der Savanne?`, ans: 'Afrika', opts: ['Afrika', 'Europa', 'Antarktis', 'Australien'], hint: 'Afrika liegt südlich von Europa und ist berühmt für seine Savannen.' },
+            { id: 'w_australia', badge: '🦘', q: (name) => `${name} möchte Kängurus und Koalas besuchen. Wohin muss es reisen?`, ans: 'Australien', opts: ['Australien', 'Europa', 'Nordamerika', 'Asien'], hint: 'Dieser Kontinent ist gleichzeitig ein großes Land auf der Südhalbkugel.' },
+            { id: 'w_alps', badge: '⛰️', q: () => `Wie heißt das große, hohe Gebirge im Süden von Deutschland, Österreich und der Schweiz?`, ans: 'Die Alpen', opts: ['Die Alpen', 'Die Sahara', 'Der Rhein', 'Die Ostsee'], hint: 'Dort kann man im Winter Ski fahren und im Sommer wandern.' },
+            { id: 'w_sahara', badge: '🏜️', q: () => `Wie heißt die größte heiße Trockenwüste der Welt in Afrika?`, ans: 'Sahara', opts: ['Sahara', 'Nordpol', 'Alpen', 'Nordsee'], hint: 'Dort regnet es fast nie und es gibt viele Sanddünen.' },
+            { id: 'w_europe', badge: '🌍', q: () => `Auf welchem Kontinent liegt Deutschland?`, ans: 'Europa', opts: ['Europa', 'Asien', 'Afrika', 'Südamerika'], hint: 'Auch Frankreich, Italien, Spanien und Polen liegen auf diesem Kontinent.' },
+            { id: 'w_amazon', badge: '🌳', q: () => `Wo regnet es fast jeden Tag und wachsen riesige grüne Bäume für Papageien und Affen?`, ans: 'Im tropischen Regenwald', opts: ['Im tropischen Regenwald', 'In der Wüste', 'Am Südpol', 'Auf dem Meeresgrund'], hint: 'Er wird auch „die grüne Lunge der Erde“ genannt.' },
+            { id: 'w_sea_north', badge: '🌊', q: () => `Welche beiden Meere grenzen ganz im Norden an Deutschland?`, ans: 'Nordsee und Ostsee', opts: ['Nordsee und Ostsee', 'Pazifik und Indischer Ozean', 'Schwarzes Meer und Nil', 'Rotes Meer und Donau'], hint: 'Im Urlaub fahren viele Familien dort ans Meer mit Watt und Dünen.' },
+{ id: 'w_southpole', badge: '🐧', q: (name) => `${name} möchte Pinguine in freier Wildbahn sehen. Wohin geht die Reise?`, ans: 'Zum Südpol (Antarktis)', opts: ['Zum Südpol (Antarktis)', 'Zum Nordpol (Arktis)', 'In die Sahara', 'In die Alpen'], hint: 'Pinguine leben ganz unten auf der Weltkugel im ewigen Eis.' },
+    { id: 'w_asia', badge: '🐼', q: () => `Auf welchem Kontinent leben die Großen Pandas in Bambuswäldern?`, ans: 'Asien', opts: ['Asien', 'Europa', 'Südamerika', 'Australien'], hint: 'China und Japan liegen auf diesem größten Kontinent der Erde.' },
+    { id: 'w_continents_count', badge: '🗺️', q: () => `Wie viele Kontinente (Erdteile) hat unsere Erde?`, ans: '7', opts: ['7', '3', '12', '20'], hint: 'Europa, Asien, Afrika, Nordamerika, Südamerika, Australien und Antarktis.' },
+    { id: 'w_everest', badge: '🏔️', q: (name) => `${name} trainiert für den höchsten Berg der Welt. Wie heißt er?`, ans: 'Mount Everest', opts: ['Mount Everest', 'Zugspitze', 'Eiffelturm', 'Vesuv'], hint: 'Er liegt im Himalaya-Gebirge in Asien und ist fast 9 Kilometer hoch.' },
+    { id: 'w_zugspitze', badge: '🇩🇪', q: () => `Wie heißt der höchste Berg in Deutschland?`, ans: 'Zugspitze', opts: ['Zugspitze', 'Mount Everest', 'Brocken', 'Feldberg'], hint: 'Sie liegt in Bayern ganz im Süden von Deutschland in den Alpen.' },
+    { id: 'w_pacific', badge: '🐳', q: () => `Wie heißt der größte Ozean der Erde?`, ans: 'Pazifik', opts: ['Pazifik', 'Nordsee', 'Bodensee', 'Mittelmeer'], hint: 'Er wird auch „Stiller Ozean“ genannt und liegt zwischen Asien und Amerika.' },
+    { id: 'w_equator', badge: '☀️', q: () => `Wie heißt die gedachte Linie genau in der Mitte um unsere Erde, wo es immer warm ist?`, ans: 'Äquator', opts: ['Äquator', 'Nordpol', 'Alpen', 'Horizont'], hint: 'Sie teilt die Erde in eine Nord- und eine Südhalbkugel.' },
+    { id: 'w_nile', badge: '🐊', q: () => `Wie heißt einer der längsten Flüsse der Welt, der durch Ägypten in Afrika fließt?`, ans: 'Nil', opts: ['Nil', 'Rhein', 'Elbe', 'Main'], hint: 'An seinen Ufern bauten die alten Ägypter die berühmten Pyramiden.' },
+    { id: 'w_rhine', badge: '🚢', q: () => `Welcher große Fluss fließt durch Köln, Mainz und Bonn in die Nordsee?`, ans: 'Rhein', opts: ['Rhein', 'Nil', 'Amazonas', 'Mississippi'], hint: 'Auf ihm fahren jeden Tag sehr viele lange Frachtschiffe.' },
+    { id: 'w_danube', badge: '🏰', q: () => `Welcher große Fluss fließt durch Österreich, Wien und viele andere Länder bis ins Schwarze Meer?`, ans: 'Donau', opts: ['Donau', 'Weser', 'Isar', 'Spree'], hint: 'Sie entspringt im Schwarzwald in Süddeutschland.' },
+    { id: 'w_mediterranean', badge: '🏖️', q: () => `Wie heißt das warme Meer zwischen Europa und Afrika, an dem Spanien, Italien und Griechenland liegen?`, ans: 'Mittelmeer', opts: ['Mittelmeer', 'Ostsee', 'Nordmeer', 'Bodensee'], hint: 'Es liegt mitten zwischen drei Kontinenten.' },
+    { id: 'w_wadden_sea', badge: '🦀', q: (name) => `Wo an der Nordsee kann ${name} bei Ebbe auf dem Meeresboden spazieren gehen?`, ans: 'Im Wattenmeer', opts: ['Im Wattenmeer', 'Im Regenwald', 'In der Sahara', 'Auf der Zugspitze'], hint: 'Wenn das Wasser zurückgeht, heißt das „Ebbe“.' },
+    { id: 'w_volcano', badge: '🌋', q: () => `Wie heißt ein Berg, aus dem manchmal heiße Lava, Asche und Rauch herausschießen?`, ans: 'Vulkan', opts: ['Vulkan', 'Gletscher', 'Düne', 'Insel'], hint: 'Die geschmolzene Gesteinsmasse im Inneren der Erde heißt Magma.' },
+    { id: 'w_island', badge: '🏝️', q: () => `Wie nennt man ein Stück Land, das rundherum von Wasser umgeben ist?`, ans: 'Insel', opts: ['Insel', 'Wüste', 'Tal', 'Gebirge'], hint: 'Sylt, Rügen und Mallorca sind bekannte Beispiele dafür.' },
+    { id: 'w_glacier', badge: '🧊', q: () => `Wie nennt man einen riesigen, langsam fließenden Eisstrom im Hochgebirge?`, ans: 'Gletscher', opts: ['Gletscher', 'Oase', 'Vulkan', 'Delta'], hint: 'Sie entstehen aus sehr viel fest gepresstem Schnee.' },
+    { id: 'w_oasis', badge: '🌴', q: (name) => `Wo findet ${name} mitten in der trockenen Wüste Wasser und Palmen?`, ans: 'In einer Oase', opts: ['In einer Oase', 'Auf einem Gletscher', 'In einem Krater', 'In einer Schlucht'], hint: 'Reisende und Kamele machen dort gern Pause.' },
+    { id: 'w_eiffel', badge: '🗼', q: () => `In welcher berühmten europäischen Hauptstadt steht der Eiffelturm?`, ans: 'Paris', opts: ['Paris', 'Berlin', 'London', 'Rom'], hint: 'Es ist die Hauptstadt unseres Nachbarlandes Frankreich.' },
+    { id: 'w_colosseum', badge: '🏛️', q: () => `In welcher Stadt in Italien steht das alte, berühmte Kolosseum?`, ans: 'Rom', opts: ['Rom', 'Madrid', 'Wien', 'Athen'], hint: 'Italien hat auf der Landkarte die Form eines Stiefels.' },
+    { id: 'w_bigben', badge: '🕰️', q: () => `In welcher Stadt fahren rote Doppeldeckerbusse am großen Uhrenturm „Big Ben“ vorbei?`, ans: 'London', opts: ['London', 'Paris', 'Amsterdam', 'Prag'], hint: 'Sie ist die Hauptstadt von Großbritannien.' },
+    { id: 'w_pyramids', badge: '🐫', q: () => `In welchem Land in Afrika stehen die großen Pyramiden und die Sphinx?`, ans: 'Ägypten', opts: ['Ägypten', 'Norwegen', 'Brasilien', 'Kanada'], hint: 'Durch dieses Land fließt der lange Fluss Nil.' },
+    { id: 'w_great_wall', badge: '🐉', q: () => `In welchem großen Land in Asien steht die „Große Mauer“?`, ans: 'China', opts: ['China', 'Spanien', 'Mexiko', 'Australien'], hint: 'Dort leben auch die Großen Pandas.' },
+    { id: 'w_statue_liberty', badge: '🗽', q: () => `In welcher großen Stadt in den USA steht die Freiheitsstatue?`, ans: 'New York', opts: ['New York', 'Berlin', 'Tokio', 'Sydney'], hint: 'Die Stadt wird auch „Big Apple“ genannt.' },
+    { id: 'w_greenland', badge: '🦭', q: () => `Wie heißt die größte Insel der Welt, die fast ganz von Eis und Schnee bedeckt ist?`, ans: 'Grönland', opts: ['Grönland', 'Sylt', 'Sizilien', 'Hawaii'], hint: 'Sie liegt ganz im Norden zwischen Nordamerika und Europa.' },
+    { id: 'w_bodensee', badge: '⛵', q: () => `Wie heißt der große See im Süden, der an Deutschland, Österreich und die Schweiz grenzt?`, ans: 'Bodensee', opts: ['Bodensee', 'Nordsee', 'Nil', 'Pazifik'], hint: 'Er liegt direkt am Rand der Alpen.' },
+    { id: 'w_rainforest_sa', badge: '🦜', q: () => `Auf welchem Kontinent liegt der größte tropische Regenwald der Welt am Amazonas?`, ans: 'Südamerika', opts: ['Südamerika', 'Europa', 'Antarktis', 'Australien'], hint: 'Ein großer Teil davon liegt in Brasilien.' },
+    { id: 'w_andes', badge: '🦙', q: () => `In welchem langen, hohen Gebirge in Südamerika leben Lamas und Alpakas?`, ans: 'In den Anden', opts: ['In den Anden', 'In den Alpen', 'Im Harz', 'In der Sahara'], hint: 'Dieses Gebirge zieht sich wie ein langes Band an der Westküste entlang.' },
+    { id: 'w_canada', badge: '🍁', q: () => `Welches riesige Land liegt nördlich von den USA und hat ein Ahornblatt auf der Flagge?`, ans: 'Kanada', opts: ['Kanada', 'Brasilien', 'Australien', 'Italien'], hint: 'Dort gibt es sehr viele Wälder, Seen und auch Bären.' },
+    { id: 'w_aurora', badge: '🌌', q: (name) => `Wo kann ${name} am Nachthimmel oft bunte Polarlichter sehen?`, ans: 'Im hohen Norden (z. B. Norwegen)', opts: ['Im hohen Norden (z. B. Norwegen)', 'In der Sahara', 'In Ägypten', 'Am Äquator'], hint: 'In der Nähe vom Nordpol und im Norden von Skandinavien.' },
+    { id: 'w_globe', badge: '🌐', q: () => `Wie nennt man ein rundes Modell unserer Erde, das man drehen kann?`, ans: 'Globus', opts: ['Globus', 'Kompass', 'Atlas', 'Thermometer'], hint: 'Er sieht aus wie eine kleine Erdkugel.' },
+    { id: 'w_atlas', badge: '📖', q: () => `Wie nennt man ein dickes Buch, in dem sehr viele Landkarten abgedruckt sind?`, ans: 'Atlas', opts: ['Atlas', 'Globus', 'Lexikon', 'Tagebuch'], hint: 'Darin kann man Länder, Städte, Flüsse und Berge nachschlagen.' },
+    { id: 'w_blue_planet', badge: '💧', q: () => `Warum wird die Erde aus dem Weltraum „der blaue Planet“ genannt?`, ans: 'Weil sie zum größten Teil von Wasser bedeckt ist', opts: ['Weil sie zum größten Teil von Wasser bedeckt ist', 'Weil alle Bäume blau sind', 'Weil es dort keine Wolken gibt', 'Weil sie aus blauem Glas besteht'], hint: 'Etwa zwei Drittel der Erde sind Ozeane und Meere.' },
+    { id: 'w_sun_rise', badge: '🌅', q: () => `In welcher Himmelsrichtung geht die Sonne jeden Morgen auf?`, ans: 'Im Osten', opts: ['Im Osten', 'Im Westen', 'Im Norden', 'Im Süden'], hint: 'Auf einer Landkarte ist diese Richtung rechts.' },
+    { id: 'w_season_south', badge: '🎅', q: () => `Welche Jahreszeit ist in Australien, wenn wir in Deutschland im Dezember Weihnachten feiern?`, ans: 'Sommer', opts: ['Sommer', 'Winter', 'Herbst', 'Frühling'], hint: 'Auf der Südhalbkugel sind die Jahreszeiten genau umgekehrt zu unseren.' },
+    { id: 'w_savanna_rain', badge: '🦓', q: () => `Wie nennt man die großen Graslandschaften in Afrika mit einzelnen Bäumen und vielen Zebras?`, ans: 'Savanne', opts: ['Savanne', 'Tundra', 'Wattenmeer', 'Gletscher'], hint: 'Dort gibt es eine Regenzeit und eine Trockenzeit.' },
+    { id: 'w_coral_reef', badge: '🐠', q: () => `Wo im warmen Meer leben sehr viele bunte Fische, Meeresschildkröten und Seesterne?`, ans: 'Im Korallenriff', opts: ['Im Korallenriff', 'Im Packeis', 'Auf einem Berg', 'In einer Dünenwüste'], hint: 'Das größte der Welt liegt vor der Küste von Australien.' },
+    { id: 'w_delta', badge: '💧', q: () => `Wie nennt man das Gebiet, in dem sich ein Fluss kurz vor dem Meer in viele kleine Arme aufteilt?`, ans: 'Delta', opts: ['Delta', 'Gipfel', 'Tal', 'Quelle'], hint: 'Es hat oft die Form eines Dreiecks.' },
+    { id: 'w_source', badge: '⛲', q: () => `Wie nennt man die Stelle, an der ein Fluss oder Bach beginnt?`, ans: 'Quelle', opts: ['Quelle', 'Mündung', 'Küste', 'Krater'], hint: 'Dort sprudelt frisches Wasser aus der Erde oder aus den Bergen.' },
+    { id: 'w_coast', badge: '🐚', q: () => `Wie nennt man den Bereich, in dem das Festland auf das Meer trifft?`, ans: 'Küste', opts: ['Küste', 'Gipfel', 'Steppe', 'Oase'], hint: 'Dort gibt es oft Strände, Dünen oder hohe Klippen.' },
+    { id: 'w_germany_neighbors', badge: '🤝', q: () => `Wie viele direkte Nachbarländer hat Deutschland?`, ans: '9', opts: ['9', '2', '4', '18'], hint: 'Dazu gehören z. B. Frankreich, Polen, Dänemark, Österreich und die Schweiz.' },
+    { id: 'w_berlin', badge: '🐻', q: () => `Wie heißt die Hauptstadt von Deutschland?`, ans: 'Berlin', opts: ['Berlin', 'München', 'Hamburg', 'Köln'], hint: 'Dort stehen das Brandenburger Tor und der große Fernsehturm.' },
+    { id: 'w_dunes', badge: '🏜️', q: () => `Wie nennt man die großen Sandhügel in der Wüste oder am Meer, die der Wind formt?`, ans: 'Dünen', opts: ['Dünen', 'Felsen', 'Gletscher', 'Riffe'], hint: 'Sie können durch den Wind sogar langsam „wandern“.' },
+    { id: 'w_compass_tool', badge: '🧭', q: (name) => `Welches Werkzeug hilft ${name} im Wald oder auf See, immer Norden zu finden?`, ans: 'Kompass', opts: ['Kompass', 'Lineal', 'Thermometer', 'Fernrohr'], hint: 'Seine kleine Magnetnadel zeigt immer nach Norden.' }
         ];
 
         const COMPASS_QUESTIONS = [
-            {
-                id: 'c_north',
-                dir: 'N',
-                q: (name) => `${name} schaut auf den Kompass. Wohin zeigt die rote Nadel nach oben?`,
-                ans: 'Norden',
-                opts: ['Norden', 'Osten', 'Süden', 'Westen'],
-                hint: 'Merkspruch: „Nie Ohne Seife Waschen“ (oben = Norden).'
-            },
-            {
-                id: 'c_east',
-                dir: 'O',
-                q: (name) => `Die Sonne geht am Morgen rechts auf der Karte auf. Welche Himmelsrichtung ist das?`,
-                ans: 'Osten',
-                opts: ['Osten', 'Norden', 'Süden', 'Westen'],
-                hint: 'Auf der Karte ist Osten rechts (im Uhrzeigersinn nach Norden).'
-            },
-            {
-                id: 'c_south',
-                dir: 'S',
-                q: (name) => `${name} möchte nach unten auf der Landkarte wandern. In welche Richtung geht es?`,
-                ans: 'Süden',
-                opts: ['Süden', 'Norden', 'Osten', 'Westen'],
-                hint: 'Süden liegt genau gegenüber von Norden.'
-            },
-            {
-                id: 'c_west',
-                dir: 'W',
-                q: (name) => `Am Abend geht die Sonne links auf der Karte unter. Welche Himmelsrichtung ist das?`,
-                ans: 'Westen',
-                opts: ['Westen', 'Norden', 'Osten', 'Süden'],
-                hint: 'Auf der Karte ist Westen links.'
-            }
+            { id: 'c_north', dir: 'N', q: (name) => `${name} schaut auf den Kompass. Wohin zeigt die rote Nadel nach oben?`, ans: 'Norden', opts: ['Norden', 'Osten', 'Süden', 'Westen'], hint: 'Oben auf der Karte ist Norden.' },
+            { id: 'c_east', dir: 'O', q: () => `Die Sonne geht am Morgen rechts auf der Karte auf. Welche Himmelsrichtung ist das?`, ans: 'Osten', opts: ['Osten', 'Norden', 'Süden', 'Westen'], hint: 'Auf der Karte ist Osten rechts.' },
+            { id: 'c_south', dir: 'S', q: (name) => `${name} möchte nach unten auf der Landkarte wandern. In welche Richtung geht es?`, ans: 'Süden', opts: ['Süden', 'Norden', 'Osten', 'Westen'], hint: 'Süden liegt genau gegenüber von Norden.' },
+            { id: 'c_west', dir: 'W', q: () => `Am Abend geht die Sonne links auf der Karte unter. Welche Himmelsrichtung ist das?`, ans: 'Westen', opts: ['Westen', 'Norden', 'Osten', 'Süden'], hint: 'Auf der Karte ist Westen links.' }
         ];
+		
+const REGION_BOUNDS = {
+    europe_central: { minLon: -10, maxLon: 26, minLat: 43, maxLat: 58, label: 'Mitteleuropa' },
+    europe_all:     { minLon: -12, maxLon: 36, minLat: 35, maxLat: 71, label: 'Europa' },
+    north_america:  { minLon: -135, maxLon: -55, minLat: 14, maxLat: 68, label: 'Nordamerika' },
+    south_america:  { minLon: -82, maxLon: -34, minLat: -55, maxLat: 13, label: 'Südamerika' },
+    oceania:        { minLon: 110, maxLon: 180, minLat: -48, maxLat: -9, label: 'Ozeanien' },
+    east_asia:      { minLon: 100, maxLon: 148, minLat: 20, maxLat: 48, label: 'Ostasien' },
+    africa_south:   { minLon: 10, maxLon: 42, minLat: -36, maxLat: 5, label: 'Südliches Afrika' }
+};
+
+const COUNTRY_REGION_KEY = {
+    DE: 'europe_central', FR: 'europe_central', NL: 'europe_central', BE: 'europe_central',
+    LU: 'europe_central', CH: 'europe_central', AT: 'europe_central', CZ: 'europe_central',
+    PL: 'europe_central', DK: 'europe_central', LI: 'europe_central',
+    PT: 'europe_all', ES: 'europe_all', IT: 'europe_all', GB: 'europe_all', IE: 'europe_all',
+    SE: 'europe_all', NO: 'europe_all', FI: 'europe_all', GR: 'europe_all', HR: 'europe_all',
+    BA: 'europe_all', UA: 'europe_all', TR: 'europe_all',
+    US: 'north_america', CA: 'north_america', MX: 'north_america',
+    BR: 'south_america', AR: 'south_america',
+    ZA: 'africa_south',
+    AU: 'oceania',
+    JP: 'east_asia', KR: 'east_asia'
+};
+
+function geometryToSvgPaths(geom, project) {
+    const rings = [];
+    const collect = (coords) => {
+        if (!Array.isArray(coords) || coords.length === 0) return;
+        if (typeof coords[0][0] === 'number') rings.push(coords);
+        else coords.forEach(collect);
+    };
+    if (geom?.type === 'Polygon') collect(geom.coordinates);
+    if (geom?.type === 'MultiPolygon') collect(geom.coordinates);
+
+    return rings.map(ring => {
+        const pts = ring.map(([lon, lat], i) => {
+            const [x, y] = project(lon, lat);
+            return `${i === 0 ? 'M' : 'L'}${x.toFixed(1)},${y.toFixed(1)}`;
+        });
+        return pts.join(' ') + ' Z';
+    }).join(' ');
+}
+
+function getGeometryCentroid(geom) {
+    const rings = [];
+    const collect = (coords) => {
+        if (!Array.isArray(coords) || coords.length === 0) return;
+        if (typeof coords[0][0] === 'number') rings.push(coords);
+        else coords.forEach(collect);
+    };
+    if (geom?.type === 'Polygon') collect(geom.coordinates);
+    if (geom?.type === 'MultiPolygon') collect(geom.coordinates);
+
+    let sumLon = 0, sumLat = 0, count = 0;
+    rings.forEach(ring => ring.forEach(([lon, lat]) => {
+        sumLon += lon;
+        sumLat += lat;
+        count++;
+    }));
+    return count > 0 ? [sumLon / count, sumLat / count] : null;
+}
+
+function buildContextMapSVG(country) {
+    if (!state.outlineFeatures || state.outlineFeatures.length === 0 || !country?.numericId) return '';
+
+    const targetGeom = state.outlineByNumericId.get(country.numericId);
+    if (!targetGeom) return '';
+
+    const regionKey = COUNTRY_REGION_KEY[country.code] || 'europe_all';
+    const bounds = REGION_BOUNDS[regionKey];
+    const w = 240;
+    const h = 136;
+    const pad = 6;
+
+    // Einfache Equirectangular-Projektion mit leichter Breitengrad-Korrektur für Europa
+    const latScale = regionKey.startsWith('europe') ? 1.28 : 1.05;
+    const spanLon = bounds.maxLon - bounds.minLon;
+    const spanLat = (bounds.maxLat - bounds.minLat) * latScale;
+    const scale = Math.min((w - pad * 2) / spanLon, (h - pad * 2) / spanLat);
+    const offsetX = (w - spanLon * scale) / 2;
+    const offsetY = (h - spanLat * scale) / 2;
+
+    const project = (lon, lat) => [
+        offsetX + (lon - bounds.minLon) * scale,
+        offsetY + (bounds.maxLat - lat) * latScale * scale
+    ];
+
+    const neighborPaths = [];
+    let targetPath = '';
+
+    for (const feat of state.outlineFeatures) {
+        const key = String(feat.id || '').padStart(3, '0');
+        const d = geometryToSvgPaths(feat.geometry, project);
+        if (!d) continue;
+        if (key === country.numericId) {
+            targetPath = d;
+        } else {
+            neighborPaths.push(`<path d="${d}" fill="#e2e8f0" stroke="#94a3b8" stroke-width="0.9" stroke-linejoin="round"/>`);
+        }
+    }
+
+    if (!targetPath) return '';
+
+    const centroid = getGeometryCentroid(targetGeom);
+    let markerHtml = '';
+    if (centroid) {
+        const [cx, cy] = project(centroid[0], centroid[1]);
+        markerHtml = `
+            <circle cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="6" fill="#ef4444" fill-opacity="0.35"/>
+            <circle cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="2.6" fill="#b91c1c" stroke="#ffffff" stroke-width="1"/>
+        `;
+    }
+
+    return `
+        <div class="relative inline-flex flex-col items-center">
+            <svg viewBox="0 0 ${w} ${h}" class="w-60 h-36 rounded-2xl bg-sky-50 border border-slate-200 shadow-xs">
+                ${neighborPaths.join('')}
+                <path d="${targetPath}" fill="#ef4444" stroke="#991b1b" stroke-width="1.6" stroke-linejoin="round"/>
+                ${markerHtml}
+            </svg>
+            <span class="mt-1 text-[11px] font-bold text-slate-500">${bounds.label}</span>
+        </div>
+    `;
+}
 
         const state = {
             allRawPokemon: [],
             activePool: [],
             pokemonMap: new Map(),
             poolMode: 'top250',
-            gameMode: 'mixed', // 'mixed' | 'compass' | 'world' | 'flags'
-            speechMode: 'off', // Standardmäßig komplett aus
+            gameMode: 'mixed',
+            speechMode: 'off',
+            lang: null,
+            countries: [],
+            outlineByNumericId: new Map(),
             currentPokemon: null,
             hitsOnCurrent: 0,
-            hitsNeeded: 3,
+            hitsNeeded: 5,
             mixedQueue: [],
             currentTask: null,
             recentTaskIds: [],
-            streak: 0,
             caughtIds: [],
+            caughtMetaById: {},
             showHint: false,
             isLocked: false
         };
@@ -573,6 +633,7 @@
         const STORAGE_CAUGHT_KEY = 'poke_geo_caught_v1';
         const STORAGE_MODE_KEY = 'poke_geo_mode_v1';
         const STORAGE_SPEECH_KEY = 'poke_geo_speech_v1';
+        const CACHE_COUNTRIES_KEY = 'poke_geo_restcountries_v1';
 
         const SoundFX = {
             ctx: null,
@@ -644,8 +705,186 @@
             return `https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/${id}.png`;
         }
 
+        function getPokemonManagerDeepLink(pokemonId, lang) {
+            const id = Number(pokemonId);
+            if (!Number.isFinite(id) || id <= 0) return 'pokemon_data_manager.html';
+            const params = new URLSearchParams({ pokemonId: String(id) });
+            if (lang === 'de' || lang === 'en') {
+                params.set('lang', lang);
+            }
+            return `pokemon_data_manager.html?${params.toString()}`;
+        }
+
+        function updateManagerLink() {
+            const link = document.getElementById('open-manager-link');
+            if (!link) return;
+            const profileId = window.PokemonPoolStore?.activeProfile?.id || '';
+            const pokemonId = state.currentPokemon?.id || '';
+            const params = new URLSearchParams();
+            if (pokemonId) params.set('pokemonId', String(pokemonId));
+            if (profileId) params.set('profile', String(profileId));
+            if (state.lang === 'de' || state.lang === 'en') params.set('lang', state.lang);
+            const qs = params.toString();
+            link.href = qs ? `pokemon_data_manager.html?${qs}` : 'pokemon_data_manager.html';
+        }
+
         function randInt(min, max) {
             return Math.floor(Math.random() * (max - min + 1)) + min;
+        }
+
+const REST_COUNTRIES_V5_API_KEY = 'rc_live_b39f41fc7b174f46a08585d9f4243be7'; // optional: falls du einen Key für api.restcountries.com/countries/v5 nutzt
+
+async function loadCountriesApiData() {
+    try {
+        const cachedRaw = localStorage.getItem(CACHE_COUNTRIES_KEY);
+        if (cachedRaw) {
+            const cached = JSON.parse(cachedRaw);
+            if (
+                cached &&
+                Array.isArray(cached.items) &&
+                cached.items.length >= 15 &&
+                (Date.now() - cached.ts) < 7 * 24 * 3600 * 1000
+            ) {
+                state.countries = cached.items;
+            }
+        }
+    } catch (e) {}
+
+    // 1. Optional: REST Countries v5 (nur wenn ein API-Key gesetzt ist)
+    if (state.countries.length === 0 && REST_COUNTRIES_V5_API_KEY) {
+        try {
+            const url = `https://api.restcountries.com/countries/v5?limit=100&response_fields=codes.alpha_2,codes.numeric,names.common,names.translations,capital,region`;
+            const res = await fetch(url, {
+                headers: { Authorization: `Bearer ${REST_COUNTRIES_V5_API_KEY}` }
+            });
+            if (res.ok) {
+                const payload = await res.json();
+                const rows = Array.isArray(payload?.data) ? payload.data : [];
+                const wanted = new Set(GEO_COUNTRY_CODES);
+                state.countries = rows
+                    .map(c => {
+                        const code = String(c?.codes?.alpha_2 || '').toUpperCase();
+                        if (!wanted.has(code)) return null;
+                        const name =
+                            COUNTRY_DE_OVERRIDES[code] ||
+                            c?.names?.translations?.deu?.common ||
+                            c?.names?.common ||
+                            code;
+                        const capital =
+                            CAPITAL_DE_OVERRIDES[code] ||
+                            (Array.isArray(c?.capital) ? c.capital[0] : c?.capital) ||
+                            '';
+                        return {
+                            code,
+                            numericId: String(c?.codes?.numeric || '').padStart(3, '0'),
+                            name,
+                            capital,
+                            flagUrl: `https://flagcdn.com/${code.toLowerCase()}.svg`,
+                            region: c?.region || ''
+                        };
+                    })
+                    .filter(Boolean);
+            }
+        } catch (err) {
+            console.warn('REST Countries v5 nicht erreichbar:', err);
+        }
+    }
+
+    // 2. Umrisse aus world-atlas laden (und als schlüsselfreie Basis für Flaggen + Namen nutzen)
+    if (typeof window.topojson !== 'undefined') {
+        try {
+            const res = await fetch('https://cdn.jsdelivr.net/npm/world-atlas@2/countries-50m.json');
+            if (res.ok) {
+                const topo = await res.json();
+                const geo = window.topojson.feature(topo, topo.objects.countries);
+                state.outlineByNumericId.clear();
+                (geo.features || []).forEach(feat => {
+                    const key = String(feat.id || '').padStart(3, '0');
+                    if (key && feat.geometry) state.outlineByNumericId.set(key, feat.geometry);
+                });
+state.outlineFeatures = geo.features || [];
+
+                if (state.countries.length === 0) {
+                    const ISO_NUM_TO_CODE = {
+                        '276': 'DE', '250': 'FR', '528': 'NL', '056': 'BE', '442': 'LU',
+                        '756': 'CH', '040': 'AT', '203': 'CZ', '616': 'PL', '208': 'DK',
+                        '620': 'PT', '724': 'ES', '380': 'IT', '826': 'GB', '372': 'IE',
+                        '752': 'SE', '578': 'NO', '246': 'FI', '300': 'GR', '191': 'HR',
+                        '070': 'BA', '804': 'UA', '792': 'TR', '840': 'US', '124': 'CA',
+                        '484': 'MX', '076': 'BR', '032': 'AR', '710': 'ZA', '036': 'AU',
+                        '392': 'JP', '410': 'KR', '438': 'LI'
+                    };
+                    const displayNames = typeof Intl.DisplayNames === 'function'
+                        ? new Intl.DisplayNames(['de'], { type: 'region' })
+                        : null;
+
+                    state.countries = Object.entries(ISO_NUM_TO_CODE)
+                        .filter(([numId]) => state.outlineByNumericId.has(numId))
+                        .map(([numId, code]) => ({
+                            code,
+                            numericId: numId,
+                            name: COUNTRY_DE_OVERRIDES[code] || displayNames?.of(code) || code,
+                            capital: CAPITAL_DE_OVERRIDES[code] || '',
+                            flagUrl: `https://flagcdn.com/${code.toLowerCase()}.svg`,
+                            region: ''
+                        }))
+                        .filter(c => c.capital);
+                }
+
+                try {
+                    if (state.countries.length > 0) {
+                        localStorage.setItem(CACHE_COUNTRIES_KEY, JSON.stringify({ ts: Date.now(), items: state.countries }));
+                    }
+                } catch (e) {}
+            }
+        } catch (err) {
+            console.warn('world-atlas Umrisse nicht erreichbar:', err);
+        }
+    }
+}
+
+        function buildOutlineSVG(country) {
+            const geom = country?.numericId ? state.outlineByNumericId.get(country.numericId) : null;
+            if (!geom) return '';
+
+            const rings = [];
+            const collect = (coords) => {
+                if (!Array.isArray(coords) || coords.length === 0) return;
+                if (typeof coords[0][0] === 'number') {
+                    rings.push(coords);
+                } else {
+                    coords.forEach(collect);
+                }
+            };
+            if (geom.type === 'Polygon') collect(geom.coordinates);
+            if (geom.type === 'MultiPolygon') collect(geom.coordinates);
+            if (rings.length === 0) return '';
+
+            let minLon = Infinity, maxLon = -Infinity, minLat = Infinity, maxLat = -Infinity;
+            rings.forEach(ring => ring.forEach(([lon, lat]) => {
+                if (lon < minLon) minLon = lon;
+                if (lon > maxLon) maxLon = lon;
+                if (lat < minLat) minLat = lat;
+                if (lat > maxLat) maxLat = lat;
+            }));
+
+            const spanLon = Math.max(maxLon - minLon, 0.5);
+            const spanLat = Math.max(maxLat - minLat, 0.5);
+            const pad = 12;
+            const w = 160, h = 104;
+            const scale = Math.min((w - pad * 2) / spanLon, (h - pad * 2) / spanLat);
+            const offsetX = (w - spanLon * scale) / 2;
+            const offsetY = (h - spanLat * scale) / 2;
+
+            const d = rings.map(ring => ring.map(([lon, lat], i) => {
+                const x = offsetX + (lon - minLon) * scale;
+                const y = offsetY + (maxLat - lat) * scale;
+                return `${i === 0 ? 'M' : 'L'}${x.toFixed(1)},${y.toFixed(1)}`;
+            }).join(' ') + ' Z').join(' ');
+
+            return `<svg viewBox="0 0 ${w} ${h}" class="w-36 h-24 rounded-xl bg-teal-50/90 border border-teal-200 p-1">
+                <path d="${d}" fill="#0d9488" fill-opacity="0.22" stroke="#0f766e" stroke-width="2.2" stroke-linejoin="round"/>
+            </svg>`;
         }
 
         async function loadPokemonPool() {
@@ -669,12 +908,18 @@
             }
 
             state.poolMode = mode;
-            state.allRawPokemon = rawList.map(p => ({
-                id: Number(p.id),
-                de: p.de || p.en || `Pokémon #${p.id}`,
-                en: p.en || p.de || '',
-                top250: p.top250 === true
-            }));
+            const favs = window.PokemonPoolStore?.getFavoritesById?.() || {};
+
+            state.allRawPokemon = rawList.map(p => {
+                const key = String(p.id);
+                const isTop = key in favs ? Boolean(favs[key]) : p.top250 === true;
+                return {
+                    id: Number(p.id),
+                    de: p.de || p.en || `Pokémon #${p.id}`,
+                    en: p.en || p.de || '',
+                    top250: isTop
+                };
+            });
 
             state.pokemonMap.clear();
             state.allRawPokemon.forEach(p => state.pokemonMap.set(p.id, p));
@@ -690,6 +935,8 @@
             if (countEl) countEl.textContent = `${state.allRawPokemon.length} Pokémon`;
 
             updateSettingsUI();
+            renderCaughtDexModal();
+            renderDrawerPokedex();
         }
 
         function spawnNewPokemon() {
@@ -699,9 +946,9 @@
             const pool = uncaught.length > 0 ? uncaught : state.activePool;
             state.currentPokemon = pool[randInt(0, pool.length - 1)];
             state.hitsOnCurrent = 0;
-            // Alle 3 Geografie-Formate pro Pokémon in gemischter Reihenfolge
             state.mixedQueue = ['compass', 'world', 'flags'].sort(() => Math.random() - 0.5);
             renderPokemonCard();
+            updateManagerLink();
         }
 
         function renderPokemonCard() {
@@ -729,9 +976,8 @@
             for (let i = 0; i < state.hitsNeeded; i++) {
                 const filled = i < state.hitsOnCurrent;
                 const ball = document.createElement('span');
-                ball.className = filled
-                    ? 'w-5 h-5 rounded-full border-2 border-slate-900 bg-gradient-to-b from-rose-500 from-45% via-slate-900 via-50% to-white to-55% scale-105 transition-transform'
-                    : 'w-5 h-5 rounded-full border-2 border-slate-300 bg-slate-100 transition-transform';
+                ball.className = filled ? 'scale-105 transition-transform inline-flex' : 'transition-transform inline-flex';
+                ball.innerHTML = renderPokeballIconHtml(filled, 'w-5 h-5');
                 container.appendChild(ball);
             }
         }
@@ -781,44 +1027,57 @@
                 options = [...tpl.opts].sort(() => Math.random() - 0.5);
                 hintText = tpl.hint;
             } else {
-                const flag = pickFresh(FLAGS_DATA);
-                const askCapital = Math.random() < 0.35;
-                categoryLabel = askCapital ? 'Länder & Hauptstädte' : 'Länder & Flaggen';
-                mediaHtml = flag.svg;
+                const countryPool = state.countries.filter(c => c.capital);
+                if (countryPool.length >= 4) {
+                    const country = pickFresh(countryPool.map(c => ({ ...c, id: `c_${c.code}` })));
+                    const mapSvg = buildContextMapSVG(country);
+                    const roll = Math.random();
 
-                if (askCapital) {
-                    const wrongCaps = FLAGS_DATA
-                        .filter(f => f.id !== flag.id)
-                        .sort(() => Math.random() - 0.5)
-                        .slice(0, 3)
-                        .map(f => f.capital);
-                    questionText = `Wie heißt die Hauptstadt von ${flag.name}?`;
-                    answer = flag.capital;
-                    options = [flag.capital, ...wrongCaps].sort(() => Math.random() - 0.5);
-                    hintText = `${flag.hint}`;
+                    if (roll < 0.40) {
+                        categoryLabel = 'Länder & Flaggen';
+                        mediaHtml = `<img src="${country.flagUrl}" alt="Flagge" class="w-28 h-20 rounded-xl border border-slate-200 shadow-xs object-cover bg-white">`;
+                        questionText = 'Zu welchem Land gehört diese Flagge?';
+                        answer = country.name;
+                        const distractors = countryPool.filter(c => c.code !== country.code).sort(() => Math.random() - 0.5).slice(0, 3).map(c => c.name);
+                        options = [answer, ...distractors].sort(() => Math.random() - 0.5);
+                        hintText = `Hauptstadt: ${country.capital} · Region: ${country.region || 'Welt'}`;
+                    } else if (roll < 0.75) {
+                        categoryLabel = 'Länder & Hauptstädte';
+                        mediaHtml = `<img src="${country.flagUrl}" alt="${country.name}" class="w-24 h-16 rounded-xl border border-slate-200 shadow-xs object-cover bg-white">`;
+                        questionText = `Wie heißt die Hauptstadt von ${country.name}?`;
+                        answer = country.capital;
+                        const distractors = countryPool.filter(c => c.code !== country.code && c.capital !== country.capital).sort(() => Math.random() - 0.5).slice(0, 3).map(c => c.capital);
+                        options = [answer, ...distractors].sort(() => Math.random() - 0.5);
+                        hintText = `Land: ${country.name} · Region: ${country.region || 'Welt'}`;
+                    } else if (mapSvg) {
+                        categoryLabel = 'Länderumrisse';
+                        mediaHtml = mapSvg;
+                        questionText = 'Welches Land hat diesen Umriss?';
+                        answer = country.name;
+                        const distractors = countryPool.filter(c => c.code !== country.code).sort(() => Math.random() - 0.5).slice(0, 3).map(c => c.name);
+                        options = [answer, ...distractors].sort(() => Math.random() - 0.5);
+                        hintText = `Hauptstadt: ${country.capital}`;
+                    } else {
+                        categoryLabel = 'Länder & Flaggen';
+                        mediaHtml = `<img src="${country.flagUrl}" alt="Flagge" class="w-28 h-20 rounded-xl border border-slate-200 shadow-xs object-cover bg-white">`;
+                        questionText = 'Zu welchem Land gehört diese Flagge?';
+                        answer = country.name;
+                        const distractors = countryPool.filter(c => c.code !== country.code).sort(() => Math.random() - 0.5).slice(0, 3).map(c => c.name);
+                        options = [answer, ...distractors].sort(() => Math.random() - 0.5);
+                        hintText = `Hauptstadt: ${country.capital}`;
+                    }
                 } else {
-                    const wrongNames = FLAGS_DATA
-                        .filter(f => f.id !== flag.id)
-                        .sort(() => Math.random() - 0.5)
-                        .slice(0, 3)
-                        .map(f => f.name);
-                    questionText = `Zu welchem Land gehört diese Flagge?`;
-                    answer = flag.name;
-                    options = [flag.name, ...wrongNames].sort(() => Math.random() - 0.5);
-                    hintText = flag.hint;
+                    const tpl = pickFresh(WORLD_QUESTIONS);
+                    categoryLabel = 'Kontinente & Lebensräume';
+                    mediaHtml = `<div class="w-20 h-20 rounded-2xl bg-white border border-slate-200 flex items-center justify-center text-5xl shadow-xs">${tpl.badge}</div>`;
+                    questionText = tpl.q(p.de);
+                    answer = tpl.ans;
+                    options = [...tpl.opts].sort(() => Math.random() - 0.5);
+                    hintText = tpl.hint;
                 }
             }
 
-            state.currentTask = {
-                mode,
-                categoryLabel,
-                mediaHtml,
-                questionText,
-                answer,
-                options,
-                hintText
-            };
-
+            state.currentTask = { mode, categoryLabel, mediaHtml, questionText, answer, options, hintText };
             state.showHint = false;
             renderTask();
 
@@ -865,12 +1124,10 @@
 
             if (chosen === correct) {
                 state.isLocked = true;
-                state.streak++;
                 state.hitsOnCurrent++;
                 if (Array.isArray(state.mixedQueue) && state.mixedQueue.length > 0) {
                     state.mixedQueue.shift();
                 }
-                document.getElementById('streak-display').textContent = state.streak;
 
                 btn.className = 'answer-btn tactile-btn-correct font-display text-base sm:text-lg font-extrabold py-4 sm:py-5 px-3 rounded-2xl bg-emerald-600 text-white border-2 border-emerald-700 leading-tight';
                 renderCatchBalls();
@@ -889,7 +1146,7 @@
                         state.isLocked = false;
                         spawnNewPokemon();
                         generateGeoTask();
-                        statusText.textContent = 'Löse 3 Geografie-Aufgaben für den Ball.';
+                        statusText.textContent = '';
                     }, 1500);
                 } else {
                     SoundFX.play('hit');
@@ -905,9 +1162,6 @@
                 }
             } else {
                 SoundFX.play('wrong');
-                state.streak = 0;
-                document.getElementById('streak-display').textContent = '0';
-
                 btn.disabled = true;
                 btn.className = 'answer-btn tactile-btn-wrong font-display text-base sm:text-lg font-extrabold py-4 sm:py-5 px-3 rounded-2xl bg-rose-50 text-rose-400 border-2 border-rose-200 cursor-not-allowed leading-tight';
 
@@ -918,6 +1172,17 @@
                     state.showHint = true;
                     document.getElementById('hint-box').classList.remove('hidden');
                 }
+            }
+        }
+
+        function syncCaughtFromStore() {
+            const storeCaught = window.PokemonPoolStore?.caughtById;
+            if (storeCaught && typeof storeCaught === 'object') {
+                state.caughtMetaById = { ...storeCaught };
+                state.caughtIds = Object.keys(storeCaught)
+                    .map(Number)
+                    .filter(id => Number.isFinite(id) && id > 0);
+                updateCaughtUI();
             }
         }
 
@@ -938,24 +1203,79 @@
                 }
             } catch (e) {}
 
+            syncCaughtFromStore();
             updateCaughtUI();
             updateSettingsUI();
         }
 
         function saveCaughtPokemon(id) {
-            if (!state.caughtIds.includes(id)) {
-                state.caughtIds.push(id);
+            const numId = Number(id);
+            if (!state.caughtIds.includes(numId)) {
+                state.caughtIds.push(numId);
                 try {
                     localStorage.setItem(STORAGE_CAUGHT_KEY, JSON.stringify(state.caughtIds));
                 } catch (e) {}
             }
+            if (window.PokemonPoolStore && typeof window.PokemonPoolStore.recordCaught === 'function') {
+                window.PokemonPoolStore.recordCaught(numId, `geo_${state.gameMode}`);
+            }
             updateCaughtUI();
         }
 
+        function renderPokeballButtons() {
+            const headerBall = document.getElementById('header-pokeball-icon');
+            const modalBall = document.getElementById('modal-pokeball-icon');
+            const hasCaught = state.caughtIds.length > 0;
+            if (headerBall) headerBall.innerHTML = renderPokeballIconHtml(hasCaught, 'w-5 h-5');
+            if (modalBall) modalBall.innerHTML = renderPokeballIconHtml(hasCaught, 'w-7 h-7');
+        }
+
         function updateCaughtUI() {
-            document.getElementById('caught-count-display').textContent = state.caughtIds.length;
-            document.getElementById('drawer-caught-count').textContent = state.caughtIds.length;
+            const count = state.caughtIds.length;
+            document.getElementById('caught-count-display').textContent = count;
+            document.getElementById('drawer-caught-count').textContent = count;
+            document.getElementById('modal-caught-count').textContent = count;
+            renderPokeballButtons();
+            renderCaughtDexModal();
             renderDrawerPokedex();
+        }
+
+        function renderCaughtDexModal() {
+            const grid = document.getElementById('caught-dex-grid');
+            if (!grid) return;
+
+            if (state.caughtIds.length === 0) {
+                grid.innerHTML = `
+                    <div class="col-span-full py-12 px-6 text-center bg-slate-50 rounded-3xl border border-dashed border-slate-300">
+                        <div class="flex justify-center mb-3">${renderPokeballIconHtml(false, 'w-12 h-12')}</div>
+                        <p class="text-base sm:text-lg font-extrabold text-slate-700">Noch keine Pokémon gefangen</p>
+                        <p class="text-sm font-medium text-slate-500 mt-1">Löse Geografie-Aufgaben, um Pokémon zu fangen – hier kannst du sie im Lexikon öffnen.</p>
+                    </div>
+                `;
+                return;
+            }
+
+            const sortedIds = [...new Set(state.caughtIds)].sort((a, b) => a - b);
+            grid.innerHTML = sortedIds.map(id => {
+                const p = state.pokemonMap.get(id) || { id, de: `#${id}` };
+                const meta = state.caughtMetaById[id];
+                const countBadge = meta && meta.count > 1
+                    ? `<span class="text-[11px] font-black text-amber-800 bg-amber-100 px-2 py-0.5 rounded-full">×${meta.count}</span>`
+                    : '';
+                const href = getPokemonManagerDeepLink(id, state.lang);
+
+                return `
+                    <a href="${href}" title="${p.de} im Lexikon öffnen" class="group bg-slate-50 hover:bg-teal-50/80 rounded-2xl border-2 border-slate-200/80 hover:border-teal-400 p-3.5 flex flex-col items-center text-center transition active:scale-95">
+                        <div class="w-full flex items-center justify-between mb-1">
+                            <span class="text-[11px] font-extrabold text-slate-400">#${String(id).padStart(3, '0')}</span>
+                            ${countBadge || renderPokeballIconHtml(true, 'w-4 h-4')}
+                        </div>
+                        <img src="${getPokemonImageUrl(id)}" onerror="this.src='${getPokemonSpriteFallbackUrl(id)}'" alt="${p.de}" class="w-20 h-20 sm:w-24 sm:h-24 object-contain group-hover:scale-105 transition-transform">
+                        <span class="text-sm sm:text-base font-extrabold text-slate-900 truncate w-full mt-1.5">${p.de}</span>
+                        <span class="mt-1.5 text-[11px] font-extrabold text-teal-700 group-hover:underline">Lexikon ➔</span>
+                    </a>
+                `;
+            }).join('');
         }
 
         function renderDrawerPokedex() {
@@ -967,14 +1287,21 @@
                 return;
             }
 
-            const sortedIds = [...state.caughtIds].sort((a, b) => a - b);
+            const sortedIds = [...new Set(state.caughtIds)].sort((a, b) => a - b);
             grid.innerHTML = sortedIds.map(id => {
                 const p = state.pokemonMap.get(id) || { id, de: `#${id}` };
+                const meta = state.caughtMetaById[id];
+                const countBadge = meta && meta.count > 1
+                    ? `<span class="text-[10px] font-black text-amber-700 bg-amber-100 px-1.5 rounded-full">×${meta.count}</span>`
+                    : '';
+                const href = getPokemonManagerDeepLink(id, state.lang);
+
                 return `
-                    <div class="bg-slate-50 rounded-xl border border-slate-200/80 p-2 flex flex-col items-center text-center">
-                        <img src="${getPokemonImageUrl(p.id)}" onerror="this.src='${getPokemonSpriteFallbackUrl(p.id)}'" alt="${p.de}" class="w-14 h-14 object-contain">
+                    <a href="${href}" data-open-manager-id="${id}" title="${p.de} im Lexikon öffnen" class="bg-slate-50 hover:bg-teal-50 rounded-xl border border-slate-200/80 hover:border-teal-300 p-2 flex flex-col items-center text-center transition active:scale-95">
+                        <img src="${getPokemonImageUrl(id)}" onerror="this.src='${getPokemonSpriteFallbackUrl(id)}'" alt="${p.de}" class="w-14 h-14 object-contain">
                         <span class="text-[11px] font-bold text-slate-800 truncate w-full mt-1">${p.de}</span>
-                    </div>
+                        ${countBadge}
+                    </a>
                 `;
             }).join('');
         }
@@ -984,11 +1311,11 @@
                 mixed: 'Mix',
                 compass: 'Kompass',
                 world: 'Welt',
-                flags: 'Flaggen'
+                flags: 'Länder'
             };
             const pill = document.getElementById('active-mode-pill');
             if (pill) {
-                pill.textContent = `${modeNames[state.gameMode]} · ${state.poolMode === 'top250' ? 'Top 250' : 'Alle'}`;
+                pill.textContent = `${modeNames[state.gameMode]} · ${state.poolMode === 'top250' ? 'Favoriten' : 'Alle'}`;
             }
 
             document.querySelectorAll('.mode-btn').forEach(btn => {
@@ -1018,7 +1345,22 @@
             });
         }
 
+        function openCaughtDexModal() {
+            updateManagerLink();
+            renderCaughtDexModal();
+            const modal = document.getElementById('caught-dex-modal');
+            modal.classList.remove('hidden');
+            requestAnimationFrame(() => modal.classList.remove('opacity-0'));
+        }
+
+        function closeCaughtDexModal() {
+            const modal = document.getElementById('caught-dex-modal');
+            modal.classList.add('opacity-0');
+            setTimeout(() => modal.classList.add('hidden'), 220);
+        }
+
         function openDrawer() {
+            updateManagerLink();
             renderDrawerPokedex();
             const backdrop = document.getElementById('drawer-backdrop');
             const drawer = document.getElementById('side-drawer');
@@ -1041,14 +1383,26 @@
         }
 
         function initEvents() {
+            document.getElementById('open-dex-btn').addEventListener('click', openCaughtDexModal);
+            document.getElementById('close-dex-modal-btn').addEventListener('click', closeCaughtDexModal);
+            document.getElementById('caught-dex-modal').addEventListener('click', (e) => {
+                if (e.target === e.currentTarget) closeCaughtDexModal();
+            });
+
             document.getElementById('open-drawer-btn').addEventListener('click', openDrawer);
-            document.getElementById('open-dex-btn').addEventListener('click', openDrawer);
             document.getElementById('close-drawer-btn').addEventListener('click', closeDrawer);
             document.getElementById('done-drawer-btn').addEventListener('click', closeDrawer);
             document.getElementById('drawer-backdrop').addEventListener('click', closeDrawer);
 
             document.addEventListener('keydown', (e) => {
-                if (e.key === 'Escape') closeDrawer();
+                if (e.key === 'Escape') {
+                    const modal = document.getElementById('caught-dex-modal');
+                    if (modal && !modal.classList.contains('hidden')) {
+                        closeCaughtDexModal();
+                    } else {
+                        closeDrawer();
+                    }
+                }
             });
 
             document.querySelectorAll('.mode-btn').forEach(btn => {
@@ -1115,29 +1469,48 @@
             });
             document.getElementById('confirm-reset-btn').addEventListener('click', () => {
                 state.caughtIds = [];
+                state.caughtMetaById = {};
+                if (window.PokemonPoolStore) {
+                    window.PokemonPoolStore.caughtById = {};
+                    const pid = window.PokemonPoolStore.activeProfile?.id;
+                    if (pid) {
+                        try { localStorage.removeItem(window.PokemonPoolStore.CAUGHT_CACHE_PREFIX + pid); } catch (e) {}
+                    }
+                }
                 try { localStorage.removeItem(STORAGE_CAUGHT_KEY); } catch (e) {}
                 updateCaughtUI();
                 document.getElementById('reset-confirm-box').classList.add('hidden');
             });
 
-            window.addEventListener('pokemonPoolChanged', async () => {
+            const refreshFromStore = async () => {
+                syncCaughtFromStore();
                 await loadPokemonPool();
+                updateManagerLink();
                 if (state.currentPokemon && !state.activePool.some(p => p.id === state.currentPokemon.id)) {
                     spawnNewPokemon();
                     generateGeoTask();
                 } else {
                     renderPokemonCard();
                 }
-            });
+            };
+
+            window.addEventListener('pokemonProfileReady', refreshFromStore);
+            window.addEventListener('pokemonProfileChanged', refreshFromStore);
+            window.addEventListener('pokemonFavoritesChanged', refreshFromStore);
+            window.addEventListener('pokemonCaughtUpdated', syncCaughtFromStore);
+            window.addEventListener('pokemonPoolChanged', refreshFromStore);
         }
 
         window.addEventListener('DOMContentLoaded', async () => {
+            const urlLang = new URLSearchParams(window.location.search).get('lang');
+            if (urlLang === 'de' || urlLang === 'en') state.lang = urlLang;
+
             if ('speechSynthesis' in window) {
                 window.speechSynthesis.getVoices();
             }
             loadSavedProgress();
             initEvents();
-            await loadPokemonPool();
+            await Promise.all([loadPokemonPool(), loadCountriesApiData()]);
             spawnNewPokemon();
             generateGeoTask();
         });
