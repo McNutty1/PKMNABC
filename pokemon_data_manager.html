@@ -24,10 +24,10 @@
     <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32x32.png">
     <link rel="icon" type="image/png" sizes="16x16" href="icons/favicon-16x16.png">
     <link rel="shortcut icon" href="icons/favicon.ico" type="image/x-icon">
-	<link rel="manifest" href="/manifest.json">
-	<meta name="theme-color" content="#0f172a">	
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="nav.js"></script>	
+    <link rel="manifest" href="/manifest.json">
+    <meta name="theme-color" content="#0f172a">
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="nav.js"></script>
     <style>
         body {
             font-family: 'Inter', sans-serif;
@@ -138,12 +138,16 @@
                             <button id="modal-sound-btn" type="button" class="px-3.5 py-1.5 rounded-xl bg-blue-50 hover:bg-blue-100 text-blue-900 border border-blue-200 text-sm sm:text-base font-bold transition cursor-pointer" title="Nach diesem Anlaut filtern">
                                 [b]
                             </button>
+                            <!-- Fang-Status Badge im Modal -->
+                            <span id="modal-caught-badge" class="hidden px-3 py-1.5 rounded-xl bg-emerald-50 text-emerald-800 border border-emerald-200 text-sm font-bold items-center gap-1.5">
+                                <span class="w-3 h-3 rounded-full bg-rose-500 border border-slate-900 shrink-0"></span>
+                                <span id="modal-caught-text">Gefangen</span>
+                            </span>
                             <!-- PokéAPI Farbe-Badge (klickbar zum Filtern) -->
                             <button id="modal-color-btn" type="button" class="hidden px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-200 text-sm font-semibold items-center gap-2 transition cursor-pointer" title="Nach dieser Farbe filtern">
                                 <span id="modal-color-dot" class="w-3.5 h-3.5 rounded-full border border-black/20 shrink-0"></span>
                                 <span id="modal-color-label">Grün</span>
                             </button>
-                            <!-- Körperform als kompaktes Symbol-Badge neben Anlaut & Farbe (klickbar zum Filtern) -->
                             <!-- Körperform als kompaktes Badge neben Anlaut & Farbe (klickbar zum Filtern) -->
                             <button id="modal-meta-shape-wrap" type="button" class="hidden px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-indigo-50 text-slate-800 border border-slate-200 hover:border-indigo-300 text-sm font-semibold items-center gap-1.5 transition cursor-pointer" title="Nach dieser Körperform filtern">
                                 <span id="modal-meta-shape" class="truncate">–</span>
@@ -466,7 +470,7 @@
     <!-- Fixierte, kindgerechte & Tablet-optimierte Steuerungsleiste -->
     <header class="bg-white border-b border-slate-200 sticky top-0 z-30 shadow-2xs">
         <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3 space-y-3">
-            <!-- Zeile 1: Titel, Live-Zähler & FlyOver-Button -->
+            <!-- Zeile 1: Titel & Live-Zähler links | Reset, Sprache & Filter oben rechts -->
             <div class="flex items-center justify-between gap-3">
                 <div class="flex items-center gap-3 min-w-0">
                     <span class="w-10 h-10 rounded-xl bg-slate-900 text-amber-400 font-bold text-lg flex items-center justify-center shrink-0">
@@ -474,16 +478,31 @@
                     </span>
                     <div class="min-w-0">
                         <h1 class="text-base sm:text-xl font-bold text-slate-900 leading-tight truncate">Pokémon Liste</h1>
-                        <div class="flex items-center gap-3 text-xs sm:text-sm text-slate-500">
+                        <div class="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-xs sm:text-sm text-slate-500">
                             <span>Gesamt: <strong id="stat-total" class="text-slate-900 tabular-nums">0</strong></span>
                             <span>⭐ <strong id="stat-top250" class="text-amber-600 tabular-nums">0</strong></span>
+                            <span title="Gefangene Pokémon im aktiven Profil">🔴 <strong id="stat-caught" class="text-rose-600 tabular-nums">0</strong></span>
                             <span id="stat-changed-wrap" class="hidden">Geändert: <strong id="stat-changed" class="text-blue-600 tabular-nums">0</strong></span>
                         </div>
                     </div>
                 </div>
+
+                <!-- Buttons oben rechts: Filter zurücksetzen, DE/EN Schalter & FlyOver-Menü -->
+                <div class="flex items-center gap-2 shrink-0">
+                    <button id="btn-reset-all-filters" type="button" title="Alle Filter zurücksetzen" class="hidden px-3.5 py-2.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 font-semibold text-sm items-center gap-1.5 transition cursor-pointer">
+                        <span>↺</span>
+                    </button>
+                    <button id="btn-lang-toggle" type="button" title="Sprache umschalten (DE / EN)" class="px-3 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-900 border border-slate-300 font-bold text-lg leading-none transition cursor-pointer">
+                        🇩🇪
+                    </button>
+                    <button id="btn-open-flyover" type="button" class="px-4 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-semibold text-sm flex items-center gap-2 transition cursor-pointer shadow-xs">
+                        <span>☰</span>
+                        <span id="active-sound-badge" class="hidden px-2 py-0.5 rounded-full bg-amber-400 text-slate-950 text-xs font-bold">0</span>
+                    </button>
+                </div>
             </div>
 
-            <!-- Zeile 2: Große Suchleiste + ⭐/🌐 Filter -->
+            <!-- Zeile 2: Suchleiste + ⭐/🌐/🔴 Filter (gleiche Breite wie der Rest innerhalb von max-w-7xl) -->
             <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5">
                 <div class="relative flex-1">
                     <input id="search-input" type="text" placeholder="Name oder Nummer eingeben..." class="w-full pl-11 pr-11 py-3 rounded-2xl bg-slate-50 border-2 border-slate-200 text-base sm:text-lg font-medium focus:bg-white focus:outline-none focus:border-blue-500 transition">
@@ -493,27 +512,15 @@
                     </button>
                 </div>
 
-                <!-- ⭐ / 🌐 Status-Filter -->
+                <!-- ⭐ / 🌐 / 🔴 Status-Filter -->
                 <select id="filter-top250" aria-label="Status filtern" class="bg-white border-2 border-slate-200 text-slate-800 text-sm sm:text-base font-semibold rounded-2xl px-4 py-3 focus:outline-none focus:border-blue-500 cursor-pointer shrink-0">
                     <option value="all">Alle (⭐ &amp; 🌐)</option>
                     <option value="top250">Nur ⭐ Favoriten</option>
                     <option value="not-top250">Nur 🌐 Andere</option>
+                    <option value="caught">Nur 🔴 Gefangene</option>
+                    <option value="uncaught">Nur Nicht gefangene</option>
                     <option value="changed">Nur Geänderte</option>
                 </select>
-            </div>
-
-            <!-- Buttons rechts: Filter zurücksetzen, DE/EN Schalter & FlyOver-Menü -->
-            <div class="flex items-center gap-2 shrink-0">
-                <button id="btn-reset-all-filters" type="button" title="Alle Filter zurücksetzen" class="hidden px-3.5 py-2.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 font-semibold text-sm items-center gap-1.5 transition cursor-pointer">
-                    <span>↺</span>
-                </button>
-                <button id="btn-lang-toggle" type="button" title="Sprache umschalten (DE / EN)" class="px-3 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-900 border border-slate-300 font-bold text-lg leading-none transition cursor-pointer">
-                    🇩🇪
-                </button>
-                <button id="btn-open-flyover" type="button" class="px-4 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-semibold text-sm flex items-center gap-2 transition cursor-pointer shadow-xs">
-                    <span>☰</span>
-                    <span id="active-sound-badge" class="hidden px-2 py-0.5 rounded-full bg-amber-400 text-slate-950 text-xs font-bold">0</span>
-                </button>
             </div>
         </div>
     </header>
@@ -538,7 +545,6 @@
 
     <script>
         // Konfigurierbares Standard-Spiel für Pokédex-Texte, Attacken & Fundorte
-        // Mögliche Werte z. B.: 'ver-sword-shield', 'ver-scarlet-violet', 'ver-legends-arceus', 'ver-brilliant-diamond-shining-pearl', 'ver-x-y'
         const DEFAULT_GAME_VERSION_KEY = 'ver-sword-shield';
 
         // Kleiner Fallback, falls data/pokemon_data.js im Preview nicht direkt erreichbar ist
@@ -589,7 +595,6 @@
             "armor":     { de: "Gepanzert",       en: "Armor",     icon: "🛡️" }
         };
 
-        // Deutsche & englische Labels für Generationen, Lebensräume & Schadensklassen
         const GEN_LABELS = {
             "generation-i":    { de: "Gen I · Kanto",   en: "Gen I · Kanto" },
             "generation-ii":   { de: "Gen II · Johto",  en: "Gen II · Johto" },
@@ -620,7 +625,6 @@
             status:   { de: "Status",   en: "Status" }
         };
 
-        // Deutsche & englische Labels für PokéAPI Fangmethoden (encounter_method)
         const ENCOUNTER_METHOD_LABELS = {
             "walk":                { de: "Hohes Gras / Laufen", en: "Walking / Grass" },
             "old-rod":             { de: "Angel",               en: "Old Rod" },
@@ -655,7 +659,6 @@
             "bubbling-spots":      { de: "Blasen im Wasser",    en: "Bubbling Spots" }
         };
 
-        // Mapping von Sprite-Set-Keys zu einzelnen PokéAPI version Namen (für Encounters)
         const SPRITE_KEY_TO_VERSIONS = {
             'ver-red-green-japan': ['red', 'green'],
             'ver-red-blue': ['red', 'blue'],
@@ -682,7 +685,6 @@
             'ver-legends-za': ['legends-z-a']
         };
 
-        // Bezeichnungen & Farben für Basis-Statuswerte
         const STAT_META = {
             hp:                { de: "KP",          en: "HP",       color: "#22c55e" },
             attack:            { de: "Angriff",     en: "Attack",   color: "#f97316" },
@@ -692,7 +694,6 @@
             speed:             { de: "Initiative",  en: "Speed",    color: "#ec4899" }
         };
 
-        // Lernmethoden-Labels für Attacken
         const LEARN_METHOD_META = {
             "level-up": { de: "Level-up",  en: "Level-up" },
             "machine":  { de: "TM / VM",   en: "TM / HM" },
@@ -700,7 +701,6 @@
             "tutor":    { de: "Tutor",     en: "Tutor" }
         };
 
-        // Deutsche & englische Typ-Namen & offizielle PokéWiki Hex-Farben
         const TYPE_META = {
             normal:   { de: "Normal",   en: "Normal",   bg: "#a8a878", text: "text-white" },
             fire:     { de: "Feuer",    en: "Fire",     bg: "#f08030", text: "text-white" },
@@ -743,7 +743,6 @@
             fairy:    { fighting: 0.5, poison: 2, bug: 0.5, dragon: 0, dark: 0.5, steel: 2 }
         };
 
-        // Offizielle PokéWiki PLA-Typ-Symbole (mit Fallback auf Inline-SVG)
         const POKEWIKI_TYPE_ICONS = {
             normal:   "https://www.pokewiki.de/images/8/85/Typ-Icon_Normal_%28Symbol%29_PLA.png",
             fire:     "https://www.pokewiki.de/images/f/f0/Typ-Icon_Feuer_%28Symbol%29_PLA.png",
@@ -765,7 +764,6 @@
             fairy:    "https://www.pokewiki.de/images/6/6c/Typ-Icon_Fee_%28Symbol%29_PLA.png"
         };
 
-        // Kompakte Inline-SVG-Symbole als Fallback
         const TYPE_ICON_PATHS = {
             normal:   '<circle cx="12" cy="12" r="7" fill="none" stroke="currentColor" stroke-width="2.6"/><circle cx="12" cy="12" r="3" fill="currentColor"/>',
             fighting: '<path fill="currentColor" d="M7 11V7a1.5 1.5 0 013 0v3h1V6a1.5 1.5 0 013 0v4h1V7a1.5 1.5 0 013 0v6c0 3.5-2.5 6-6 6s-6-2.5-6-6v-2a1 1 0 011-1h0z"/>',
@@ -786,6 +784,25 @@
             dark:     '<path fill="currentColor" d="M15.5 4.5A8 8 0 1019.5 16a6.2 6.2 0 11-4-11.5z"/>',
             fairy:    '<path fill="currentColor" d="M12 11c-2.5-4.5-6.5-5.5-8-3-1.5 2.5 1 6 5 6.5-2 1.5-2.5 4-1 5.5 1.5 1.5 3.5 0 4-2 .5 2 2.5 3.5 4 2 1.5-1.5 1-4-1-5.5 4-.5 6.5-4 5-6.5-1.5-2.5-5.5-1.5-8 3z"/>'
         };
+
+        // Helfer für PokemonPoolStore (nav.js): Favoriten & Fangstatus
+        function getStoreFavoritesMap() {
+            if (window.PokemonPoolStore && typeof window.PokemonPoolStore.getFavoritesById === 'function') {
+                return window.PokemonPoolStore.getFavoritesById() || {};
+            }
+            return {};
+        }
+
+function getStoreCaughtEntry(id) {
+    const store = window.PokemonPoolStore;
+    const map = store && store.caughtById;
+    if (!map || typeof map !== 'object') return null;
+    return map[id] || map[String(id)] || null;
+}
+
+        function isPokemonCaught(id) {
+            return Boolean(getStoreCaughtEntry(id));
+        }
 
         function getTypeIconSvg(typeKey, sizeClass = 'w-5 h-5') {
             const path = TYPE_ICON_PATHS[typeKey] || '<circle cx="12" cy="12" r="6" fill="currentColor"/>';
@@ -1000,7 +1017,7 @@
                 state.apiCache.abilitiesListLoaded = true;
                 buildAbilityFilterDropdown();
             } catch (e) {
-                // Fallback: Liste bleibt mit bereits gecachten Fähigkeiten
+                // Fallback
             }
         }
 
@@ -1120,9 +1137,7 @@
             const select = document.getElementById('filter-type');
             if (select) select.value = state.filters.type;
             const resetBtn = document.getElementById('btn-type-reset');
-            if (resetBtn) {
-                resetBtn.classList.toggle('hidden', state.filters.type === 'all');
-            }
+            if (resetBtn) resetBtn.classList.toggle('hidden', state.filters.type === 'all');
             updateFilterBadge();
             applyFilters();
         }
@@ -1186,7 +1201,6 @@
                     state.apiCache.abilityMembers.set(state.filters.ability, ids);
                     state.apiCache.abilityDetails.set(state.filters.ability, data);
 
-                    // Namen gleich cachen
                     const deName = (data.names || []).find(n => n.language?.name === 'de')?.name;
                     const enName = (data.names || []).find(n => n.language?.name === 'en')?.name;
                     if (deName) state.apiCache.abilityNames.set(`${state.filters.ability}:de`, deName);
@@ -1236,7 +1250,6 @@
             applyFilters();
         }
 
-        // Lädt einmalig is_legendary, is_mythical & is_baby für alle Pokémon (mit Caching)
         async function ensureSpeciesFlagsLoaded() {
             if (state.apiCache.speciesFlagsLoaded) return;
             if (state.apiCache.speciesFlagsPromise) return state.apiCache.speciesFlagsPromise;
@@ -1269,7 +1282,7 @@
                                     is_baby: Boolean(sp.is_baby)
                                 });
                             } catch (e) {
-                                // Einzelne Fehler überspringen
+                                // Überspringen
                             }
                         }));
                     }
@@ -1561,7 +1574,6 @@
         function renderModalSpeciesExtras(species, apiData) {
             const isEn = state.lang === 'en';
 
-            // 1. Kategorie / Genus unter dem Namen
             const genusEl = document.getElementById('modal-genus');
             if (genusEl) {
                 const genusEntry = (species?.genera || []).find(g => g.language?.name === state.lang)
@@ -1574,7 +1586,6 @@
                 }
             }
 
-            // 2. Besondere Status-Badges (Legendär, Mysteriös, Baby) – klickbar zum Filtern
             const statusWrap = document.getElementById('modal-status-badges');
             if (statusWrap) {
                 const badges = [];
@@ -1599,7 +1610,6 @@
                 });
             }
 
-            // 3. Größe, Gewicht, Generation, Lebensraum, Körperform (species.shape)
             const quickMeta = document.getElementById('modal-quick-meta');
             if (quickMeta) {
                 const heightM = apiData?.height != null ? (apiData.height / 10).toFixed(1).replace('.', isEn ? '.' : ',') + ' m' : '–';
@@ -1648,7 +1658,6 @@
                 quickMeta.classList.remove('hidden');
             }
 
-            // 4. Fangrate & Basis-Freundschaft
             const chWrap = document.getElementById('modal-catch-happiness');
             if (chWrap && species) {
                 const cap = Number(species.capture_rate);
@@ -1775,7 +1784,6 @@
             section.classList.remove('hidden');
         }
 
-        // Mapping von Sprite-Set-Keys zu PokéAPI version_group Namen
         const SPRITE_KEY_TO_VERSION_GROUP = {
             'ver-red-green-japan': 'red-blue',
             'ver-red-blue': 'red-blue',
@@ -1811,14 +1819,12 @@
                 });
             });
 
-            // Bei allgemeinen Artworks (official-artwork, home, etc.) das konfigurierte Standard-Spiel nutzen
             const effectiveKey = SPRITE_KEY_TO_VERSION_GROUP[setKey] ? setKey : DEFAULT_GAME_VERSION_KEY;
             const preferred = SPRITE_KEY_TO_VERSION_GROUP[effectiveKey];
             if (preferred && availableGroups.has(preferred)) {
                 return preferred;
             }
 
-            // Fallback: Standard-Spiel bevorzugen, danach neuste verfügbare Edition
             const defaultGroup = SPRITE_KEY_TO_VERSION_GROUP[DEFAULT_GAME_VERSION_KEY];
             const fallbackOrder = [
                 defaultGroup,
@@ -1858,7 +1864,6 @@
                 : (matchedKey && SPRITE_SET_META_MAP.get(matchedKey)?.label) || formatSlugLabel(versionGroup);
             badge.textContent = badgeLabel;
 
-            // Attacken nach Lernmethode gruppieren
             const byMethod = new Map();
             moves.forEach(m => {
                 const detail = (m.version_group_details || []).find(vgd => vgd.version_group?.name === versionGroup);
@@ -1940,7 +1945,6 @@
 
             section.classList.remove('hidden');
 
-            // Bei Deutsch (oder Englisch) fehlende lokalisierte Attackennamen aus der PokéAPI nachladen
             const missingMoves = list.filter(item => !state.apiCache.moveNames.has(`${item.slug}:${state.lang}`));
             if (missingMoves.length > 0 && state.lang === 'de') {
                 Promise.all(missingMoves.map(item => getLocalizedMoveName(item.slug, item.url))).then(() => {
@@ -1974,7 +1978,35 @@
         }
 
         function isStarred(poke) {
-            return poke && poke.top250 === true;
+            if (!poke) return false;
+            const favs = getStoreFavoritesMap();
+            const key = String(poke.id);
+            if (Object.prototype.hasOwnProperty.call(favs, key)) {
+                return Boolean(favs[key]);
+            }
+            return poke.top250 === true;
+        }
+
+        function syncFavoritesFromStore() {
+            const favs = getStoreFavoritesMap();
+            state.data.forEach(p => {
+                const key = String(p.id);
+                if (Object.prototype.hasOwnProperty.call(favs, key)) {
+                    p.top250 = Boolean(favs[key]);
+                } else {
+                    const orig = state.originalData.find(o => o.id === p.id);
+                    if (orig) p.top250 = orig.top250;
+                }
+            });
+            updateStats();
+            if (state.activeModalId != null) {
+                const activePoke = state.byId.get(state.activeModalId);
+                if (activePoke) {
+                    updateModalStarButton(activePoke);
+                    updateModalCaughtBadge(activePoke.id);
+                }
+            }
+            applyFilters();
         }
 
         function getRootPokemon(poke) {
@@ -1988,8 +2020,23 @@
             return current;
         }
 
+        function updateUrlDeepLink(id) {
+            try {
+                const url = new URL(window.location.href);
+                if (id != null) {
+                    url.searchParams.set('pokemonId', String(id));
+                } else {
+                    url.searchParams.delete('pokemonId');
+                }
+                window.history.replaceState({}, '', url.toString());
+            } catch (_) {
+                // Ignorieren, falls history API eingeschränkt ist
+            }
+        }
+
         function closeDetailModal() {
             state.activeModalId = null;
+            updateUrlDeepLink(null);
             closeSpriteDropdown();
             if (currentCryAudio) {
                 currentCryAudio.pause();
@@ -2007,8 +2054,12 @@
             const newVal = !isStarred(poke);
             poke.top250 = newVal;
 
+            if (window.PokemonPoolStore && typeof window.PokemonPoolStore.setFavorite === 'function') {
+                window.PokemonPoolStore.setFavorite(id, newVal);
+            }
+
             const orig = state.originalData.find(o => o.id === id);
-            if (orig && isStarred(orig) === newVal) {
+            if (orig && (orig.top250 === true) === newVal) {
                 state.changedIds.delete(id);
             } else {
                 state.changedIds.add(id);
@@ -2041,7 +2092,14 @@
 
         function initData(rawArray, sourceText = '') {
             state.originalData = rawArray.map(p => ({ ...p }));
-            state.data = rawArray.map(p => ({ ...p }));
+            const favs = getStoreFavoritesMap();
+            state.data = rawArray.map(p => {
+                const key = String(p.id);
+                const mergedTop = Object.prototype.hasOwnProperty.call(favs, key)
+                    ? Boolean(favs[key])
+                    : p.top250;
+                return { ...p, top250: mergedTop };
+            });
             state.changedIds.clear();
             state.filters.sounds.clear();
             rebuildIndexes();
@@ -2057,6 +2115,21 @@
 
             updateStats();
             applyFilters();
+            openDeepLinkedPokemonIfPresent();
+        }
+
+        function openDeepLinkedPokemonIfPresent() {
+            try {
+                const params = new URLSearchParams(window.location.search);
+                const rawId = params.get('pokemonId');
+                if (!rawId) return;
+                const targetId = parseInt(rawId, 10);
+                if (Number.isFinite(targetId) && state.byId.has(targetId) && state.activeModalId !== targetId) {
+                    openDetailModal(targetId);
+                }
+            } catch (_) {
+                // Ignorieren
+            }
         }
 
         function buildSoundChips() {
@@ -2113,10 +2186,13 @@
         function updateStats() {
             const total = state.data.length;
             const starCount = state.data.filter(isStarred).length;
+            const caughtCount = state.data.filter(p => isPokemonCaught(p.id)).length;
             const changedCount = state.changedIds.size;
 
             document.getElementById('stat-total').textContent = String(total);
             document.getElementById('stat-top250').textContent = String(starCount);
+            const caughtEl = document.getElementById('stat-caught');
+            if (caughtEl) caughtEl.textContent = String(caughtCount);
             document.getElementById('stat-changed').textContent = String(changedCount);
 
             const changedWrap = document.getElementById('stat-changed-wrap');
@@ -2127,19 +2203,36 @@
             }
         }
 
+        function updateModalCaughtBadge(id) {
+            const badge = document.getElementById('modal-caught-badge');
+            const textEl = document.getElementById('modal-caught-text');
+            if (!badge || !textEl) return;
+
+            const entry = getStoreCaughtEntry(id);
+            if (!entry) {
+                badge.classList.add('hidden');
+                badge.classList.remove('inline-flex');
+                return;
+            }
+            const count = entry.count || 1;
+            const label = state.lang === 'en' ? 'Caught' : 'Gefangen';
+            textEl.textContent = count > 1 ? `${label} (${count}×)` : label;
+            badge.classList.remove('hidden');
+            badge.classList.add('inline-flex');
+        }
+
         function updateModalStarButton(poke) {
             const btn = document.getElementById('modal-star-btn');
             if (!btn || !poke) return;
             const starred = isStarred(poke);
             btn.textContent = starred ? '⭐' : '🌐';
-            btn.className = `w-12 h-12 rounded-2xl text-2xl flex items-center justify-center border-2 transition cursor-pointer active:scale-95 ${
+            btn.className = `w-10 h-10 sm:w-11 sm:h-11 rounded-2xl text-xl sm:text-2xl flex items-center justify-center border-2 transition cursor-pointer active:scale-95 shrink-0 ${
                 starred
                     ? 'bg-amber-50 hover:bg-amber-100 border-amber-300 shadow-xs'
                     : 'bg-sky-50 hover:bg-sky-100 border-sky-200'
             }`;
         }
 
-        // Gruppierte Sprite-Sets inkl. offizieller Editionsfarben (zweifarbig als Gradient-Punkt)
         const SPRITE_SET_GROUPS = [
             {
                 group: 'Allgemein & Artworks',
@@ -2624,6 +2717,7 @@
             if (!poke) return;
 
             state.activeModalId = id;
+            updateUrlDeepLink(id);
             closeSpriteDropdown();
             document.getElementById('modal-id').textContent = `#${String(poke.id).padStart(3, '0')}`;
             document.getElementById('modal-name-de').textContent = getPokemonDisplayName(poke);
@@ -2655,7 +2749,8 @@
                 }
             };
 
-            // Neue Bereiche kurz zurücksetzen, bis PokéAPI antwortet
+            updateModalCaughtBadge(poke.id);
+
             const colorBtn = document.getElementById('modal-color-btn');
             if (colorBtn) { colorBtn.classList.add('hidden'); colorBtn.classList.remove('inline-flex'); }
             document.getElementById('modal-genus')?.classList.add('hidden');
@@ -2757,9 +2852,7 @@
                     };
                 }
             }
-            if (detail.min_beauty != null) {
-                parts.push('Schönheit');
-            }
+            if (detail.min_beauty != null) parts.push('Schönheit');
             if (detail.time_of_day === 'day') parts.push('Tagsüber');
             if (detail.time_of_day === 'night') parts.push('Nachts');
             if (detail.gender === 1) parts.push('♀');
@@ -2768,9 +2861,7 @@
                 const pType = TYPE_META[detail.party_type.name]?.de || formatSlugLabel(detail.party_type.name);
                 parts.push(`${pType}-Pokémon im Team`);
             }
-            if (detail.party_species?.name) {
-                parts.push(`${formatSlugLabel(detail.party_species.name)} im Team`);
-            }
+            if (detail.party_species?.name) parts.push(`${formatSlugLabel(detail.party_species.name)} im Team`);
             if (detail.relative_physical_stats === 1) parts.push('Angr. > Vert.');
             if (detail.relative_physical_stats === -1) parts.push('Angr. < Vert.');
             if (detail.relative_physical_stats === 0) parts.push('Angr. = Vert.');
@@ -2789,22 +2880,20 @@
             };
         }
 
-        // Regional-spezifische Nachfolge-Spezies (Galar / Paldea), die nur bei der jeweiligen Form existieren
         const REGIONAL_EXCLUSIVE_TARGETS = new Map([
-            [863, '-galar'], // Mauzinger (Galar-Mauzi)
-            [864, '-galar'], // Gorgasonn (Galar-Corasonn)
-            [865, '-galar'], // Lauchzelot (Galar-Porenta)
-            [866, '-galar'], // Pantifrost (Galar-Pantimos)
-            [867, '-galar'], // Oghnatoll (Galar-Makabaja)
-            [862, '-galar'], // Barrikadax (Galar-Geradaks)
-            [980, '-paldea'] // Suelord (Paldea-Felino)
+            [863, '-galar'],
+            [864, '-galar'],
+            [865, '-galar'],
+            [866, '-galar'],
+            [867, '-galar'],
+            [862, '-galar'],
+            [980, '-paldea']
         ]);
 
-        // Items, die ausschließlich zu einer Galar-Form gehören
         const GALAR_EXCLUSIVE_ITEMS = new Set([
             'galarica-cuff',
             'galarica-wreath',
-            'ice-stone' // bei Galar-Flampion -> Galar-Flampivian
+            'ice-stone'
         ]);
 
         function filterEvolutionDetailsForVariant(toId, details, suffix) {
@@ -3260,7 +3349,6 @@
 
                 renderGroupedSpriteSelectOptions(spriteSelect, sets);
                 renderActiveModalSprite();
-                // Neue Modal-Daten rendern: Fähigkeiten, Statuswerte, Attacken & Fundorte
                 renderModalAbilities(apiData);
                 renderModalStats(apiData);
                 renderModalMovesForVersion(apiData, state.modalSprites.activeSetKey);
@@ -3280,7 +3368,6 @@
             }
         }
 
-        // Lädt Fundortdaten (encounters) und deutsche Namen aus der PokéAPI
         async function getLocalizedLocationAreaName(areaSlug, areaUrl) {
             const cacheKey = `${areaSlug}:${state.lang}`;
             if (state.apiCache.locationAreaNames.has(cacheKey)) {
@@ -3294,7 +3381,6 @@
                 let areaDe = (data.names || []).find(n => n.language?.name === 'de')?.name;
                 let areaEn = (data.names || []).find(n => n.language?.name === 'en')?.name;
 
-                // Falls location-area keinen deutschen Namen hat, Haupt-location abfragen
                 if (!areaDe && data.location?.url) {
                     const locSlug = data.location.name;
                     let locDe = state.apiCache.locationNames.get(`${locSlug}:de`);
@@ -3328,7 +3414,6 @@
             return formatSlugLabel(methodSlug);
         }
 
-        // Deutsche & englische Kurzlabels für einzelne Editionen bei den Fundorten
         const VERSION_SHORT_LABELS = {
             'red': { de: 'Rot', en: 'Red', bg: '#fee2e2', text: '#991b1b', border: '#fecaca' },
             'blue': { de: 'Blau', en: 'Blue', bg: '#dbeafe', text: '#1e40af', border: '#bfdbfe' },
@@ -3378,40 +3463,6 @@
             return `<span class="px-1.5 py-0.5 rounded-md text-[10px] font-bold border whitespace-nowrap" style="background-color: ${meta.bg}; color: ${meta.text}; border-color: ${meta.border};">${label}</span>`;
         }
 
-        function resolveSpriteKeyForEncounters(encounters, setKey) {
-            const targetVersions = SPRITE_KEY_TO_VERSIONS[setKey];
-            if (targetVersions) {
-                return setKey;
-            }
-            // Für Artwork, HOME, Dream World, Showdown, Champions, Standard:
-            // Genau wie bei den Attacken bevorzugt Karmesin & Purpur (bzw. neuste Edition mit Fundorten) wählen.
-            const availableVersions = new Set();
-            encounters.forEach(enc => {
-                (enc.version_details || []).forEach(vd => {
-                    if (vd.version?.name) availableVersions.add(vd.version.name);
-                });
-            });
-
-            const fallbackOrder = [
-                'ver-scarlet-violet', 'ver-legends-za', 'ver-legends-arceus',
-                'ver-brilliant-diamond-shining-pearl', 'ver-sword-shield',
-                'ver-lets-go-pikachu-lets-go-eevee', 'ver-ultra-sun-ultra-moon',
-                'ver-sun-moon', 'ver-omega-ruby-alpha-sapphire', 'ver-x-y',
-                'ver-black-white', 'ver-heartgold-soulsilver', 'ver-platinum',
-                'ver-diamond-pearl', 'ver-firered-leafgreen', 'ver-emerald',
-                'ver-ruby-sapphire', 'ver-crystal', 'ver-gold', 'ver-silver',
-                'ver-yellow', 'ver-red-blue', 'ver-red-green-japan'
-            ];
-
-            for (const key of fallbackOrder) {
-                const vers = SPRITE_KEY_TO_VERSIONS[key] || [];
-                if (vers.some(v => availableVersions.has(v))) {
-                    return key;
-                }
-            }
-            return 'ver-scarlet-violet';
-        }
-
         async function renderModalEncountersForVersion(pokemonId, setKey) {
             const section = document.getElementById('modal-encounters-section');
             const badge = document.getElementById('modal-encounters-version-badge');
@@ -3443,10 +3494,7 @@
 
             const effectiveSetKey = SPRITE_KEY_TO_VERSIONS[setKey] ? setKey : DEFAULT_GAME_VERSION_KEY;
             const targetVersions = SPRITE_KEY_TO_VERSIONS[effectiveSetKey] || null;
-            let matchedVersions = targetVersions;
 
-            // Fundorte sammeln und identische Einträge (Ort + Methode + Level + Chance)
-            // über mehrere Versionen in einer einzigen Zeile zusammenfassen.
             const collectRows = (versionsFilter) => {
                 const groupedMap = new Map();
                 encounters.forEach(enc => {
@@ -3456,7 +3504,6 @@
                         const vName = vd.version?.name;
                         if (versionsFilter && !versionsFilter.includes(vName)) return;
 
-                        // Details nach Methode innerhalb einer Version zusammenfassen
                         const byMethod = new Map();
                         (vd.encounter_details || []).forEach(ed => {
                             const m = ed.method?.name || 'walk';
@@ -3498,9 +3545,8 @@
                 return Array.from(groupedMap.values());
             };
 
-            let rows = collectRows(matchedVersions);
+            let rows = collectRows(targetVersions);
             if (rows.length === 0) {
-                // Falls im ausgewählten Spiel kein Fundort hinterlegt ist, zeige nichts oder Hinweis
                 const metaSet = SPRITE_SET_META_MAP.get(effectiveSetKey);
                 if (targetVersions) {
                     badge.textContent = metaSet?.label || formatSlugLabel(effectiveSetKey.replace(/^ver-/, ''));
@@ -3519,7 +3565,6 @@
             const metaSet = SPRITE_SET_META_MAP.get(effectiveSetKey);
             badge.textContent = metaSet?.label || formatSlugLabel(effectiveSetKey.replace(/^ver-/, ''));
 
-            // Sortieren nach Fundortname und Chance
             rows.sort((a, b) => a.areaSlug.localeCompare(b.areaSlug) || b.chance - a.chance);
 
             const renderRows = () => {
@@ -3551,7 +3596,6 @@
             renderRows();
             section.classList.remove('hidden');
 
-            // Deutsche / englische Fundortnamen nachladen
             const uniqueAreas = new Map();
             rows.slice(0, 60).forEach(r => {
                 if (!state.apiCache.locationAreaNames.has(`${r.areaSlug}:${state.lang}`)) {
@@ -3734,6 +3778,8 @@
             state.filteredList = state.data.filter(p => {
                 if (state.filters.top250 === 'top250' && !isStarred(p)) return false;
                 if (state.filters.top250 === 'not-top250' && isStarred(p)) return false;
+                if (state.filters.top250 === 'caught' && !isPokemonCaught(p.id)) return false;
+                if (state.filters.top250 === 'uncaught' && isPokemonCaught(p.id)) return false;
                 if (state.filters.top250 === 'changed' && !state.changedIds.has(p.id)) return false;
 
                 if (state.filters.sounds.size > 0) {
@@ -3810,8 +3856,6 @@
             if (mgLbl) mgLbl.textContent = isEn ? 'Generation' : 'Generation';
             const mhabLbl = document.getElementById('modal-meta-habitat-label');
             if (mhabLbl) mhabLbl.textContent = isEn ? 'Habitat' : 'Lebensraum';
-            const mshapeLbl = document.getElementById('modal-meta-shape-label');
-            if (mshapeLbl) mshapeLbl.textContent = isEn ? 'Shape' : 'Körperform';
             const capLbl = document.getElementById('modal-capture-label');
             if (capLbl) capLbl.textContent = isEn ? 'Capture Rate' : 'Fangrate';
             const hapLbl = document.getElementById('modal-happiness-label');
@@ -3842,11 +3886,13 @@
             }
 
             const top250Sel = document.getElementById('filter-top250');
-            if (top250Sel && top250Sel.options.length >= 4) {
+            if (top250Sel && top250Sel.options.length >= 6) {
                 top250Sel.options[0].text = isEn ? 'All (⭐ & 🌐)' : 'Alle (⭐ & 🌐)';
                 top250Sel.options[1].text = isEn ? 'Only ⭐ Favorites' : 'Nur ⭐ Favoriten';
                 top250Sel.options[2].text = isEn ? 'Only 🌐 Others' : 'Nur 🌐 Andere';
-                top250Sel.options[3].text = isEn ? 'Only Changed' : 'Nur Geänderte';
+                top250Sel.options[3].text = isEn ? 'Only 🔴 Caught' : 'Nur 🔴 Gefangene';
+                top250Sel.options[4].text = isEn ? 'Only Uncaught' : 'Nur Nicht gefangene';
+                top250Sel.options[5].text = isEn ? 'Only Changed' : 'Nur Geänderte';
             }
         }
 
@@ -3887,88 +3933,111 @@
             }, 220);
         }
 
-        function renderList() {
-            const container = document.getElementById('pokemon-list-container');
-            const info = document.getElementById('visible-count-info');
-            const statusText = document.getElementById('scroll-status-text');
+function renderList() {
+    const container = document.getElementById('pokemon-list-container');
+    const info = document.getElementById('visible-count-info');
+    const statusText = document.getElementById('scroll-status-text');
 
-            const totalMatching = state.filteredList.length;
-            const visibleSlice = state.filteredList.slice(0, state.renderLimit);
+    const totalMatching = state.filteredList.length;
+    const visibleSlice = state.filteredList.slice(0, state.renderLimit);
 
-            info.textContent = `${totalMatching} Pokémon gefunden`;
+    info.textContent = `${totalMatching} Pokémon gefunden`;
 
-            if (totalMatching === 0) {
-                container.innerHTML = `
-                    <div class="col-span-full bg-white rounded-3xl border-2 border-slate-200 p-12 text-center">
-                        <p class="text-lg font-bold text-slate-700">Keine Pokémon gefunden.</p>
-                        <p class="text-sm text-slate-500 mt-1">Probiere einen anderen Buchstaben oder ändere die Filter.</p>
-                    </div>
-                `;
-                statusText.textContent = '';
-                return;
+    if (totalMatching === 0) {
+        container.innerHTML = `
+            <div class="col-span-full bg-white rounded-3xl border-2 border-slate-200 p-12 text-center">
+                <p class="text-lg font-bold text-slate-700">Keine Pokémon gefunden.</p>
+                <p class="text-sm text-slate-500 mt-1">Probiere einen anderen Buchstaben oder ändere die Filter.</p>
+            </div>
+        `;
+        statusText.textContent = '';
+        return;
+    }
+
+    container.innerHTML = visibleSlice.map(poke => {
+        const starred = isStarred(poke);
+        const caughtEntry = getStoreCaughtEntry(poke.id);
+        const caughtCount = caughtEntry ? (caughtEntry.count || 1) : 0;
+        const caughtBadgeHtml = caughtEntry
+            ? `<span title="${state.lang === 'en' ? 'Caught' : 'Gefangen'}${caughtCount > 1 ? ` (${caughtCount}×)` : ''}" class="absolute top-3 left-3 h-11 px-2.5 rounded-2xl bg-rose-50 border-2 border-rose-300 text-rose-900 text-xs font-extrabold flex items-center gap-1.5 shadow-xs z-10 tabular-nums">
+                ${renderPokeballIconHtml(true, 'w-6 h-6')}
+                ${caughtCount > 1 ? `<span>${caughtCount}×</span>` : ''}
+               </span>`
+            : '';
+
+        return `
+            <article data-open-modal="${poke.id}" class="bg-white rounded-3xl border-2 ${starred ? 'border-amber-300' : 'border-slate-200'} p-4 shadow-2xs hover:shadow-md hover:border-blue-400 flex flex-col items-center gap-3 transition cursor-pointer relative group">
+                ${caughtBadgeHtml}
+                <button type="button" data-toggle-id="${poke.id}" aria-label="${starred ? 'Als Favorit markiert' : 'Nicht als Favorit markiert'}" class="absolute top-3 right-3 w-11 h-11 rounded-2xl text-xl flex items-center justify-center border-2 transition cursor-pointer active:scale-95 z-10 ${
+                    starred
+                        ? 'bg-amber-50 hover:bg-amber-100 border-amber-300 shadow-xs'
+                        : 'bg-sky-50 hover:bg-sky-100 border-sky-200'
+                }">
+                    ${starred ? '⭐' : '🌐'}
+                </button>
+
+                <div class="w-32 h-32 sm:w-36 sm:h-36 flex items-center justify-center pt-2">
+                    <img src="${getArtworkUrl(poke.id)}" alt="${poke.de}" loading="lazy" class="w-full h-full object-contain pointer-events-none group-hover:scale-105 transition-transform" onerror="this.src='https://placehold.co/160x160/f1f5f9/64748b?text=${encodeURIComponent(poke.id)}'">
+                </div>
+
+                <div class="w-full flex items-center justify-between gap-2 pt-1">
+                    <h2 class="text-base sm:text-lg font-bold text-slate-900 truncate">${getPokemonDisplayName(poke)}</h2>
+                    <button type="button" data-filter-sound="${getPokemonSound(poke)}" class="px-2.5 py-1 rounded-xl bg-slate-100 hover:bg-blue-100 text-slate-800 hover:text-blue-900 border border-slate-200 text-xs sm:text-sm font-bold transition cursor-pointer shrink-0" title="${state.lang === 'en' ? 'Filter by this sound' : 'Nach diesem Anlaut filtern'}">
+                        ${getPokemonSound(poke)}
+                    </button>
+                </div>
+            </article>
+        `;
+    }).join('');
+
+    container.querySelectorAll('[data-open-modal]').forEach(card => {
+        card.addEventListener('click', () => {
+            const id = parseInt(card.getAttribute('data-open-modal'), 10);
+            openDetailModal(id);
+        });
+    });
+
+    container.querySelectorAll('[data-toggle-id]').forEach(btn => {
+        btn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            const id = parseInt(btn.getAttribute('data-toggle-id'), 10);
+            togglePokemonStar(id);
+        });
+    });
+
+    container.querySelectorAll('[data-filter-sound]').forEach(btn => {
+        btn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            const snd = btn.getAttribute('data-filter-sound');
+            if (snd && snd !== '–') {
+                state.filters.sounds.clear();
+                state.filters.sounds.add(snd);
+                renderSoundChips();
+                applyFilters();
             }
+        });
+    });
 
-            container.innerHTML = visibleSlice.map(poke => {
-                const starred = isStarred(poke);
-                return `
-                    <article data-open-modal="${poke.id}" class="bg-white rounded-3xl border-2 ${starred ? 'border-amber-300' : 'border-slate-200'} p-4 shadow-2xs hover:shadow-md hover:border-blue-400 flex flex-col items-center gap-3 transition cursor-pointer relative group">
-                        <button type="button" data-toggle-id="${poke.id}" aria-label="${starred ? 'Als Favorit markiert' : 'Nicht als Favorit markiert'}" class="absolute top-3 right-3 w-11 h-11 rounded-2xl text-xl flex items-center justify-center border-2 transition cursor-pointer active:scale-95 z-10 ${
-                            starred
-                                ? 'bg-amber-50 hover:bg-amber-100 border-amber-300 shadow-xs'
-                                : 'bg-sky-50 hover:bg-sky-100 border-sky-200'
-                        }">
-                            ${starred ? '⭐' : '🌐'}
-                        </button>
-
-                        <div class="w-32 h-32 sm:w-36 sm:h-36 flex items-center justify-center pt-2">
-                            <img src="${getArtworkUrl(poke.id)}" alt="${poke.de}" loading="lazy" class="w-full h-full object-contain pointer-events-none group-hover:scale-105 transition-transform" onerror="this.src='https://placehold.co/160x160/f1f5f9/64748b?text=${encodeURIComponent(poke.id)}'">
-                        </div>
-
-                        <div class="w-full flex items-center justify-between gap-2 pt-1">
-                            <h2 class="text-base sm:text-lg font-bold text-slate-900 truncate">${getPokemonDisplayName(poke)}</h2>
-                            <button type="button" data-filter-sound="${getPokemonSound(poke)}" class="px-2.5 py-1 rounded-xl bg-slate-100 hover:bg-blue-100 text-slate-800 hover:text-blue-900 border border-slate-200 text-xs sm:text-sm font-bold transition cursor-pointer shrink-0" title="${state.lang === 'en' ? 'Filter by this sound' : 'Nach diesem Anlaut filtern'}">
-                                ${getPokemonSound(poke)}
-                            </button>
-                        </div>
-                    </article>
-                `;
-            }).join('');
-
-            container.querySelectorAll('[data-open-modal]').forEach(card => {
-                card.addEventListener('click', () => {
-                    const id = parseInt(card.getAttribute('data-open-modal'), 10);
-                    openDetailModal(id);
-                });
-            });
-
-            container.querySelectorAll('[data-toggle-id]').forEach(btn => {
-                btn.addEventListener('click', (e) => {
-                    e.stopPropagation();
-                    const id = parseInt(btn.getAttribute('data-toggle-id'), 10);
-                    togglePokemonStar(id);
-                });
-            });
-
-            container.querySelectorAll('[data-filter-sound]').forEach(btn => {
-                btn.addEventListener('click', (e) => {
-                    e.stopPropagation();
-                    const snd = btn.getAttribute('data-filter-sound');
-                    if (snd && snd !== '–') {
-                        state.filters.sounds.clear();
-                        state.filters.sounds.add(snd);
-                        renderSoundChips();
-                        applyFilters();
-                    }
-                });
-            });
-
-            if (totalMatching > state.renderLimit) {
-                statusText.textContent = 'Scrolle weiter nach unten für mehr Pokémon...';
-            } else {
-                statusText.textContent = `Alle ${totalMatching} Pokémon angezeigt.`;
-            }
-        }
-
+    if (totalMatching > state.renderLimit) {
+        statusText.textContent = 'Scrolle weiter nach unten für mehr Pokémon...';
+    } else {
+        statusText.textContent = `Alle ${totalMatching} Pokémon angezeigt.`;
+    }
+}
+function renderPokeballIconHtml(caught = true, sizeClass = 'w-5 h-5') {
+    const topColor = caught ? '#ef4444' : '#cbd5e1';
+    const centerFill = caught ? '#ffffff' : '#f1f5f9';
+    const stroke = caught ? '#0f172a' : '#64748b';
+    const opacity = caught ? 'opacity-100' : 'opacity-55';
+    return `
+        <svg viewBox="0 0 24 24" class="${sizeClass} shrink-0 ${opacity}" aria-hidden="true">
+            <path d="M2 12a10 10 0 0 1 20 0H2z" fill="${topColor}" stroke="${stroke}" stroke-width="2"/>
+            <path d="M22 12a10 10 0 0 1-20 0h20z" fill="#ffffff" stroke="${stroke}" stroke-width="2"/>
+            <line x1="2" y1="12" x2="22" y2="12" stroke="${stroke}" stroke-width="2.2"/>
+            <circle cx="12" cy="12" r="3.6" fill="${centerFill}" stroke="${stroke}" stroke-width="2.2"/>
+        </svg>
+    `;
+}
         function loadMoreIfNeeded() {
             if (state.renderLimit < state.filteredList.length) {
                 state.renderLimit += PAGE_SIZE;
@@ -4076,13 +4145,46 @@
             };
             reader.readAsText(file, 'utf-8');
         }
+		function getDeepLinkPokemonIdFromUrl() {
+    const params = new URLSearchParams(window.location.search);
+    const raw = params.get('pokemonId');
+    if (!raw) return null;
+    const id = parseInt(raw, 10);
+    return Number.isFinite(id) && id > 0 ? id : null;
+}
+
+function syncDeepLinkUrl(id) {
+    try {
+        const url = new URL(window.location.href);
+        if (id == null) {
+            url.searchParams.delete('pokemonId');
+        } else {
+            url.searchParams.set('pokemonId', String(id));
+        }
+        window.history.replaceState({}, '', url.toString());
+    } catch (_) {
+        // Ignorieren, falls History-API eingeschränkt ist
+    }
+}		
 
         window.addEventListener('DOMContentLoaded', () => {
             if (Array.isArray(window.POKEMON_DATA) && window.POKEMON_DATA.length > 0) {
-                initData(window.POKEMON_DATA, `Quelle: data/pokemon_data.js (${window.POKEMON_DATA.length})`);
+                initData(window.POKEMON_DATA, `Daten erfolgreich geladen (${window.POKEMON_DATA.length})`);
             } else {
                 initData(FALLBACK_POKEMON, 'Vorschau-Modus (Fallback-Daten)');
             }
+
+            // Events aus nav.js (PokemonPoolStore) abonnieren
+            window.addEventListener('pokemonProfileReady', () => syncFavoritesFromStore());
+            window.addEventListener('pokemonProfileChanged', () => syncFavoritesFromStore());
+            window.addEventListener('pokemonFavoritesChanged', () => syncFavoritesFromStore());
+            window.addEventListener('pokemonCaughtUpdated', () => {
+                updateStats();
+                if (state.activeModalId != null) {
+                    updateModalCaughtBadge(state.activeModalId);
+                }
+                renderList();
+            });
 
             document.getElementById('btn-open-flyover').addEventListener('click', openFlyover);
             document.getElementById('btn-close-flyover').addEventListener('click', closeFlyover);
@@ -4114,7 +4216,6 @@
                 }
             });
 
-            // Events für farbiges Custom-Dropdown
             document.getElementById('modal-sprite-btn').addEventListener('click', (e) => {
                 e.stopPropagation();
                 toggleSpriteDropdown();
@@ -4214,6 +4315,9 @@
                     if (!isStarred(p)) {
                         p.top250 = true;
                         state.changedIds.add(p.id);
+                        if (window.PokemonPoolStore && typeof window.PokemonPoolStore.setFavorite === 'function') {
+                            window.PokemonPoolStore.setFavorite(p.id, true);
+                        }
                     }
                 });
                 updateStats();
@@ -4226,6 +4330,9 @@
                     if (isStarred(p)) {
                         p.top250 = false;
                         state.changedIds.add(p.id);
+                        if (window.PokemonPoolStore && typeof window.PokemonPoolStore.setFavorite === 'function') {
+                            window.PokemonPoolStore.setFavorite(p.id, false);
+                        }
                     }
                 });
                 updateStats();
