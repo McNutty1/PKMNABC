@@ -30,6 +30,8 @@
     <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32x32.png">
     <link rel="icon" type="image/png" sizes="16x16" href="icons/favicon-16x16.png">
     <link rel="shortcut icon" href="icons/favicon.ico" type="image/x-icon">
+    <link rel="manifest" href="/manifest.json">
+    <meta name="theme-color" content="#0f172a">	
     <style>
         body {
             font-family: 'Inter', sans-serif;
@@ -982,14 +984,14 @@ state.outlineFeatures = geo.features || [];
             }
         }
 
-        function pickFresh(list) {
-            const fresh = list.filter(item => !state.recentTaskIds.includes(item.id));
-            const pool = fresh.length > 0 ? fresh : list;
-            const chosen = pool[randInt(0, pool.length - 1)];
-            state.recentTaskIds.push(chosen.id);
-            if (state.recentTaskIds.length > 10) state.recentTaskIds.shift();
-            return chosen;
-        }
+function pickFresh(list) {
+    const fresh = list.filter(item => !state.recentTaskIds.includes(item.id));
+    const pool = fresh.length > 0 ? fresh : list;
+    const chosen = QuestionStatsStore.pickWeighted(pool, item => item.id) || pool[0];
+    state.recentTaskIds.push(chosen.id);
+    if (state.recentTaskIds.length > 10) state.recentTaskIds.shift();
+    return chosen;
+}
 
         function generateGeoTask() {
             const p = state.currentPokemon;
@@ -1009,7 +1011,8 @@ state.outlineFeatures = geo.features || [];
             let answer = '';
             let options = [];
             let hintText = '';
-
+			let taskId = '';
+			
             if (mode === 'compass') {
                 const tpl = pickFresh(COMPASS_QUESTIONS);
                 categoryLabel = 'Himmelsrichtungen';
@@ -1018,6 +1021,7 @@ state.outlineFeatures = geo.features || [];
                 answer = tpl.ans;
                 options = [...tpl.opts].sort(() => Math.random() - 0.5);
                 hintText = tpl.hint;
+				taskId = tpl.id;
             } else if (mode === 'world') {
                 const tpl = pickFresh(WORLD_QUESTIONS);
                 categoryLabel = 'Kontinente & Lebensräume';
@@ -1026,6 +1030,7 @@ state.outlineFeatures = geo.features || [];
                 answer = tpl.ans;
                 options = [...tpl.opts].sort(() => Math.random() - 0.5);
                 hintText = tpl.hint;
+				taskId = tpl.id;
             } else {
                 const countryPool = state.countries.filter(c => c.capital);
                 if (countryPool.length >= 4) {
@@ -1041,6 +1046,7 @@ state.outlineFeatures = geo.features || [];
                         const distractors = countryPool.filter(c => c.code !== country.code).sort(() => Math.random() - 0.5).slice(0, 3).map(c => c.name);
                         options = [answer, ...distractors].sort(() => Math.random() - 0.5);
                         hintText = `Hauptstadt: ${country.capital} · Region: ${country.region || 'Welt'}`;
+						taskId = `flag_${country.code}`;
                     } else if (roll < 0.75) {
                         categoryLabel = 'Länder & Hauptstädte';
                         mediaHtml = `<img src="${country.flagUrl}" alt="${country.name}" class="w-24 h-16 rounded-xl border border-slate-200 shadow-xs object-cover bg-white">`;
@@ -1049,6 +1055,7 @@ state.outlineFeatures = geo.features || [];
                         const distractors = countryPool.filter(c => c.code !== country.code && c.capital !== country.capital).sort(() => Math.random() - 0.5).slice(0, 3).map(c => c.capital);
                         options = [answer, ...distractors].sort(() => Math.random() - 0.5);
                         hintText = `Land: ${country.name} · Region: ${country.region || 'Welt'}`;
+						taskId = `cap_${country.code}`;
                     } else if (mapSvg) {
                         categoryLabel = 'Länderumrisse';
                         mediaHtml = mapSvg;
@@ -1057,6 +1064,7 @@ state.outlineFeatures = geo.features || [];
                         const distractors = countryPool.filter(c => c.code !== country.code).sort(() => Math.random() - 0.5).slice(0, 3).map(c => c.name);
                         options = [answer, ...distractors].sort(() => Math.random() - 0.5);
                         hintText = `Hauptstadt: ${country.capital}`;
+						taskId = `map_${country.code}`;
                     } else {
                         categoryLabel = 'Länder & Flaggen';
                         mediaHtml = `<img src="${country.flagUrl}" alt="Flagge" class="w-28 h-20 rounded-xl border border-slate-200 shadow-xs object-cover bg-white">`;
@@ -1066,7 +1074,7 @@ state.outlineFeatures = geo.features || [];
                         options = [answer, ...distractors].sort(() => Math.random() - 0.5);
                         hintText = `Hauptstadt: ${country.capital}`;
                     }
-                } else {
+				} else {
                     const tpl = pickFresh(WORLD_QUESTIONS);
                     categoryLabel = 'Kontinente & Lebensräume';
                     mediaHtml = `<div class="w-20 h-20 rounded-2xl bg-white border border-slate-200 flex items-center justify-center text-5xl shadow-xs">${tpl.badge}</div>`;
@@ -1074,10 +1082,11 @@ state.outlineFeatures = geo.features || [];
                     answer = tpl.ans;
                     options = [...tpl.opts].sort(() => Math.random() - 0.5);
                     hintText = tpl.hint;
+                    taskId = tpl.id;
                 }
             }
 
-            state.currentTask = { mode, categoryLabel, mediaHtml, questionText, answer, options, hintText };
+            state.currentTask = { id: taskId, mode, categoryLabel, mediaHtml, questionText, answer, options, hintText };
             state.showHint = false;
             renderTask();
 
@@ -1125,6 +1134,7 @@ state.outlineFeatures = geo.features || [];
             if (chosen === correct) {
                 state.isLocked = true;
                 state.hitsOnCurrent++;
+				QuestionStatsStore.recordAnswer({ questionId: state.currentTask.id, mode: state.currentTask.mode, isCorrect: true });
                 if (Array.isArray(state.mixedQueue) && state.mixedQueue.length > 0) {
                     state.mixedQueue.shift();
                 }
@@ -1163,6 +1173,7 @@ state.outlineFeatures = geo.features || [];
             } else {
                 SoundFX.play('wrong');
                 btn.disabled = true;
+				QuestionStatsStore.recordAnswer({ questionId: state.currentTask.id, mode: state.currentTask.mode, isCorrect: false });
                 btn.className = 'answer-btn tactile-btn-wrong font-display text-base sm:text-lg font-extrabold py-4 sm:py-5 px-3 rounded-2xl bg-rose-50 text-rose-400 border-2 border-rose-200 cursor-not-allowed leading-tight';
 
                 banner.className = 'h-10 rounded-xl px-4 flex items-center justify-center text-center text-sm font-bold text-rose-800 bg-rose-50';
@@ -1381,7 +1392,186 @@ state.outlineFeatures = geo.features || [];
                 backdrop.classList.add('hidden');
             }, 260);
         }
+const QuestionStatsStore = (() => {
+    const CACHE_PREFIX = 'poke_qstats_v1_';
+    const memory = new Map(); // key: `${arena}:${questionId}` -> row
+    let supabaseClient = null;
+    let currentArena = 'geo';
+    let currentProfileId = 'default';
 
+function getSupabase() {
+    if (supabaseClient) return supabaseClient;
+
+    const store = window.PokemonPoolStore;
+    const candidate =
+        (typeof store?.getSupabase === 'function' ? store.getSupabase() : null) ||
+        store?._supabase ||
+        (typeof store?._initSupabase === 'function' ? store._initSupabase() : null) ||
+        window.supabaseClient ||
+        window.sb ||
+        null;
+
+    if (candidate && typeof candidate.from === 'function') {
+        supabaseClient = candidate;
+    }
+    return supabaseClient;
+}
+
+    function cacheKey(profileId, arena) {
+        return `${CACHE_PREFIX}${profileId}_${arena}`;
+    }
+
+    function loadCache(profileId, arena) {
+        memory.clear();
+        try {
+            const raw = localStorage.getItem(cacheKey(profileId, arena));
+            if (!raw) return;
+            const rows = JSON.parse(raw);
+            if (Array.isArray(rows)) {
+                rows.forEach(r => memory.set(`${r.arena}:${r.question_id}`, r));
+            }
+        } catch (e) {}
+    }
+
+    function saveCache(profileId, arena) {
+        try {
+            const rows = Array.from(memory.values()).filter(r => r.arena === arena);
+            localStorage.setItem(cacheKey(profileId, arena), JSON.stringify(rows));
+        } catch (e) {}
+    }
+
+    async function init(arena, profileId) {
+        currentArena = arena || 'geo';
+        currentProfileId = profileId || window.PokemonPoolStore?.activeProfile?.id || 'default';
+        loadCache(currentProfileId, currentArena);
+
+        const sb = getSupabase();
+        if (!sb) return;
+
+        try {
+            const { data, error } = await sb
+                .from('arena_question_stats')
+                .select('*')
+                .eq('profile_id', currentProfileId)
+                .eq('arena', currentArena);
+
+            if (!error && Array.isArray(data)) {
+                data.forEach(r => memory.set(`${r.arena}:${r.question_id}`, r));
+                saveCache(currentProfileId, currentArena);
+            }
+        } catch (e) {
+            console.warn('QuestionStatsStore load failed:', e);
+        }
+    }
+
+    function computeNextReview(isCorrect, prevStreak, prevWrong) {
+        const now = Date.now();
+        if (!isCorrect) {
+            // Kurz verzögert (90 Sek. bis 3 Min.), damit sie in der Session zeitnah wiederkommt
+            const delayMs = Math.min(3 * 60_000, 60_000 + prevWrong * 30_000);
+            return {
+                streak: 0,
+                easeWeight: 2.6,
+                nextReviewAt: new Date(now + delayMs).toISOString()
+            };
+        }
+        const nextStreak = (prevStreak || 0) + 1;
+        const minutesByStreak = [10, 60, 360, 1440, 4320, 10080]; // 10m, 1h, 6h, 1d, 3d, 7d
+        const mins = minutesByStreak[Math.min(nextStreak - 1, minutesByStreak.length - 1)];
+        const easeWeight = Math.max(0.12, 1 / Math.pow(1.65, nextStreak));
+        return {
+            streak: nextStreak,
+            easeWeight,
+            nextReviewAt: new Date(now + mins * 60_000).toISOString()
+        };
+    }
+
+let warnedNoClient = false;
+
+async function recordAnswer({ questionId, mode, isCorrect }) {
+    try {
+        if (!questionId) {
+            console.warn('QuestionStatsStore: questionId fehlt, überspringe Speichern.', { mode, isCorrect });
+            return;
+        }
+
+        const key = `${currentArena}:${questionId}`;
+        const prev = memory.get(key) || {
+            profile_id: currentProfileId,
+            arena: currentArena,
+            question_id: questionId,
+            mode: mode || 'mixed',
+            right_count: 0,
+            wrong_count: 0,
+            streak: 0,
+            ease_weight: 1.0
+        };
+
+        const sched = computeNextReview(isCorrect, prev.streak, prev.wrong_count);
+        const updated = {
+            ...prev,
+            mode: mode || prev.mode,
+            right_count: prev.right_count + (isCorrect ? 1 : 0),
+            wrong_count: prev.wrong_count + (isCorrect ? 0 : 1),
+            streak: sched.streak,
+            ease_weight: sched.easeWeight,
+            last_answered_at: new Date().toISOString(),
+            next_review_at: sched.nextReviewAt,
+            updated_at: new Date().toISOString()
+        };
+
+        memory.set(key, updated);
+        saveCache(currentProfileId, currentArena);
+
+        const sb = getSupabase();
+        if (!sb) {
+            if (!warnedNoClient) {
+                warnedNoClient = true;
+                console.warn('QuestionStatsStore: kein Supabase-Client gefunden (nur lokaler Cache aktiv).');
+            }
+            return;
+        }
+
+        const { error } = await sb
+            .from('arena_question_stats')
+            .upsert(updated, { onConflict: 'profile_id,arena,question_id' });
+
+        if (error) {
+            console.warn('QuestionStatsStore upsert error:', error.message, error.details, updated);
+        }
+    } catch (e) {
+        console.warn('QuestionStatsStore recordAnswer failed:', e);
+    }
+}
+
+    function pickWeighted(items, getId) {
+        if (!Array.isArray(items) || items.length === 0) return null;
+        const now = Date.now();
+
+        const weights = items.map(item => {
+            const id = getId(item);
+            const row = memory.get(`${currentArena}:${id}`);
+            if (!row) return 1.2; // ungesehene Fragen leicht bevorzugt
+
+            const due = Date.parse(row.next_review_at || 0) <= now;
+            let w = Number(row.ease_weight) || 1.0;
+
+            if (row.wrong_count > row.right_count) w *= 1.8;
+            if (!due) w *= 0.15; // noch nicht fällige, richtig beantwortete Fragen deutlich seltener
+            return Math.max(0.05, w);
+        });
+
+        const total = weights.reduce((a, b) => a + b, 0);
+        let r = Math.random() * total;
+        for (let i = 0; i < items.length; i++) {
+            r -= weights[i];
+            if (r <= 0) return items[i];
+        }
+        return items[items.length - 1];
+    }
+
+    return { init, recordAnswer, pickWeighted };
+})();
         function initEvents() {
             document.getElementById('open-dex-btn').addEventListener('click', openCaughtDexModal);
             document.getElementById('close-dex-modal-btn').addEventListener('click', closeCaughtDexModal);
@@ -1492,6 +1682,10 @@ state.outlineFeatures = geo.features || [];
                 } else {
                     renderPokemonCard();
                 }
+				const profileId = window.PokemonPoolStore?.activeProfile?.id;
+if (profileId) {
+    await QuestionStatsStore.init('geo', profileId);
+}
             };
 
             window.addEventListener('pokemonProfileReady', refreshFromStore);
@@ -1511,7 +1705,8 @@ state.outlineFeatures = geo.features || [];
             loadSavedProgress();
             initEvents();
             await Promise.all([loadPokemonPool(), loadCountriesApiData()]);
-            spawnNewPokemon();
+			await QuestionStatsStore.init('geo', window.PokemonPoolStore?.activeProfile?.id);
+            spawnNewPokemon();			
             generateGeoTask();
         });
     </script>
