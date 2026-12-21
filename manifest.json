@@ -2,7 +2,7 @@
   "name": "Pokémon Alphabet",
   "short_name": "Pokémon Alphabet",
   "description": "",
-  "start_url": "/",
+  "start_url": "/index.html",
   "scope": "/",
   "display": "standalone",
   "orientation": "portrait-primary",
