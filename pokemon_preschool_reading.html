@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>Pokémon Buchstaben-Spaß</title>
+    <title>Pokémon Buchstaben-Arena</title>
     <!-- Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
     <!-- Google Fonts: Nunito (sehr gut lesbare, runde Schul-/Vorschulschrift) -->
@@ -18,13 +18,16 @@
     <!-- Web-App Name & Statusleiste unter iOS -->
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="default">
-    <meta name="apple-mobile-web-app-title" content="Buchstaben Arena">
-    <script src="nav.js"></script>
+    <meta name="apple-mobile-web-app-title" content="Pokémon Alphabet">
 
     <!-- Standard Favicons -->
     <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32x32.png">
     <link rel="icon" type="image/png" sizes="16x16" href="icons/favicon-16x16.png">
     <link rel="shortcut icon" href="icons/favicon.ico" type="image/x-icon">
+    <link rel="manifest" href="/manifest.json">
+    <meta name="theme-color" content="#0f172a">
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="nav.js"></script>
     <style>
         body {
             font-family: 'Nunito', sans-serif;
@@ -77,8 +80,9 @@
         #side-drawer {
             transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
         }
-        #drawer-backdrop {
-            transition: opacity 0.25s ease;
+        #drawer-backdrop,
+        #caught-dex-modal {
+            transition: opacity 0.22s ease;
         }
     </style>
 </head>
@@ -92,9 +96,9 @@
         </div>
 
         <div class="flex items-center gap-2.5">
-            <!-- Gefangene Pokémon -->
+            <!-- Gefangene Pokémon (öffnet großes Lexikon-Feld) -->
             <button id="open-dex-btn" type="button" aria-label="Gefangene Pokémon ansehen" class="flex items-center gap-2 px-3.5 py-2 rounded-2xl bg-white hover:bg-slate-50 border border-slate-200/90 text-sm sm:text-base font-black text-slate-800 cursor-pointer transition">
-                <span class="w-5 h-5 rounded-full border-2 border-slate-800 bg-gradient-to-b from-rose-500 from-45% via-slate-800 via-50% to-white to-55%"></span>
+                <span id="header-pokeball-icon" class="flex items-center"></span>
                 <span id="caught-count-display">0</span>
             </button>
 
@@ -117,7 +121,7 @@
                 <!-- Sanfte Wiese unten -->
                 <div class="absolute inset-x-0 bottom-0 h-2/5 bg-amber-50/80 border-t border-amber-100/80 pointer-events-none"></div>
 
-                <!-- Oben: Pokéball-Fortschritt (3 Sterne/Bälle zum Fangen) -->
+                <!-- Oben: Pokéball-Fortschritt (3 Bälle zum Fangen) -->
                 <div class="relative z-10 flex items-center justify-between">
                     <div id="catch-progress-balls" class="flex items-center gap-2"></div>
                     <button id="skip-pokemon-btn" type="button" title="Nächstes Pokémon" class="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200/80 text-slate-600 text-xs font-extrabold cursor-pointer transition">
@@ -152,7 +156,7 @@
 
             <!-- RECHTE SEITE: Vorschul-Aufgabe (7 Spalten) -->
             <section class="md:col-span-7 bg-white rounded-3xl border border-slate-200/90 p-5 sm:p-7 flex flex-col justify-between gap-4">
-                
+
                 <!-- Aufgaben-Frage mit eigenem Vorlese-Symbol -->
                 <div class="flex items-center justify-between gap-3 bg-slate-50 rounded-2xl border border-slate-200/80 px-4 py-3.5">
                     <div class="flex items-center gap-3">
@@ -170,52 +174,68 @@
                     </button>
                 </div>
 
-                <!-- ZENTRALE VISUELLE DARSTELLUNG (Wort-Bausteine / Anlaut-Lupe / Silben-Klatschen) -->
+                <!-- ZENTRALE VISUELLE DARSTELLUNG -->
                 <div class="flex-1 flex flex-col items-center justify-center bg-slate-50/70 rounded-2xl border border-slate-200/60 px-4 py-5">
-                    
-                    <!-- Wort-Leiste (z.B. [ ? ] [ I ] [ K ] [ A ] [ C ] [ H ] [ U ]) -->
                     <div id="word-tiles-row" class="flex flex-wrap items-center justify-center gap-1.5 sm:gap-2"></div>
-
-                    <!-- Zusätzlicher visueller Hinweis (z.B. Silbenbögen beim Klatschen) -->
                     <div id="visual-helper-area" class="mt-4 flex items-center justify-center gap-3"></div>
                 </div>
 
-                <!-- RIESIGE AUSWAHL-KACHELN (3 oder 4 große Touch-Felder) -->
-                <div id="choices-container" class="grid grid-cols-3 gap-3.5 sm:gap-5">
-                    <!-- Per JS gefüllt -->
-                </div>
-
+                <!-- RIESIGE AUSWAHL-KACHELN -->
+                <div id="choices-container" class="grid grid-cols-3 gap-3.5 sm:gap-5"></div>
             </section>
         </div>
     </main>
 
-    <!-- FLYOVER MENÜ VON RECHTS (Für Eltern: Spielmodus, Groß-/Kleinschreibung, Top 250, Sammlung) -->
-    <div id="drawer-backdrop" class="hidden fixed inset-0 z-50 bg-slate-900/40 backdrop-blur-[1px] opacity-0"></div>
+    <!-- GROSSES FELD: Gefangene Pokémon mit Absprungpunkt zum Lexikon -->
+    <div id="caught-dex-modal" class="hidden fixed inset-0 z-50 bg-slate-900/55 backdrop-blur-[2px] opacity-0 p-3 sm:p-6 flex items-center justify-center" role="dialog" aria-modal="true" aria-labelledby="caught-dex-title">
+        <div class="w-full max-w-5xl max-h-[90dvh] bg-white rounded-3xl border border-slate-200 shadow-2xl flex flex-col overflow-hidden">
+            <div class="px-5 sm:px-7 py-4 border-b border-slate-200 flex items-center justify-between gap-4 bg-slate-50/70">
+                <div class="flex items-center gap-3 min-w-0">
+                    <span id="modal-pokeball-icon" class="flex items-center shrink-0"></span>
+                    <div class="min-w-0">
+                        <h2 id="caught-dex-title" class="text-lg sm:text-2xl font-black text-slate-900 truncate">
+                            Gefangene Pokémon (<span id="modal-caught-count">0</span>)
+                        </h2>
+                    </div>
+                </div>
+                <div class="flex items-center gap-2 shrink-0">
+                    <a id="open-manager-link" href="pokemon_data_manager.html" class="hidden sm:inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-xs sm:text-sm font-extrabold transition">
+                        Zum Pokédex ↗
+                    </a>
+                    <button id="close-dex-modal-btn" type="button" aria-label="Sammlung schließen" class="w-10 h-10 rounded-xl bg-white hover:bg-slate-100 border border-slate-200 text-slate-700 font-black flex items-center justify-center cursor-pointer transition">
+                        ✕
+                    </button>
+                </div>
+            </div>
+
+            <div class="flex-1 overflow-y-auto p-5 sm:p-7">
+                <div id="caught-dex-grid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3.5 sm:gap-4"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- FLYOVER MENÜ VON RECHTS (Für Eltern: Spielmodus, Groß-/Kleinschreibung, Pool, Sammlung) -->
+    <div id="drawer-backdrop" class="hidden fixed inset-0 z-40 bg-slate-900/40 backdrop-blur-[1px] opacity-0"></div>
 
     <aside id="side-drawer" aria-label="Einstellungen" class="fixed top-0 right-0 bottom-0 z-50 w-full max-w-md bg-white shadow-2xl border-l border-slate-200 translate-x-full flex flex-col">
-        <div class="px-6 py-4 border-b border-slate-200 flex items-center justify-between">
-            <h2 class="text-lg font-black text-slate-900">Einstellungen &amp; Sammlung</h2>
+        <div class="px-6 py-4 border-b border-slate-200 flex items-center justify-between gap-2">
+            <h2 class="text-lg font-black text-slate-900">Einstellungen & Sammlung</h2>
             <button id="close-drawer-btn" type="button" aria-label="Schließen" class="w-9 h-9 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold flex items-center justify-center cursor-pointer">
                 ✕
             </button>
         </div>
 
         <div class="flex-1 overflow-y-auto p-6 space-y-6">
-            
-            <!-- 1. Lernstufe / Spielart -->
             <div>
-                <label class="block text-xs font-black uppercase tracking-wider text-slate-400 mb-2.5">
-                    Übungs-Art
-                </label>
+                <label class="block text-xs font-black uppercase tracking-wider text-slate-400 mb-2.5">Übungs-Art</label>
                 <div class="space-y-2">
                     <button type="button" data-mode="mixed" class="mode-btn w-full text-left px-4 py-3 rounded-xl border-2 font-extrabold text-sm transition cursor-pointer flex items-center justify-between">
                         <div>
                             <div>Bunter Vorschul-Mix</div>
-                            <div class="text-xs font-semibold opacity-75">Anlaute, Silben &amp; erste Wörter</div>
+                            <div class="text-xs font-semibold opacity-75">Anlaute, Silben & erste Wörter</div>
                         </div>
                         <span class="mode-check text-base">●</span>
                     </button>
-
                     <button type="button" data-mode="same_initial" class="mode-btn w-full text-left px-4 py-3 rounded-xl border-2 font-extrabold text-sm transition cursor-pointer flex items-center justify-between">
                         <div>
                             <div>1. Gleicher Anlaut</div>
@@ -223,7 +243,6 @@
                         </div>
                         <span class="mode-check text-base">○</span>
                     </button>
-
                     <button type="button" data-mode="syllables" class="mode-btn w-full text-left px-4 py-3 rounded-xl border-2 font-extrabold text-sm transition cursor-pointer flex items-center justify-between">
                         <div>
                             <div>2. Silben klatschen</div>
@@ -231,10 +250,9 @@
                         </div>
                         <span class="mode-check text-base">○</span>
                     </button>
-
                     <button type="button" data-mode="missing_first" class="mode-btn w-full text-left px-4 py-3 rounded-xl border-2 font-extrabold text-sm transition cursor-pointer flex items-center justify-between">
                         <div>
-                            <div>3. Erste Wörter bauen</div>
+                            <div>3. Fehlender Anfangsbuchstabe</div>
                             <div class="text-xs font-semibold opacity-75">Den fehlenden Anfangsbuchstaben einsetzen</div>
                         </div>
                         <span class="mode-check text-base">○</span>
@@ -242,46 +260,33 @@
                 </div>
             </div>
 
-            <!-- 2. Schriftart (Großbuchstaben wie in der Vorschule üblich vs. Normal) -->
             <div>
-                <label class="block text-xs font-black uppercase tracking-wider text-slate-400 mb-2.5">
-                    Buchstaben-Form
-                </label>
+                <label class="block text-xs font-black uppercase tracking-wider text-slate-400 mb-2.5">Buchstaben-Form</label>
                 <div class="grid grid-cols-2 gap-2">
                     <button type="button" data-case="upper" class="case-btn px-3.5 py-2.5 rounded-xl border-2 text-xs sm:text-sm font-extrabold text-left transition cursor-pointer">
                         <div>GROSS (A, B, C)</div>
                         <div class="text-[11px] font-semibold opacity-75">Ideal für Vorschüler</div>
                     </button>
                     <button type="button" data-case="normal" class="case-btn px-3.5 py-2.5 rounded-xl border-2 text-xs sm:text-sm font-extrabold text-left transition cursor-pointer">
-                        <div>Groß &amp; Klein (Aa)</div>
+                        <div>Groß & Klein (Aa)</div>
                         <div class="text-[11px] font-semibold opacity-75">Für Lese-Starter</div>
                     </button>
                 </div>
             </div>
 
-            <!-- 3. Automatisches Vorlesen -->
             <div>
-                <label class="block text-xs font-black uppercase tracking-wider text-slate-400 mb-2.5">
-                    Sprachausgabe
-                </label>
+                <label class="block text-xs font-black uppercase tracking-wider text-slate-400 mb-2.5">Sprachausgabe</label>
                 <div class="grid grid-cols-2 gap-2">
-                    <button type="button" data-speech="off" class="speech-btn px-3.5 py-2.5 rounded-xl border-2 text-xs sm:text-sm font-extrabold text-left transition cursor-pointer">
-                        Aus (Standard)
-                    </button>
-                    <button type="button" data-speech="auto" class="speech-btn px-3.5 py-2.5 rounded-xl border-2 text-xs sm:text-sm font-extrabold text-left transition cursor-pointer">
-                        Automatisch sprechen
-                    </button>
+                    <button type="button" data-speech="off" class="speech-btn px-3.5 py-2.5 rounded-xl border-2 text-xs sm:text-sm font-extrabold text-left transition cursor-pointer">Aus (Standard)</button>
+                    <button type="button" data-speech="auto" class="speech-btn px-3.5 py-2.5 rounded-xl border-2 text-xs sm:text-sm font-extrabold text-left transition cursor-pointer">Automatisch sprechen</button>
                 </div>
             </div>
 
-            <!-- 4. Pokémon-Auswahl (synchron mit nav.js) -->
             <div>
-                <label class="block text-xs font-black uppercase tracking-wider text-slate-400 mb-2.5">
-                    Pokémon-Auswahl
-                </label>
+                <label class="block text-xs font-black uppercase tracking-wider text-slate-400 mb-2.5">Pokémon-Auswahl</label>
                 <div class="grid grid-cols-2 gap-2">
                     <button type="button" data-pool="top250" class="pool-btn px-3.5 py-2.5 rounded-xl border-2 text-xs sm:text-sm font-extrabold text-left transition cursor-pointer">
-                        <div>⭐ Top 250</div>
+                        <div>⭐ Favoriten</div>
                         <div class="text-[11px] font-semibold opacity-75">Bekannte Pokémon</div>
                     </button>
                     <button type="button" data-pool="all" class="pool-btn px-3.5 py-2.5 rounded-xl border-2 text-xs sm:text-sm font-extrabold text-left transition cursor-pointer">
@@ -291,7 +296,6 @@
                 </div>
             </div>
 
-            <!-- 5. Gefangene Pokémon -->
             <div class="pt-2 border-t border-slate-200">
                 <div class="flex items-center justify-between mb-3">
                     <span class="text-xs font-black uppercase tracking-wider text-slate-400">
@@ -322,10 +326,20 @@
     </aside>
 
     <script>
-        /**
-         * POKÉMON BUCHSTABEN-SPASS (Vorschul-Lese-Spiel)
-         * Fördert phonologische Bewusstheit (Anlaute), Silbengliederung und erste Buchstabenerkennung.
-         */
+        function renderPokeballIconHtml(caught = true, sizeClass = 'w-5 h-5') {
+            const topColor = caught ? '#ef4444' : '#cbd5e1';
+            const centerFill = caught ? '#ffffff' : '#f1f5f9';
+            const stroke = caught ? '#0f172a' : '#64748b';
+            const opacity = caught ? 'opacity-100' : 'opacity-55';
+            return `
+                <svg viewBox="0 0 24 24" class="${sizeClass} shrink-0 ${opacity}" aria-hidden="true">
+                    <path d="M2 12a10 10 0 0 1 20 0H2z" fill="${topColor}" stroke="${stroke}" stroke-width="2"/>
+                    <path d="M22 12a10 10 0 0 1-20 0h20z" fill="#ffffff" stroke="${stroke}" stroke-width="2"/>
+                    <line x1="2" y1="12" x2="22" y2="12" stroke="${stroke}" stroke-width="2.2"/>
+                    <circle cx="12" cy="12" r="3.6" fill="${centerFill}" stroke="${stroke}" stroke-width="2.2"/>
+                </svg>
+            `;
+        }
 
         const FALLBACK_POKEMON = [
             { id: 1, de: "Bisasam", en: "Bulbasaur", sound: "[b]", top250: true, preevolutionId: null },
@@ -340,39 +354,15 @@
             { id: 390, de: "Panflam", en: "Chimchar", sound: "[p]", top250: true, preevolutionId: null }
         ];
 
-        // Deutsche Buchstaben-Aussprache (Lautorientiert für Vorschüler)
         const PHONIC_PRONUNCIATION = {
-            'A': 'A wie Affe',
-            'B': 'B wie Ball',
-            'C': 'C wie Chamäleon',
-            'D': 'D wie Dino',
-            'E': 'E wie Elefant',
-            'F': 'F wie Fisch',
-            'G': 'G wie Giraffe',
-            'H': 'H wie Hund',
-            'I': 'I wie Igel',
-            'J': 'J wie Jaguar',
-            'K': 'K wie Katze',
-            'L': 'L wie Löwe',
-            'M': 'M wie Maus',
-            'N': 'N wie Nashorn',
-            'O': 'O wie Otter',
-            'P': 'P wie Panda',
-            'Q': 'Q wie Qualle',
-            'R': 'R wie Raupe',
-            'S': 'S wie Sonne',
-            'T': 'T wie Tiger',
-            'U': 'U wie Uhu',
-            'V': 'V wie Vogel',
-            'W': 'W wie Wal',
-            'X': 'X wie Xylofon',
-            'Y': 'Y wie Yak',
-            'Z': 'Z wie Zebra',
-            'Ä': 'Ä wie Äpfel',
-            'Ö': 'Ö wie Öl',
-            'Ü': 'Ü wie Überraschung',
-            'SCH': 'Sch wie Schiggy',
-            'CH': 'Ch wie Chelast'
+            'A': 'A wie Affe', 'B': 'B wie Ball', 'C': 'C wie Chamäleon', 'D': 'D wie Dino',
+            'E': 'E wie Elefant', 'F': 'F wie Fisch', 'G': 'G wie Giraffe', 'H': 'H wie Hund',
+            'I': 'I wie Igel', 'J': 'J wie Jaguar', 'K': 'K wie Katze', 'L': 'L wie Löwe',
+            'M': 'M wie Maus', 'N': 'N wie Nashorn', 'O': 'O wie Otter', 'P': 'P wie Panda',
+            'Q': 'Q wie Qualle', 'R': 'R wie Raupe', 'S': 'S wie Sonne', 'T': 'T wie Tiger',
+            'U': 'U wie Uhu', 'V': 'V wie Vogel', 'W': 'W wie Wal', 'X': 'X wie Xylofon',
+            'Y': 'Y wie Yak', 'Z': 'Z wie Zebra', 'Ä': 'Ä wie Äpfel', 'Ö': 'Ö wie Öl',
+            'Ü': 'Ü wie Überraschung', 'SCH': 'Sch wie Schiggy', 'CH': 'Ch wie Chelast'
         };
 
         const state = {
@@ -380,9 +370,10 @@
             activePool: [],
             pokemonMap: new Map(),
             poolMode: 'top250',
-            gameMode: 'mixed', // 'mixed' | 'same_initial' | 'syllables' | 'missing_first'
-            letterCase: 'upper', // 'upper' | 'normal'
-            speechMode: 'off', // Standardmäßig komplett deaktiviert
+            gameMode: 'mixed',
+            letterCase: 'upper',
+            speechMode: 'off',
+            lang: null,
             currentPokemon: null,
             hitsOnCurrent: 0,
             hitsNeeded: 3,
@@ -390,6 +381,7 @@
             currentTask: null,
             recentPokemonIds: [],
             caughtIds: [],
+            caughtMetaById: {},
             isLocked: false
         };
 
@@ -398,7 +390,6 @@
         const STORAGE_CASE_KEY = 'poke_preschool_case_v1';
         const STORAGE_SPEECH_KEY = 'poke_preschool_speech_v3';
 
-        // Freundliche Sound-Effekte inkl. Klatsch-Ton für Silben
         const SoundFX = {
             ctx: null,
             ensureCtx() {
@@ -406,9 +397,7 @@
                     const AudioCtx = window.AudioContext || window.webkitAudioContext;
                     if (AudioCtx) this.ctx = new AudioCtx();
                 }
-                if (this.ctx && this.ctx.state === 'suspended') {
-                    this.ctx.resume();
-                }
+                if (this.ctx && this.ctx.state === 'suspended') this.ctx.resume();
                 return this.ctx;
             },
             play(type) {
@@ -418,7 +407,6 @@
                     const now = ctx.currentTime;
 
                     if (type === 'clap') {
-                        // Kurzer, warmer Klatsch-Impuls
                         const bufferSize = ctx.sampleRate * 0.08;
                         const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
                         const data = buffer.getChannelData(0);
@@ -427,15 +415,12 @@
                         }
                         const noise = ctx.createBufferSource();
                         noise.buffer = buffer;
-
                         const filter = ctx.createBiquadFilter();
                         filter.type = 'bandpass';
                         filter.frequency.value = 1100;
-
                         const gain = ctx.createGain();
                         gain.gain.setValueAtTime(0.35, now);
                         gain.gain.exponentialRampToValueAtTime(0.01, now + 0.08);
-
                         noise.connect(filter);
                         filter.connect(gain);
                         gain.connect(ctx.destination);
@@ -478,7 +463,6 @@
             }
         };
 
-        // Deutsche Sprachausgabe für Vorschüler (etwas langsamer & deutlich)
         function speakGerman(text, rate = 0.88, force = false) {
             try {
                 if (!force && state.speechMode === 'off') return;
@@ -503,40 +487,35 @@
             return `https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/${id}.png`;
         }
 
-        // Zerlegt deutsche Pokémon-Namen zuverlässig in Silben (z. B. Pi-ka-chu, Bi-sa-sam)
+        function getPokemonManagerDeepLink(pokemonId, lang) {
+            const id = Number(pokemonId);
+            if (!Number.isFinite(id) || id <= 0) return 'pokemon_data_manager.html';
+            const params = new URLSearchParams({ pokemonId: String(id) });
+            if (lang === 'de' || lang === 'en') {
+                params.set('lang', lang);
+            }
+            return `pokemon_data_manager.html?${params.toString()}`;
+        }
+
         function splitGermanSyllables(word) {
             const clean = word.trim();
             if (clean.length <= 3) return [clean];
-
-            // Vokalgruppen im Deutschen
             const vowelRegex = /[aeiouyäöü]+/gi;
             const matches = [...clean.matchAll(vowelRegex)];
             if (matches.length <= 1) return [clean];
-
             const syllables = [];
             let startIdx = 0;
-
             for (let i = 0; i < matches.length - 1; i++) {
                 const currentVowelEnd = matches[i].index + matches[i][0].length;
                 const nextVowelStart = matches[i + 1].index;
                 const consonantsBetween = clean.slice(currentVowelEnd, nextVowelStart);
-
                 let splitPoint = currentVowelEnd;
-                if (consonantsBetween.length === 0) {
-                    splitPoint = currentVowelEnd;
-                } else if (consonantsBetween.length === 1) {
-                    splitPoint = currentVowelEnd;
-                } else {
+                if (consonantsBetween.length >= 2) {
                     const lowerCons = consonantsBetween.toLowerCase();
-                    if (lowerCons.endsWith('sch')) {
-                        splitPoint = nextVowelStart - 3;
-                    } else if (['ch', 'ck', 'ph', 'th', 'st', 'sp'].some(d => lowerCons.endsWith(d))) {
-                        splitPoint = nextVowelStart - 2;
-                    } else {
-                        splitPoint = nextVowelStart - 1;
-                    }
+                    if (lowerCons.endsWith('sch')) splitPoint = nextVowelStart - 3;
+                    else if (['ch', 'ck', 'ph', 'th', 'st', 'sp'].some(d => lowerCons.endsWith(d))) splitPoint = nextVowelStart - 2;
+                    else splitPoint = nextVowelStart - 1;
                 }
-
                 if (splitPoint > startIdx) {
                     syllables.push(clean.slice(startIdx, splitPoint));
                     startIdx = splitPoint;
@@ -546,7 +525,6 @@
             return syllables.filter(s => s.length > 0);
         }
 
-        // Ermittelt den pädagogischen Anlaut (z.B. "Sch" bei Schiggy, "P" bei Pikachu)
         function getInitialGrapheme(name) {
             const upper = name.trim().toUpperCase();
             if (upper.startsWith('SCH')) return 'SCH';
@@ -556,16 +534,24 @@
 
         function formatDisplayLetters(text) {
             if (!text) return '';
-            if (state.letterCase === 'upper') {
-                return text.toUpperCase();
-            }
-            // Normal: Erster Buchstabe groß, Rest klein (oder bei einzelnen Buchstaben "A a")
-            if (text.length === 1) {
-                return `${text.toUpperCase()} ${text.toLowerCase()}`;
-            }
+            if (state.letterCase === 'upper') return text.toUpperCase();
+            if (text.length === 1) return `${text.toUpperCase()} ${text.toLowerCase()}`;
             if (text.toUpperCase() === 'SCH') return 'Sch / sch';
             if (text.toUpperCase() === 'CH') return 'Ch / ch';
             return text.charAt(0).toUpperCase() + text.slice(1).toLowerCase();
+        }
+
+        function updateManagerLink() {
+            const link = document.getElementById('open-manager-link');
+            if (!link) return;
+            const profileId = window.PokemonPoolStore?.activeProfile?.id || '';
+            const pokemonId = state.currentPokemon?.id || '';
+            const params = new URLSearchParams();
+            if (pokemonId) params.set('pokemonId', String(pokemonId));
+            if (profileId) params.set('profile', String(profileId));
+            if (state.lang === 'de' || state.lang === 'en') params.set('lang', state.lang);
+            const qs = params.toString();
+            link.href = qs ? `pokemon_data_manager.html?${qs}` : 'pokemon_data_manager.html';
         }
 
         async function loadPokemonPool() {
@@ -584,21 +570,24 @@
                 mode = saved === 'all' ? 'all' : 'top250';
             }
 
-            if (!Array.isArray(rawList) || rawList.length === 0) {
-                rawList = FALLBACK_POKEMON;
-            }
+            if (!Array.isArray(rawList) || rawList.length === 0) rawList = FALLBACK_POKEMON;
 
             state.poolMode = mode;
-            // Nur Pokémon mit sauberen Buchstaben-Namen (ohne Zahlen/Sonderzeichen wie Porygon2)
+            const favs = window.PokemonPoolStore?.getFavoritesById?.() || {};
+
             state.allRawPokemon = rawList
                 .filter(p => p && p.de && /^[a-zA-ZäöüÄÖÜß\-]+$/.test(p.de.trim()))
-                .map(p => ({
-                    id: Number(p.id),
-                    de: p.de.trim(),
-                    en: (p.en || p.de).trim(),
-                    sound: p.sound || '',
-                    top250: p.top250 === true
-                }));
+                .map(p => {
+                    const key = String(p.id);
+                    const isTop = key in favs ? Boolean(favs[key]) : p.top250 === true;
+                    return {
+                        id: Number(p.id),
+                        de: p.de.trim(),
+                        en: (p.en || p.de).trim(),
+                        sound: p.sound || '',
+                        top250: isTop
+                    };
+                });
 
             state.pokemonMap.clear();
             state.allRawPokemon.forEach(p => state.pokemonMap.set(p.id, p));
@@ -611,11 +600,11 @@
             }
 
             const countEl = document.getElementById('all-pool-count-label');
-            if (countEl) {
-                countEl.textContent = `${state.allRawPokemon.length} Pokémon`;
-            }
+            if (countEl) countEl.textContent = `${state.allRawPokemon.length} Pokémon`;
 
             updateSettingsUI();
+            renderCaughtDexModal();
+            renderDrawerPokedex();
         }
 
         function randInt(min, max) {
@@ -634,9 +623,9 @@
             if (state.recentPokemonIds.length > 15) state.recentPokemonIds.shift();
 
             state.hitsOnCurrent = 0;
-            // Alle drei Formate in gemischter Reihenfolge für dieses Pokémon vorbereiten
             state.mixedQueue = ['same_initial', 'syllables', 'missing_first'].sort(() => Math.random() - 0.5);
             renderPokemonCard();
+            updateManagerLink();
         }
 
         function renderPokemonCard() {
@@ -664,14 +653,12 @@
             for (let i = 0; i < state.hitsNeeded; i++) {
                 const filled = i < state.hitsOnCurrent;
                 const ball = document.createElement('span');
-                ball.className = filled
-                    ? 'w-6 h-6 rounded-full border-2 border-slate-900 bg-gradient-to-b from-rose-500 from-45% via-slate-900 via-50% to-white to-55% scale-105 transition-transform'
-                    : 'w-6 h-6 rounded-full border-2 border-slate-300 bg-slate-100 transition-transform';
+                ball.className = filled ? 'scale-105 transition-transform inline-flex' : 'transition-transform inline-flex';
+                ball.innerHTML = renderPokeballIconHtml(filled, 'w-6 h-6');
                 container.appendChild(ball);
             }
         }
 
-        // Erzeugt die passende Vorschul-Aufgabe
         function generatePreschoolTask() {
             const p = state.currentPokemon;
             if (!p) return;
@@ -685,7 +672,6 @@
                 mode = state.mixedQueue[0];
             }
 
-            // Wenn Silben gewählt wurde, das Wort aber außerhalb 1–4 Silben liegt, auf Gleicher Anlaut ausweichen
             if (mode === 'syllables' && (syllables.length < 1 || syllables.length > 4)) {
                 mode = 'same_initial';
             }
@@ -710,10 +696,8 @@
                 answer = initialGrapheme;
                 choices = buildLetterDistractors(initialGrapheme);
             } else {
-                // Gleicher Anlaut: Passendes Pokémon aus pokemon_data.js finden
                 const sameInitialData = buildSameInitialPokemonChoices(p, initialGrapheme);
                 if (!sameInitialData) {
-                    // Fallback, falls es im kleinen Pool kein zweites Pokémon mit diesem Anlaut gibt
                     mode = 'missing_first';
                     icon = '🧩';
                     instruction = 'Welcher Buchstabe fehlt vorne?';
@@ -730,66 +714,40 @@
                 }
             }
 
-            state.currentTask = {
-                mode,
-                icon,
-                instruction,
-                speakPrompt,
-                answer,
-                choices,
-                syllables,
-                initialGrapheme,
-                solved: false
-            };
-
+            state.currentTask = { mode, icon, instruction, speakPrompt, answer, choices, syllables, initialGrapheme, solved: false };
             renderTask();
-
-            if (state.speechMode === 'auto') {
-                speakGerman(speakPrompt, 0.86);
-            }
+            if (state.speechMode === 'auto') speakGerman(speakPrompt, 0.86);
         }
 
-        // Sucht ein Pokémon mit demselben Anlaut (über sound-Feld oder Anfangs-Graphem) sowie 2 andere Pokémon
         function buildSameInitialPokemonChoices(targetPokemon, targetGrapheme) {
             const targetSound = (targetPokemon.sound || '').trim();
             const searchPool = state.activePool.length >= 6 ? state.activePool : state.allRawPokemon;
 
             const matching = searchPool.filter(candidate => {
                 if (candidate.id === targetPokemon.id) return false;
-                if (targetSound && candidate.sound && candidate.sound.trim() === targetSound) {
-                    return true;
-                }
+                if (targetSound && candidate.sound && candidate.sound.trim() === targetSound) return true;
                 return getInitialGrapheme(candidate.de) === targetGrapheme;
             });
-
             if (matching.length === 0) return null;
 
             const correctPokemon = matching[randInt(0, matching.length - 1)];
-
             const nonMatching = searchPool.filter(candidate => {
                 if (candidate.id === targetPokemon.id || candidate.id === correctPokemon.id) return false;
                 if (targetSound && candidate.sound && candidate.sound.trim() === targetSound) return false;
                 return getInitialGrapheme(candidate.de) !== targetGrapheme;
             });
-
             if (nonMatching.length < 2) return null;
 
-            // Zwei unterschiedliche Ablenker-Pokémon wählen (möglichst auch mit unterschiedlichen Anlauten)
             const shuffledWrong = [...nonMatching].sort(() => Math.random() - 0.5);
             const distractor1 = shuffledWrong[0];
             const distractor2 = shuffledWrong.find(c => getInitialGrapheme(c.de) !== getInitialGrapheme(distractor1.de)) || shuffledWrong[1];
 
-            return {
-                correctPokemon,
-                options: [correctPokemon, distractor1, distractor2].sort(() => Math.random() - 0.5)
-            };
+            return { correctPokemon, options: [correctPokemon, distractor1, distractor2].sort(() => Math.random() - 0.5) };
         }
 
         function buildLetterDistractors(correctGrapheme) {
             const commonLetters = ['A', 'B', 'D', 'E', 'F', 'G', 'H', 'I', 'K', 'L', 'M', 'N', 'O', 'P', 'R', 'S', 'T', 'W', 'Z'];
-            if (correctGrapheme === 'SCH' || correctGrapheme === 'CH') {
-                commonLetters.push('SCH', 'CH');
-            }
+            if (correctGrapheme === 'SCH' || correctGrapheme === 'CH') commonLetters.push('SCH', 'CH');
             const pool = commonLetters.filter(l => l !== correctGrapheme);
             const shuffled = pool.sort(() => Math.random() - 0.5);
             return [correctGrapheme, shuffled[0], shuffled[1]].sort(() => Math.random() - 0.5);
@@ -812,20 +770,13 @@
             helperArea.innerHTML = '';
             syllablePreview.innerHTML = '';
 
-            // 1. WORT-BAUSTEINE OBEN IN DER MITTE
             if (task.mode === 'syllables') {
-                // Silben-Karten zeigen (z.B. [ PI ] - [ KA ] - [ CHU ])
                 choicesContainer.className = 'grid grid-cols-2 sm:grid-cols-4 gap-3.5 sm:gap-4';
                 wordRow.innerHTML = task.syllables.map((syl, idx) => {
                     const text = state.letterCase === 'upper' ? syl.toUpperCase() : (idx === 0 ? syl.charAt(0).toUpperCase() + syl.slice(1).toLowerCase() : syl.toLowerCase());
-                    return `
-                        <button type="button" data-syl-idx="${idx}" class="syl-tap-btn px-4 py-3 rounded-2xl bg-white border-2 border-indigo-200 text-indigo-950 font-black text-2xl sm:text-3xl shadow-xs cursor-pointer active:scale-95 transition">
-                            ${text}
-                        </button>
-                    `;
+                    return `<button type="button" data-syl-idx="${idx}" class="syl-tap-btn px-4 py-3 rounded-2xl bg-white border-2 border-indigo-200 text-indigo-950 font-black text-2xl sm:text-3xl shadow-xs cursor-pointer active:scale-95 transition">${text}</button>`;
                 }).join('<span class="text-slate-300 font-black text-xl">·</span>');
 
-                // Tippbare Silben-Kacheln sprechen einzelne Silbe + Klatsch-Sound
                 wordRow.querySelectorAll('.syl-tap-btn').forEach(btn => {
                     btn.addEventListener('click', () => {
                         const idx = Number(btn.dataset.sylIdx);
@@ -835,20 +786,16 @@
                         setTimeout(() => btn.classList.remove('bg-amber-100', 'border-amber-400'), 300);
                     });
                 });
-
                 helperArea.innerHTML = `<span class="text-xs sm:text-sm font-extrabold text-slate-500">Tippe auf die Silben oder klatsche mit!</span>`;
             } else if (task.mode === 'missing_first') {
-                // Erstes Graphem fehlt: [ ? ] + restliche Buchstaben
                 choicesContainer.className = 'grid grid-cols-3 gap-3.5 sm:gap-5';
                 const restWord = p.de.slice(task.initialGrapheme.length);
                 const restChars = (state.letterCase === 'upper' ? restWord.toUpperCase() : restWord.toLowerCase()).split('');
-
                 const missingSlot = document.createElement('div');
                 missingSlot.id = 'missing-letter-slot';
                 missingSlot.className = 'min-w-[54px] h-14 sm:min-w-[64px] sm:h-16 px-3 rounded-2xl border-4 border-dashed border-amber-400 bg-amber-50 text-amber-600 font-black text-3xl sm:text-4xl flex items-center justify-center';
                 missingSlot.textContent = '?';
                 wordRow.appendChild(missingSlot);
-
                 restChars.forEach(ch => {
                     const tile = document.createElement('div');
                     tile.className = 'w-11 h-14 sm:w-13 sm:h-16 rounded-2xl bg-white border-2 border-slate-200 text-slate-800 font-black text-2xl sm:text-3xl flex items-center justify-center';
@@ -856,11 +803,9 @@
                     wordRow.appendChild(tile);
                 });
             } else {
-                // Anlaut-Modus: Großer hervorgehobener Anfangsbuchstabe + Wort dahinter
                 choicesContainer.className = 'grid grid-cols-3 gap-3.5 sm:gap-5';
                 const fullChars = (state.letterCase === 'upper' ? p.de.toUpperCase() : p.de).split('');
                 const highlightCount = task.initialGrapheme.length;
-
                 fullChars.forEach((ch, idx) => {
                     const isFirst = idx < highlightCount;
                     const tile = document.createElement('div');
@@ -872,14 +817,12 @@
                 });
             }
 
-            // 2. GROSSE AUSWAHL-KACHELN UNTEN
             choicesContainer.innerHTML = '';
             task.choices.forEach(choice => {
                 const btn = document.createElement('button');
                 btn.type = 'button';
 
                 if (task.mode === 'same_initial') {
-                    // choice ist hier ein Pokémon-Objekt
                     btn.dataset.value = String(choice.id);
                     btn.dataset.pokeName = choice.de;
                     const displayName = state.letterCase === 'upper' ? choice.de.toUpperCase() : choice.de;
@@ -922,9 +865,7 @@
             if (chosen === task.answer) {
                 state.isLocked = true;
                 state.hitsOnCurrent++;
-                if (Array.isArray(state.mixedQueue) && state.mixedQueue.length > 0) {
-                    state.mixedQueue.shift();
-                }
+                if (Array.isArray(state.mixedQueue) && state.mixedQueue.length > 0) state.mixedQueue.shift();
                 renderCatchBalls();
 
                 btn.classList.remove('bg-white', 'hover:bg-slate-50', 'text-slate-900', 'border-slate-200');
@@ -942,9 +883,7 @@
 
                 if (task.mode === 'syllables') {
                     const count = Number(chosen);
-                    for (let i = 0; i < count; i++) {
-                        setTimeout(() => SoundFX.play('clap'), i * 240);
-                    }
+                    for (let i = 0; i < count; i++) setTimeout(() => SoundFX.play('clap'), i * 240);
                 }
 
                 const img = document.getElementById('pokemon-img');
@@ -971,12 +910,8 @@
                 } else {
                     SoundFX.play('hit');
                     let praise = `Richtig! ${p.de}!`;
-                    if (task.mode === 'syllables') {
-                        praise = `Genau! ${p.de} hat ${chosen} Silben!`;
-                    } else if (task.mode === 'same_initial') {
-                        const chosenName = btn.dataset.pokeName || '';
-                        praise = `Super! ${p.de} und ${chosenName} fangen beide mit ${task.initialGrapheme} an!`;
-                    }
+                    if (task.mode === 'syllables') praise = `Genau! ${p.de} hat ${chosen} Silben!`;
+                    else if (task.mode === 'same_initial') praise = `Super! ${p.de} und ${btn.dataset.pokeName || ''} fangen beide mit ${task.initialGrapheme} an!`;
                     speakGerman(praise, 0.92);
 
                     setTimeout(() => {
@@ -985,23 +920,31 @@
                     }, 1500);
                 }
             } else {
-                // Sanftes Feedback für Vorschüler: Spricht die angetippte Auswahl vor, damit das Kind den Unterschied hört
                 SoundFX.play('wrong');
                 btn.disabled = true;
                 btn.classList.add('kid-tile-wrong', 'bg-rose-50', 'text-rose-300', 'border-rose-200', 'cursor-not-allowed');
                 const labelEl = btn.querySelector('span');
                 if (labelEl) labelEl.classList.replace('text-slate-900', 'text-rose-300');
 
-                if (task.mode === 'syllables') {
-                    speakGerman(`Das sind ${chosen}. Hör nochmal genau hin: ${p.de}.`, 0.86);
-                } else if (task.mode === 'same_initial') {
+                if (task.mode === 'syllables') speakGerman(`Das sind ${chosen}. Hör nochmal genau hin: ${p.de}.`, 0.86);
+                else if (task.mode === 'same_initial') {
                     const chosenName = btn.dataset.pokeName || '';
-                    const chosenGrapheme = getInitialGrapheme(chosenName);
-                    speakGerman(`${chosenName} fängt mit ${chosenGrapheme} an. Wir suchen ${task.initialGrapheme} wie ${p.de}.`, 0.86);
+                    speakGerman(`${chosenName} fängt mit ${getInitialGrapheme(chosenName)} an. Wir suchen ${task.initialGrapheme} wie ${p.de}.`, 0.86);
                 } else {
                     const phonicHint = PHONIC_PRONUNCIATION[chosen] || chosen;
                     speakGerman(`Das ist ${phonicHint}. Wir suchen den Anfang von ${p.de}.`, 0.86);
                 }
+            }
+        }
+
+        function syncCaughtFromStore() {
+            const storeCaught = window.PokemonPoolStore?.caughtById;
+            if (storeCaught && typeof storeCaught === 'object') {
+                state.caughtMetaById = { ...storeCaught };
+                state.caughtIds = Object.keys(storeCaught)
+                    .map(Number)
+                    .filter(id => Number.isFinite(id) && id > 0);
+                updateCaughtUI();
             }
         }
 
@@ -1013,37 +956,87 @@
                     if (Array.isArray(parsed)) state.caughtIds = parsed.map(Number);
                 }
                 const savedMode = localStorage.getItem(STORAGE_MODE_KEY);
-                if (['mixed', 'same_initial', 'syllables', 'missing_first'].includes(savedMode)) {
-                    state.gameMode = savedMode;
-                }
+                if (['mixed', 'same_initial', 'syllables', 'missing_first'].includes(savedMode)) state.gameMode = savedMode;
                 const savedCase = localStorage.getItem(STORAGE_CASE_KEY);
-                if (['upper', 'normal'].includes(savedCase)) {
-                    state.letterCase = savedCase;
-                }
+                if (['upper', 'normal'].includes(savedCase)) state.letterCase = savedCase;
                 const savedSpeech = localStorage.getItem(STORAGE_SPEECH_KEY);
-                if (['off', 'auto'].includes(savedSpeech)) {
-                    state.speechMode = savedSpeech;
-                }
+                if (['off', 'auto'].includes(savedSpeech)) state.speechMode = savedSpeech;
             } catch (e) {}
 
+            syncCaughtFromStore();
             updateCaughtUI();
             updateSettingsUI();
         }
 
         function saveCaughtPokemon(id) {
-            if (!state.caughtIds.includes(id)) {
-                state.caughtIds.push(id);
+            const numId = Number(id);
+            if (!state.caughtIds.includes(numId)) {
+                state.caughtIds.push(numId);
                 try {
                     localStorage.setItem(STORAGE_CAUGHT_KEY, JSON.stringify(state.caughtIds));
                 } catch (e) {}
             }
+            if (window.PokemonPoolStore && typeof window.PokemonPoolStore.recordCaught === 'function') {
+                window.PokemonPoolStore.recordCaught(numId, state.gameMode || 'mixed');
+            }
             updateCaughtUI();
         }
 
+        function renderPokeballButtons() {
+            const headerBall = document.getElementById('header-pokeball-icon');
+            const modalBall = document.getElementById('modal-pokeball-icon');
+            const hasCaught = state.caughtIds.length > 0;
+            if (headerBall) headerBall.innerHTML = renderPokeballIconHtml(hasCaught, 'w-5 h-5');
+            if (modalBall) modalBall.innerHTML = renderPokeballIconHtml(hasCaught, 'w-7 h-7');
+        }
+
         function updateCaughtUI() {
-            document.getElementById('caught-count-display').textContent = state.caughtIds.length;
-            document.getElementById('drawer-caught-count').textContent = state.caughtIds.length;
+            const count = state.caughtIds.length;
+            document.getElementById('caught-count-display').textContent = count;
+            document.getElementById('drawer-caught-count').textContent = count;
+            document.getElementById('modal-caught-count').textContent = count;
+            renderPokeballButtons();
+            renderCaughtDexModal();
             renderDrawerPokedex();
+        }
+
+        function renderCaughtDexModal() {
+            const grid = document.getElementById('caught-dex-grid');
+            if (!grid) return;
+
+            if (state.caughtIds.length === 0) {
+                grid.innerHTML = `
+                    <div class="col-span-full py-12 px-6 text-center bg-slate-50 rounded-3xl border border-dashed border-slate-300">
+                        <div class="flex justify-center mb-3">${renderPokeballIconHtml(false, 'w-12 h-12')}</div>
+                        <p class="text-base sm:text-lg font-black text-slate-700">Noch keine Pokémon gefangen</p>
+                        <p class="text-sm font-semibold text-slate-500 mt-1">Löse Aufgaben, um Pokémon zu fangen – hier erscheinen sie mit Link ins Lexikon.</p>
+                    </div>
+                `;
+                return;
+            }
+
+            const sortedIds = [...new Set(state.caughtIds)].sort((a, b) => a - b);
+            grid.innerHTML = sortedIds.map(id => {
+                const p = state.pokemonMap.get(id) || { id, de: `#${id}` };
+                const meta = state.caughtMetaById[id];
+                const countBadge = meta && meta.count > 1
+                    ? `<span class="text-[11px] font-black text-amber-800 bg-amber-100 px-2 py-0.5 rounded-full">×${meta.count}</span>`
+                    : '';
+                const href = getPokemonManagerDeepLink(id, state.lang);
+                const displayName = state.letterCase === 'upper' ? p.de.toUpperCase() : p.de;
+
+                return `
+                    <a href="${href}" title="${p.de} im Lexikon öffnen" class="group bg-slate-50 hover:bg-indigo-50/80 rounded-2xl border-2 border-slate-200/80 hover:border-indigo-400 p-3.5 flex flex-col items-center text-center transition active:scale-95">
+                        <div class="w-full flex items-center justify-between mb-1">
+                            <span class="text-[11px] font-extrabold text-slate-400">#${String(id).padStart(3, '0')}</span>
+                            ${countBadge || renderPokeballIconHtml(true, 'w-4 h-4')}
+                        </div>
+                        <img src="${getPokemonImageUrl(id)}" onerror="this.src='${getPokemonSpriteFallbackUrl(id)}'" alt="${p.de}" class="w-20 h-20 sm:w-24 sm:h-24 object-contain group-hover:scale-105 transition-transform">
+                        <span class="text-sm sm:text-base font-black text-slate-900 truncate w-full mt-1.5">${displayName}</span>
+                        <span class="mt-1.5 text-[11px] font-extrabold text-indigo-700 group-hover:underline">Lexikon ➔</span>
+                    </a>
+                `;
+            }).join('');
         }
 
         function renderDrawerPokedex() {
@@ -1055,14 +1048,21 @@
                 return;
             }
 
-            const sortedIds = [...state.caughtIds].sort((a, b) => a - b);
+            const sortedIds = [...new Set(state.caughtIds)].sort((a, b) => a - b);
             grid.innerHTML = sortedIds.map(id => {
                 const p = state.pokemonMap.get(id) || { id, de: `#${id}` };
+                const meta = state.caughtMetaById[id];
+                const countBadge = meta && meta.count > 1
+                    ? `<span class="text-[10px] font-black text-amber-700 bg-amber-100 px-1.5 rounded-full">×${meta.count}</span>`
+                    : '';
+                const href = getPokemonManagerDeepLink(id, state.lang);
+
                 return `
-                    <div class="bg-slate-50 rounded-xl border border-slate-200/80 p-2 flex flex-col items-center text-center">
-                        <img src="${getPokemonImageUrl(p.id)}" onerror="this.src='${getPokemonSpriteFallbackUrl(p.id)}'" alt="${p.de}" class="w-14 h-14 object-contain">
+                    <a href="${href}" data-open-manager-id="${id}" title="${p.de} im Lexikon öffnen" class="bg-slate-50 hover:bg-blue-50 rounded-xl border border-slate-200/80 hover:border-blue-300 p-2 flex flex-col items-center text-center transition active:scale-95">
+                        <img src="${getPokemonImageUrl(id)}" onerror="this.src='${getPokemonSpriteFallbackUrl(id)}'" alt="${p.de}" class="w-14 h-14 object-contain">
                         <span class="text-[11px] font-extrabold text-slate-800 truncate w-full mt-1">${p.de}</span>
-                    </div>
+                        ${countBadge}
+                    </a>
                 `;
             }).join('');
         }
@@ -1071,13 +1071,10 @@
             document.querySelectorAll('.mode-btn').forEach(btn => {
                 const isSelected = btn.dataset.mode === state.gameMode;
                 const check = btn.querySelector('.mode-check');
-                if (isSelected) {
-                    btn.className = 'mode-btn w-full text-left px-4 py-3 rounded-xl border-2 border-slate-900 bg-slate-900 text-white font-extrabold text-sm transition cursor-pointer flex items-center justify-between';
-                    if (check) check.textContent = '●';
-                } else {
-                    btn.className = 'mode-btn w-full text-left px-4 py-3 rounded-xl border-2 border-slate-200 bg-white hover:bg-slate-50 text-slate-800 font-extrabold text-sm transition cursor-pointer flex items-center justify-between';
-                    if (check) check.textContent = '○';
-                }
+                btn.className = isSelected
+                    ? 'mode-btn w-full text-left px-4 py-3 rounded-xl border-2 border-slate-900 bg-slate-900 text-white font-extrabold text-sm transition cursor-pointer flex items-center justify-between'
+                    : 'mode-btn w-full text-left px-4 py-3 rounded-xl border-2 border-slate-200 bg-white hover:bg-slate-50 text-slate-800 font-extrabold text-sm transition cursor-pointer flex items-center justify-between';
+                if (check) check.textContent = isSelected ? '●' : '○';
             });
 
             document.querySelectorAll('.case-btn').forEach(btn => {
@@ -1102,7 +1099,22 @@
             });
         }
 
+        function openCaughtDexModal() {
+            updateManagerLink();
+            renderCaughtDexModal();
+            const modal = document.getElementById('caught-dex-modal');
+            modal.classList.remove('hidden');
+            requestAnimationFrame(() => modal.classList.remove('opacity-0'));
+        }
+
+        function closeCaughtDexModal() {
+            const modal = document.getElementById('caught-dex-modal');
+            modal.classList.add('opacity-0');
+            setTimeout(() => modal.classList.add('hidden'), 220);
+        }
+
         function openDrawer() {
+            updateManagerLink();
             renderDrawerPokedex();
             const backdrop = document.getElementById('drawer-backdrop');
             const drawer = document.getElementById('side-drawer');
@@ -1119,20 +1131,30 @@
             backdrop.classList.add('opacity-0');
             drawer.classList.add('translate-x-full');
             document.getElementById('reset-confirm-box').classList.add('hidden');
-            setTimeout(() => {
-                backdrop.classList.add('hidden');
-            }, 260);
+            setTimeout(() => backdrop.classList.add('hidden'), 260);
         }
 
         function initEvents() {
+            document.getElementById('open-dex-btn').addEventListener('click', openCaughtDexModal);
+            document.getElementById('close-dex-modal-btn').addEventListener('click', closeCaughtDexModal);
+            document.getElementById('caught-dex-modal').addEventListener('click', (e) => {
+                if (e.target === e.currentTarget) closeCaughtDexModal();
+            });
+
             document.getElementById('open-drawer-btn').addEventListener('click', openDrawer);
-            document.getElementById('open-dex-btn').addEventListener('click', openDrawer);
             document.getElementById('close-drawer-btn').addEventListener('click', closeDrawer);
             document.getElementById('done-drawer-btn').addEventListener('click', closeDrawer);
             document.getElementById('drawer-backdrop').addEventListener('click', closeDrawer);
 
             document.addEventListener('keydown', (e) => {
-                if (e.key === 'Escape') closeDrawer();
+                if (e.key === 'Escape') {
+                    const modal = document.getElementById('caught-dex-modal');
+                    if (modal && !modal.classList.contains('hidden')) {
+                        closeCaughtDexModal();
+                    } else {
+                        closeDrawer();
+                    }
+                }
             });
 
             document.querySelectorAll('.mode-btn').forEach(btn => {
@@ -1151,6 +1173,7 @@
                     updateSettingsUI();
                     renderPokemonCard();
                     renderTask();
+                    renderCaughtDexModal();
                 });
             });
 
@@ -1178,13 +1201,11 @@
                 });
             });
 
-            // Großer Vorlese-Knopf unter dem Pokémon (funktioniert immer bei bewusstem Antippen)
             document.getElementById('speak-pokemon-btn').addEventListener('click', () => {
                 if (!state.currentPokemon) return;
                 speakGerman(state.currentPokemon.de, 0.85, true);
             });
 
-            // Aufgaben-Vorlese-Knopf (funktioniert immer bei bewusstem Antippen)
             document.getElementById('speak-task-btn').addEventListener('click', () => {
                 if (!state.currentTask) return;
                 speakGerman(state.currentTask.speakPrompt, 0.86, true);
@@ -1204,26 +1225,44 @@
             });
             document.getElementById('confirm-reset-btn').addEventListener('click', () => {
                 state.caughtIds = [];
+                state.caughtMetaById = {};
+                if (window.PokemonPoolStore) {
+                    window.PokemonPoolStore.caughtById = {};
+                    const pid = window.PokemonPoolStore.activeProfile?.id;
+                    if (pid) {
+                        try { localStorage.removeItem(window.PokemonPoolStore.CAUGHT_CACHE_PREFIX + pid); } catch (e) {}
+                    }
+                }
                 try { localStorage.removeItem(STORAGE_CAUGHT_KEY); } catch (e) {}
                 updateCaughtUI();
                 document.getElementById('reset-confirm-box').classList.add('hidden');
             });
 
-            window.addEventListener('pokemonPoolChanged', async () => {
+            const refreshFromStore = async () => {
+                syncCaughtFromStore();
                 await loadPokemonPool();
+                updateManagerLink();
                 if (state.currentPokemon && !state.activePool.some(p => p.id === state.currentPokemon.id)) {
                     spawnNewPokemon();
                     generatePreschoolTask();
                 } else {
                     renderPokemonCard();
+                    renderTask();
                 }
-            });
+            };
+
+            window.addEventListener('pokemonProfileReady', refreshFromStore);
+            window.addEventListener('pokemonProfileChanged', refreshFromStore);
+            window.addEventListener('pokemonFavoritesChanged', refreshFromStore);
+            window.addEventListener('pokemonCaughtUpdated', syncCaughtFromStore);
+            window.addEventListener('pokemonPoolChanged', refreshFromStore);
         }
 
         window.addEventListener('DOMContentLoaded', async () => {
-            if ('speechSynthesis' in window) {
-                window.speechSynthesis.getVoices();
-            }
+            const urlLang = new URLSearchParams(window.location.search).get('lang');
+            if (urlLang === 'de' || urlLang === 'en') state.lang = urlLang;
+
+            if ('speechSynthesis' in window) window.speechSynthesis.getVoices();
             loadSavedProgress();
             initEvents();
             await loadPokemonPool();
