@@ -302,12 +302,12 @@
                         Gefangene Pokémon (<span id="drawer-caught-count">0</span>)
                     </span>
                     <button id="reset-progress-btn" type="button" class="text-xs font-extrabold text-rose-600 hover:text-rose-800 cursor-pointer">
-                        Zurücksetzen
+                        Alle freilassen
                     </button>
                 </div>
 
                 <div id="reset-confirm-box" class="hidden mb-3 p-3 rounded-xl bg-rose-50 border border-rose-200 flex items-center justify-between gap-2">
-                    <span class="text-xs font-extrabold text-rose-900">Sammlung wirklich löschen?</span>
+                    <span class="text-xs font-extrabold text-rose-900">Möchtest du deine Sammlung wirklich zurücksetzen?</span>
                     <div class="flex gap-1.5">
                         <button id="cancel-reset-btn" type="button" class="px-2.5 py-1 rounded-lg bg-white text-xs font-extrabold text-slate-700 border border-slate-200 cursor-pointer">Nein</button>
                         <button id="confirm-reset-btn" type="button" class="px-2.5 py-1 rounded-lg bg-rose-600 text-xs font-extrabold text-white cursor-pointer">Ja</button>
@@ -1009,7 +1009,7 @@
                     <div class="col-span-full py-12 px-6 text-center bg-slate-50 rounded-3xl border border-dashed border-slate-300">
                         <div class="flex justify-center mb-3">${renderPokeballIconHtml(false, 'w-12 h-12')}</div>
                         <p class="text-base sm:text-lg font-black text-slate-700">Noch keine Pokémon gefangen</p>
-                        <p class="text-sm font-semibold text-slate-500 mt-1">Löse Aufgaben, um Pokémon zu fangen – hier erscheinen sie mit Link ins Lexikon.</p>
+                        <p class="text-sm font-semibold text-slate-500 mt-1">Löse Aufgaben, um Pokémon zu fangen</p>
                     </div>
                 `;
                 return;
@@ -1026,14 +1026,14 @@
                 const displayName = state.letterCase === 'upper' ? p.de.toUpperCase() : p.de;
 
                 return `
-                    <a href="${href}" title="${p.de} im Lexikon öffnen" class="group bg-slate-50 hover:bg-indigo-50/80 rounded-2xl border-2 border-slate-200/80 hover:border-indigo-400 p-3.5 flex flex-col items-center text-center transition active:scale-95">
+                    <a href="${href}" title="${p.de} im Pokédex öffnen" class="group bg-slate-50 hover:bg-indigo-50/80 rounded-2xl border-2 border-slate-200/80 hover:border-indigo-400 p-3.5 flex flex-col items-center text-center transition active:scale-95">
                         <div class="w-full flex items-center justify-between mb-1">
                             <span class="text-[11px] font-extrabold text-slate-400">#${String(id).padStart(3, '0')}</span>
                             ${countBadge || renderPokeballIconHtml(true, 'w-4 h-4')}
                         </div>
                         <img src="${getPokemonImageUrl(id)}" onerror="this.src='${getPokemonSpriteFallbackUrl(id)}'" alt="${p.de}" class="w-20 h-20 sm:w-24 sm:h-24 object-contain group-hover:scale-105 transition-transform">
                         <span class="text-sm sm:text-base font-black text-slate-900 truncate w-full mt-1.5">${displayName}</span>
-                        <span class="mt-1.5 text-[11px] font-extrabold text-indigo-700 group-hover:underline">Lexikon ➔</span>
+                        <span class="mt-1.5 text-[11px] font-extrabold text-indigo-700 group-hover:underline">Pokédex ➔</span>
                     </a>
                 `;
             }).join('');
