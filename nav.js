@@ -164,6 +164,9 @@ const POKEMON_APPS = [
     }
 ];
 
+DEFAULT_PROFILE_ID: 'b9e30003-b00f-46dc-87e8-61dc88b7ecb0'       // optional: feste UUID/ID des Standardprofils
+DEFAULT_PROFILE_NAME: 'Toni'  // optional: Anzeigename (Groß-/Kleinschreibung egal)
+
 /**
  * SUPABASE-KONFIGURATION (hier deine Werte aus Project Settings → API eintragen)
  * Ohne Supabase-SDK oder mit Platzhalter-Werten läuft nav.js automatisch im localStorage-Modus.
@@ -250,8 +253,32 @@ window.PokemonPoolStore = {
         const ids = Object.keys(map).map(Number).filter(Number.isFinite);
         this._writeJson(this.LEGACY_CAUGHT_KEY, ids);
     },
+	
+	_pickPreferredProfile(profiles, savedId) {
+    if (!Array.isArray(profiles) || profiles.length === 0) return null;
 
-    async initProfiles() {
+    if (savedId) {
+        const bySaved = profiles.find(p => p.id === savedId);
+        if (bySaved) return bySaved;
+    }
+
+    if (this.DEFAULT_PROFILE_ID) {
+        const byDefaultId = profiles.find(p => p.id === this.DEFAULT_PROFILE_ID);
+        if (byDefaultId) return byDefaultId;
+    }
+
+    if (this.DEFAULT_PROFILE_NAME) {
+        const target = this.DEFAULT_PROFILE_NAME.trim().toLowerCase();
+        const byName = profiles.find(
+            p => String(p.display_name || '').trim().toLowerCase() === target
+        );
+        if (byName) return byName;
+    }
+
+    return profiles[0];
+},
+
+async initProfiles() {
         if (this._initialized) return this;
         this._initialized = true;
 
@@ -260,8 +287,9 @@ window.PokemonPoolStore = {
         // Sofort aus lokalem Cache laden
         this.profiles = this._readJson(this.PROFILES_CACHE_KEY, []);
         const savedId = localStorage.getItem(this.PROFILE_ID_KEY);
-        if (savedId && this.profiles.length > 0) {
-            this.activeProfile = this.profiles.find(p => p.id === savedId) || this.profiles[0];
+        const preferred = this._pickPreferredProfile(this.profiles, savedId);
+        if (preferred) {
+            this.activeProfile = preferred;
             this.caughtById = this._loadLocalCaught(this.activeProfile.id);
         } else {
             this.caughtById = this._loadLegacyCaught();
@@ -305,7 +333,7 @@ window.PokemonPoolStore = {
         this._writeJson(this.PROFILES_CACHE_KEY, data);
 
         const savedId = localStorage.getItem(this.PROFILE_ID_KEY);
-        const nextProfile = data.find(p => p.id === savedId) || data[0] || null;
+const nextProfile = this._pickPreferredProfile(data, savedId);
         if (nextProfile) {
             await this.setActiveProfile(nextProfile.id, { silentIfSame: true });
         } else {
