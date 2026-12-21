@@ -1,10 +1,446 @@
 /**
- * ZENTRALE NAVIGATION & APP-VERZEICHNIS (nav.js)
- * 
- * Wenn du später ein neues Spiel oder Tool hinzufügst, trage es einfach hier
- * in POKEMON_APPS ein. Sowohl die Startseite (index.html) als auch die
- * Header-Navigation auf allen Unterseiten aktualisieren sich dann automatisch!
+ * nav.js – Zentrale Profil-, Pool-, Favoriten- & Fang-Verwaltung (Supabase + Offline-First)
+ *
+ * Voraussetzungen in der HTML-Seite (optional, falls per <script> geladen):
+ * <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+ * <script src="nav.js"></script>
+ *
+ * Wenn kein Supabase-SDK geladen ist, arbeitet die Datei automatisch im reinen localStorage-Modus.
  */
+
+(function (global) {
+  'use strict';
+
+  // ---------------------------------------------------------------------------
+  // 1. KONFIGURATION (hier deine Werte aus Supabase → Project Settings → API)
+  // ---------------------------------------------------------------------------
+  const SUPABASE_URL = 'https://mquakbqbtwmyinztqnxh.supabase.co';
+  const SUPABASE_ANON_KEY = 'sb_publishable_31j8pIxNB7IZ_cbJGIoIPw_uswfECwR';
+
+  const STORAGE_KEYS = {
+    activeProfileId: 'poke_active_profile_id_v1',
+    profilesCache: 'poke_profiles_cache_v1',
+    caughtCachePrefix: 'poke_caught_cache_v1_',
+    legacyCaught: 'poke_preschool_caught_v1',
+    poolMode: 'poke_pool_mode',
+    offlineQueue: 'poke_sync_queue_v1',
+  };
+
+  // ---------------------------------------------------------------------------
+  // 2. SUPABASE-CLIENT INITIALISIEREN (graceful fallback)
+  // ---------------------------------------------------------------------------
+  let supabaseClient = null;
+  function initSupabase() {
+    if (
+      global.supabase &&
+      typeof global.supabase.createClient === 'function' &&
+      SUPABASE_URL.startsWith('https://') &&
+      !SUPABASE_URL.includes('DEIN-PROJEKT-REF') &&
+      !SUPABASE_ANON_KEY.includes('DEIN_PUBLISHABLE')
+    ) {
+      supabaseClient = global.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
+        auth: { persistSession: false, autoRefreshToken: false },
+      });
+    }
+    return supabaseClient;
+  }
+
+  // ---------------------------------------------------------------------------
+  // 3. HELFER FÜR LOCALSTORAGE & OFFLINE-QUEUE
+  // ---------------------------------------------------------------------------
+  function readJson(key, fallback) {
+    try {
+      const raw = localStorage.getItem(key);
+      return raw ? JSON.parse(raw) : fallback;
+    } catch (_) {
+      return fallback;
+    }
+  }
+
+  function writeJson(key, value) {
+    try {
+      localStorage.setItem(key, JSON.stringify(value));
+    } catch (_) {
+      // Ignorieren, falls Speicher voll/blockiert
+    }
+  }
+
+  function enqueueSync(action) {
+    const queue = readJson(STORAGE_KEYS.offlineQueue, []);
+    queue.push({ ...action, queuedAt: new Date().toISOString() });
+    writeJson(STORAGE_KEYS.offlineQueue, queue);
+  }
+
+  function emit(eventName, detail) {
+    try {
+      global.dispatchEvent(new CustomEvent(eventName, { detail }));
+    } catch (_) {
+      // Fallback für sehr alte Browser
+    }
+  }
+
+  // ---------------------------------------------------------------------------
+  // 4. POKEMON POOL & PROFIL STORE
+  // ---------------------------------------------------------------------------
+  const PokemonPoolStore = {
+    profiles: [],
+    activeProfile: null,
+    caughtById: {}, // { [pokemonId]: { caughtAt, count, mode } }
+    _initialized: false,
+
+    // --- Initialisierung ---
+    async init() {
+      if (this._initialized) return this;
+      this._initialized = true;
+
+      initSupabase();
+
+      // 1. Sofort aus lokalem Cache laden, damit die UI nicht flackert
+      this.profiles = readJson(STORAGE_KEYS.profilesCache, []);
+      const savedId = localStorage.getItem(STORAGE_KEYS.activeProfileId);
+      if (savedId && this.profiles.length > 0) {
+        this.activeProfile = this.profiles.find((p) => p.id === savedId) || this.profiles[0];
+        this.caughtById = this._loadLocalCaught(this.activeProfile.id);
+      } else {
+        // Fallback für bestehende Single-User-Installationen
+        this.caughtById = this._loadLegacyCaught();
+      }
+
+      // 2. Online-Sync versuchen
+      if (navigator.onLine && supabaseClient) {
+        await this.flushQueue();
+        await this.refreshProfiles();
+      }
+
+      // 3. Online-Listener zum Nachsynchronisieren
+      global.addEventListener('online', () => {
+        this.flushQueue().then(() => this.refreshProfiles());
+      });
+
+      this._bindDropdownIfPresent();
+      emit('pokemonProfileReady', {
+        profile: this.activeProfile,
+        profiles: this.profiles,
+        caughtById: this.caughtById,
+      });
+
+      return this;
+    },
+
+    // --- Profile laden ---
+    async refreshProfiles() {
+      if (!supabaseClient) return this.profiles;
+
+      const { data, error } = await supabaseClient
+        .from('child_profiles')
+        .select('id, display_name, pool_mode, favorites_by_id, updated_at')
+        .order('display_name', { ascending: true });
+
+      if (error || !Array.isArray(data)) {
+        console.warn('[nav.js] Profile konnten nicht geladen werden:', error?.message);
+        return this.profiles;
+      }
+
+      this.profiles = data;
+      writeJson(STORAGE_KEYS.profilesCache, data);
+
+      const savedId = localStorage.getItem(STORAGE_KEYS.activeProfileId);
+      const nextProfile = data.find((p) => p.id === savedId) || data[0] || null;
+
+      if (nextProfile) {
+        await this.setActiveProfile(nextProfile.id, { silentIfSame: true });
+      } else {
+        this.activeProfile = null;
+        this._renderDropdown();
+      }
+
+      return this.profiles;
+    },
+
+    // --- Aktives Profil wechseln ---
+    async setActiveProfile(profileId, opts = {}) {
+      const target = this.profiles.find((p) => p.id === profileId);
+      if (!target) return null;
+
+      const isSame = this.activeProfile && this.activeProfile.id === target.id;
+      this.activeProfile = target;
+      localStorage.setItem(STORAGE_KEYS.activeProfileId, target.id);
+
+      // pool_mode für bestehenden Code synchron halten
+      localStorage.setItem(STORAGE_KEYS.poolMode, target.pool_mode || 'top250');
+
+      // Zuerst lokalen Cache laden
+      this.caughtById = this._loadLocalCaught(target.id);
+
+      // Dann frischen Stand aus Supabase holen
+      if (navigator.onLine && supabaseClient) {
+        await this.refreshCaught(target.id);
+      }
+
+      this._renderDropdown();
+
+      if (!isSame || !opts.silentIfSame) {
+        emit('pokemonProfileChanged', {
+          profile: this.activeProfile,
+          poolMode: this.getPoolMode(),
+          favoritesById: this.getFavoritesById(),
+          caughtById: this.caughtById,
+        });
+      }
+
+      return this.activeProfile;
+    },
+
+    // --- Fänge eines Profils laden ---
+    async refreshCaught(profileId = this.activeProfile?.id) {
+      if (!profileId || !supabaseClient) return this.caughtById;
+
+      const { data, error } = await supabaseClient
+        .from('caught_pokemon')
+        .select('pokemon_id, caught_at, count, mode')
+        .eq('child_profile_id', profileId);
+
+      if (error || !Array.isArray(data)) {
+        console.warn('[nav.js] Fänge konnten nicht geladen werden:', error?.message);
+        return this.caughtById;
+      }
+
+      const map = {};
+      for (const row of data) {
+        map[row.pokemon_id] = {
+          caughtAt: row.caught_at,
+          count: row.count || 1,
+          mode: row.mode || 'mixed',
+        };
+      }
+
+      this.caughtById = map;
+      writeJson(STORAGE_KEYS.caughtCachePrefix + profileId, map);
+      this._syncLegacyCaughtFromMap(map);
+
+      return map;
+    },
+
+    // --- Fang speichern (lokal sofort + RPC in Supabase / Offline-Queue) ---
+    async recordCaught(pokemonId, mode = 'mixed') {
+      const id = Number(pokemonId);
+      if (!Number.isFinite(id) || id <= 0) return;
+
+      const nowIso = new Date().toISOString();
+      const prev = this.caughtById[id];
+      this.caughtById[id] = {
+        caughtAt: nowIso,
+        count: prev ? (prev.count || 1) + 1 : 1,
+        mode: mode || prev?.mode || 'mixed',
+      };
+
+      const profileId = this.activeProfile?.id;
+      if (profileId) {
+        writeJson(STORAGE_KEYS.caughtCachePrefix + profileId, this.caughtById);
+      }
+      this._syncLegacyCaughtFromMap(this.caughtById);
+
+      emit('pokemonCaughtUpdated', {
+        pokemonId: id,
+        entry: this.caughtById[id],
+        caughtById: this.caughtById,
+      });
+
+      if (!profileId || !supabaseClient) return;
+
+      const payload = { type: 'record_caught', profileId, pokemonId: id, mode };
+      if (!navigator.onLine) {
+        enqueueSync(payload);
+        return;
+      }
+
+      const { error } = await supabaseClient.rpc('record_caught_pokemon', {
+        p_profile_id: profileId,
+        p_pokemon_id: id,
+        p_mode: mode,
+      });
+
+      if (error) {
+        console.warn('[nav.js] Fang konnte nicht sofort gesynct werden, kommt in Queue:', error.message);
+        enqueueSync(payload);
+      }
+    },
+
+    // --- Pool-Modus (top250 / all) ---
+    getPoolMode() {
+      return (
+        this.activeProfile?.pool_mode ||
+        localStorage.getItem(STORAGE_KEYS.poolMode) ||
+        'top250'
+      );
+    },
+
+    async setPoolMode(mode) {
+      const normalized = mode === 'all' ? 'all' : 'top250';
+      localStorage.setItem(STORAGE_KEYS.poolMode, normalized);
+
+      if (this.activeProfile) {
+        this.activeProfile.pool_mode = normalized;
+        writeJson(STORAGE_KEYS.profilesCache, this.profiles);
+        await this._syncPrefs(this.activeProfile.id, normalized, this.getFavoritesById());
+      }
+
+      emit('pokemonPoolChanged', { mode: normalized });
+    },
+
+    // --- Favoriten-Overrides ---
+    getFavoritesById() {
+      return this.activeProfile?.favorites_by_id || {};
+    },
+
+    async setFavorite(pokemonId, isFavorite) {
+      if (!this.activeProfile) return;
+      const favs = { ...this.getFavoritesById() };
+      favs[String(pokemonId)] = Boolean(isFavorite);
+      this.activeProfile.favorites_by_id = favs;
+      writeJson(STORAGE_KEYS.profilesCache, this.profiles);
+
+      emit('pokemonFavoritesChanged', { pokemonId: Number(pokemonId), isFavorite: Boolean(isFavorite), favoritesById: favs });
+
+      await this._syncPrefs(this.activeProfile.id, this.getPoolMode(), favs);
+    },
+
+    async _syncPrefs(profileId, poolMode, favoritesById) {
+      if (!supabaseClient || !profileId) return;
+      const payload = { type: 'update_prefs', profileId, poolMode, favoritesById };
+      if (!navigator.onLine) {
+        enqueueSync(payload);
+        return;
+      }
+
+      // Erwartet optionale RPC update_child_profile_prefs in Supabase
+      const { error } = await supabaseClient.rpc('update_child_profile_prefs', {
+        p_profile_id: profileId,
+        p_pool_mode: poolMode,
+        p_favorites: favoritesById,
+      });
+
+      if (error) {
+        console.warn('[nav.js] Präferenzen-Sync fehlgeschlagen (RPC angelegt?):', error.message);
+        enqueueSync(payload);
+      }
+    },
+
+    // --- Offline-Queue abarbeiten ---
+    async flushQueue() {
+      if (!supabaseClient || !navigator.onLine) return;
+      const queue = readJson(STORAGE_KEYS.offlineQueue, []);
+      if (!queue.length) return;
+
+      const remaining = [];
+      for (const item of queue) {
+        let error = null;
+        if (item.type === 'record_caught') {
+          const res = await supabaseClient.rpc('record_caught_pokemon', {
+            p_profile_id: item.profileId,
+            p_pokemon_id: item.pokemonId,
+            p_mode: item.mode || 'mixed',
+          });
+          error = res.error;
+        } else if (item.type === 'update_prefs') {
+          const res = await supabaseClient.rpc('update_child_profile_prefs', {
+            p_profile_id: item.profileId,
+            p_pool_mode: item.poolMode,
+            p_favorites: item.favoritesById || {},
+          });
+          error = res.error;
+        }
+        if (error) remaining.push(item);
+      }
+
+      writeJson(STORAGE_KEYS.offlineQueue, remaining);
+    },
+
+    // --- Abwärtskompatibilität für POKEMON_DATA-Filter ---
+    getFilteredPokemon(allPokemon) {
+      if (!Array.isArray(allPokemon)) return [];
+      if (this.getPoolMode() === 'all') return allPokemon;
+
+      const favs = this.getFavoritesById();
+      return allPokemon.filter((p) => {
+        const key = String(p.id);
+        if (key in favs) return Boolean(favs[key]);
+        return Boolean(p.top250);
+      });
+    },
+
+    // --- Lokale Fang-Helfer & Legacy-Migration ---
+    _loadLocalCaught(profileId) {
+      return readJson(STORAGE_KEYS.caughtCachePrefix + profileId, {});
+    },
+
+    _loadLegacyCaught() {
+      const legacy = readJson(STORAGE_KEYS.legacyCaught, null);
+      if (!legacy) return {};
+      if (Array.isArray(legacy)) {
+        const map = {};
+        for (const id of legacy) {
+          map[Number(id)] = { caughtAt: null, count: 1, mode: 'mixed' };
+        }
+        return map;
+      }
+      return typeof legacy === 'object' ? legacy : {};
+    },
+
+    _syncLegacyCaughtFromMap(map) {
+      const ids = Object.keys(map).map(Number).filter(Number.isFinite);
+      writeJson(STORAGE_KEYS.legacyCaught, ids);
+    },
+
+    // --- Optionales Dropdown automatisch binden (<select id="profile-select">) ---
+    _bindDropdownIfPresent() {
+      const select = document.getElementById('profile-select');
+      if (!select) return;
+      this._renderDropdown();
+      if (!select.dataset.boundByNavJs) {
+        select.dataset.boundByNavJs = '1';
+        select.addEventListener('change', (e) => {
+          this.setActiveProfile(e.target.value);
+        });
+      }
+    },
+
+    _renderDropdown() {
+      const select = document.getElementById('profile-select');
+      if (!select) return;
+
+      const currentId = this.activeProfile?.id || '';
+      select.innerHTML = '';
+
+      if (this.profiles.length === 0) {
+        const opt = document.createElement('option');
+        opt.value = '';
+        opt.textContent = 'Kein Profil';
+        select.appendChild(opt);
+        return;
+      }
+
+      for (const p of this.profiles) {
+        const opt = document.createElement('option');
+        opt.value = p.id;
+        opt.textContent = p.display_name;
+        if (p.id === currentId) opt.selected = true;
+        select.appendChild(opt);
+      }
+    },
+  };
+
+  // Global bereitstellen & automatisch beim DOM-Load starten
+  global.PokemonPoolStore = PokemonPoolStore;
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', () => {
+      PokemonPoolStore.init();
+    });
+  } else {
+    PokemonPoolStore.init();
+  }
+})(window);
 const POKEMON_APPS = [
     {
         id: 'poster',
@@ -153,232 +589,8 @@ const POKEMON_APPS = [
     href: 'pokemon_data_manager.html',
     category: 'Kreativ-Tool',
     badge: '🦖',
-    gradient: 'from-teal-500 to-cyan-600',
-    accentText: 'text-teal-700',
-    accentBg: 'bg-teal-50 border-teal-200'
+    gradient: 'from-red-500 to-rose-600',
+    accentText: 'text-red-700',
+    accentBg: 'bg-red-50 border-red-200'
 }	
 ];
-/**
- * Zentrale Daten-Verwaltung (ausschließlich über lokale pokemon_data.js):
- * - "top250": Nur Pokémon mit top250 === true ("Bekannte Pokémon")
- * - "all": Alle Pokémon aus pokemon_data.js
- */
-window.PokemonPoolStore = {
-    STORAGE_KEY: 'poke_pool_mode',
-    getMode() {
-        const saved = localStorage.getItem(this.STORAGE_KEY);
-        return saved === 'all' ? 'all' : 'top250';
-    },
-    setMode(mode) {
-        const normalized = mode === 'all' ? 'all' : 'top250';
-        localStorage.setItem(this.STORAGE_KEY, normalized);
-        window.dispatchEvent(new CustomEvent('pokemonPoolChanged', { detail: { mode: normalized } }));
-    },
-    _extractDataset() {
-        // Unterstützt verschiedene mögliche Variablennamen in pokemon_data.js
-        const candidates = [
-            window.POKEMON_DATA,
-            window.POKEMON_CURATED_200,
-            window.pokemonData,
-            window.POKEMON_LIST
-        ];
-        for (const list of candidates) {
-            if (Array.isArray(list) && list.length > 0) {
-                return list;
-            }
-        }
-        return [];
-    },
-    async ensureDataLoaded() {
-        const existing = this._extractDataset();
-        if (existing.length > 0) {
-            return existing;
-        }
-        return new Promise((resolve) => {
-            const tryPaths = ['data/pokemon_data.js', 'pokemon_data.js'];
-            let idx = 0;
-
-            const loadNext = () => {
-                const found = this._extractDataset();
-                if (found.length > 0) {
-                    return resolve(found);
-                }
-                if (idx >= tryPaths.length) {
-                    return resolve([]);
-                }
-                const script = document.createElement('script');
-                script.src = tryPaths[idx++];
-                script.onload = () => {
-                    const loaded = this._extractDataset();
-                    if (loaded.length > 0) {
-                        resolve(loaded);
-                    } else {
-                        loadNext();
-                    }
-                };
-                script.onerror = loadNext;
-                document.head.appendChild(script);
-            };
-
-            loadNext();
-        });
-    },
-    async getPokemonList() {
-        const mode = this.getMode();
-        const rawList = await this.ensureDataLoaded();
-
-        const normalized = rawList.map(p => ({
-            id: p.id,
-            de: p.de || p.en || '',
-            en: p.en || p.de || '',
-            sound: p.sound || '',
-            top250: Boolean(p.top250),
-            popularityRank: typeof p.popularityRank === 'number' ? p.popularityRank : null
-        }));
-
-        if (mode === 'top250') {
-            return normalized.filter(p => p.top250 === true);
-        }
-
-        return normalized;
-    }
-};
-
-// Lädt pokemon_data.js direkt vorab
-window.PokemonPoolStore.ensureDataLoaded();
-
-(function initSharedPokemonHeader() {
-    // Ermittelt die aktuell geöffnete Datei (z.B. "pokemon_memory_game_3.html")
-    const currentPath = window.location.pathname.split('/').pop() || 'index.html';
-    const isHomePage = currentPath === '' || currentPath === 'index.html';
-
-    // Schließt das Hamburger-Menü bei Klick außerhalb oder per Escape
-    function closeGamesMenu() {
-        const dropdown = document.getElementById('poke-games-dropdown');
-        const toggleBtn = document.getElementById('poke-games-toggle');
-        if (dropdown) {
-            dropdown.classList.add('hidden');
-        }
-        if (toggleBtn) {
-            toggleBtn.setAttribute('aria-expanded', 'false');
-        }
-    }
-
-    // Erzeugt eine kompakte Navigationsleiste mit Hamburger-Menü für Spiele/Tools und top250-Umschalter
-    function injectGlobalTopBar() {
-        if (isHomePage) return;
-        if (document.getElementById('poke-global-nav')) return;
-
-        const nav = document.createElement('nav');
-        nav.id = 'poke-global-nav';
-        nav.setAttribute('aria-label', 'Hauptnavigation');
-        nav.className = 'bg-slate-900 text-white border-b border-slate-800 text-xs sm:text-sm relative z-40';
-
-        const appLinksHtml = POKEMON_APPS.map(app => {
-            const isActive = currentPath === app.href;
-            const activeClasses = isActive
-                ? 'bg-blue-600 text-white font-bold'
-                : 'text-slate-200 hover:text-white hover:bg-slate-800 font-medium';
-            return `
-                <a href="${app.href}" class="px-3 py-2 rounded-xl transition flex items-center gap-2.5 ${activeClasses}">
-                    <span class="w-6 h-6 rounded-lg bg-gradient-to-br ${app.gradient} flex items-center justify-center text-xs shrink-0 shadow-xs">${app.badge}</span>
-                    <div class="min-w-0">
-                        <div class="truncate leading-tight">${app.shortTitle}</div>
-                    </div>
-                </a>
-            `;
-        }).join('');
-
-        const currentPoolMode = window.PokemonPoolStore.getMode();
-        const isTop250 = currentPoolMode === 'top250';
-
-        nav.innerHTML = `
-            <div class="max-w-7xl mx-auto px-4 sm:px-6 py-2 flex items-center justify-between gap-2">
-                <div class="flex items-center gap-2">
-                    <a href="index.html" class="flex items-center gap-2 px-2.5 py-1.5 rounded-lg font-bold text-amber-400 hover:text-amber-300 hover:bg-slate-800 transition whitespace-nowrap shrink-0">
-                        <span class="w-6 h-6 rounded-md bg-amber-400 text-slate-900 font-extrabold text-xs flex items-center justify-center shadow-xs">🏠</span>
-                        <span>Startseite</span>
-                    </a>
-
-                    <div class="relative">
-                        <button id="poke-games-toggle" type="button" aria-expanded="false" aria-controls="poke-games-dropdown" class="flex items-center gap-2 px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-100 font-semibold border border-slate-700 transition cursor-pointer whitespace-nowrap">
-                            <span class="text-sm leading-none">☰</span>
-                            <span>Spiele &amp; Tools</span>
-                        </button>
-
-                        <div id="poke-games-dropdown" class="hidden absolute left-0 mt-2 w-72 max-w-[90vw] rounded-2xl bg-slate-900 border border-slate-700 shadow-2xl p-2 z-50">
-                            <div class="px-3 py-1.5 text-[11px] font-bold uppercase tracking-wider text-slate-400">
-                                Alle Lernspiele &amp; Tools
-                            </div>
-                            <div class="space-y-1 max-h-[70vh] overflow-y-auto">
-                                ${appLinksHtml}
-                            </div>
-                        </div>
-                    </div>
-                </div>
-
-                <div class="flex items-center gap-2 shrink-0">
-                    <button id="global-pool-toggle" type="button" data-mode="${isTop250 ? 'top250' : 'all'}" class="flex items-center gap-1.5 px-3 py-1.5 rounded-lg border text-xs font-bold transition cursor-pointer whitespace-nowrap ${isTop250
-                        ? 'bg-amber-400/15 text-amber-300 border-amber-400/40 hover:bg-amber-400/25'
-                        : 'bg-slate-800 text-slate-200 border-slate-700 hover:bg-slate-700'}">
-                        <span>${isTop250 ? '⭐' : '🌐'}</span>
-                    </button>
-                </div>
-            </div>
-        `;
-
-        document.body.insertBefore(nav, document.body.firstChild);
-
-        const toggleBtn = document.getElementById('poke-games-toggle');
-        const dropdown = document.getElementById('poke-games-dropdown');
-        if (toggleBtn && dropdown) {
-            toggleBtn.addEventListener('click', (e) => {
-                e.stopPropagation();
-                const isHidden = dropdown.classList.contains('hidden');
-                if (isHidden) {
-                    dropdown.classList.remove('hidden');
-                    toggleBtn.setAttribute('aria-expanded', 'true');
-                } else {
-                    closeGamesMenu();
-                }
-            });
-
-            document.addEventListener('click', (e) => {
-                if (!nav.contains(e.target)) {
-                    closeGamesMenu();
-                }
-            });
-
-            document.addEventListener('keydown', (e) => {
-                if (e.key === 'Escape') {
-                    closeGamesMenu();
-                }
-            });
-        }
-
-        const poolToggle = document.getElementById('global-pool-toggle');
-        if (poolToggle) {
-            poolToggle.addEventListener('click', () => {
-                const nextMode = window.PokemonPoolStore.getMode() === 'top250' ? 'all' : 'top250';
-                window.PokemonPoolStore.setMode(nextMode);
-            });
-        }
-
-        window.addEventListener('pokemonPoolChanged', (e) => {
-            if (!poolToggle) return;
-            const activeMode = e.detail && e.detail.mode === 'all' ? 'all' : 'top250';
-            const topActive = activeMode === 'top250';
-            poolToggle.dataset.mode = activeMode;
-            poolToggle.textContent = topActive ? '⭐' : '🌐';
-            poolToggle.className = `flex items-center gap-1.5 px-3 py-1.5 rounded-lg border text-xs font-bold transition cursor-pointer whitespace-nowrap ${topActive
-                ? 'bg-amber-400/15 text-amber-300 border-amber-400/40 hover:bg-amber-400/25'
-                : 'bg-slate-800 text-slate-200 border-slate-700 hover:bg-slate-700'}`;
-        });
-    }
-
-    if (document.readyState === 'loading') {
-        document.addEventListener('DOMContentLoaded', injectGlobalTopBar);
-    } else {
-        injectGlobalTopBar();
-    }
-})();
