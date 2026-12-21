@@ -47,8 +47,8 @@ const POKEMON_APPS = [
     },
     {
         id: 'pokeball-catch',
-        title: 'Pokémon fangen',
-        shortTitle: 'Pokémon fangen',
+        title: 'Anfangsbuchstaben',
+        shortTitle: 'Anfangsbuchstaben',
         description: 'Fange das Pokémon mit seinem Anfangsbuchstaben.',
         image: 'images/preview-pokeball-catch.png',
         href: 'pokemon_pokeball_catch.html',
@@ -502,6 +502,7 @@ window.PokemonPoolStore = {
             const opt = document.createElement('option');
             opt.value = '';
             opt.textContent = 'Kein Profil';
+			opt.className = 'bg-slate-900 text-slate-100';
             select.appendChild(opt);
             return;
         }
@@ -510,6 +511,7 @@ window.PokemonPoolStore = {
             const opt = document.createElement('option');
             opt.value = p.id;
             opt.textContent = p.display_name;
+			opt.className = 'bg-slate-900 text-slate-100';
             if (p.id === currentId) opt.selected = true;
             select.appendChild(opt);
         }
@@ -672,7 +674,7 @@ window.PokemonPoolStore.ensureDataLoaded();
                     <div class="relative">
                         <button id="poke-games-toggle" type="button" aria-expanded="false" aria-controls="poke-games-dropdown" class="flex items-center gap-2 px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-100 font-semibold border border-slate-700 transition cursor-pointer whitespace-nowrap">
                             <span class="text-sm leading-none">☰</span>
-                            <span>Spiele & Tools</span>
+                            <span>Alle Spiele</span>
                         </button>
 
                         <div id="poke-games-dropdown" class="hidden absolute left-0 mt-2 w-72 max-w-[90vw] rounded-2xl bg-slate-900 border border-slate-700 shadow-2xl p-2 z-50">
@@ -687,12 +689,16 @@ window.PokemonPoolStore.ensureDataLoaded();
                 </div>
 
                 <div class="flex items-center gap-2 shrink-0">
-                    <div class="flex items-center gap-1.5 px-2 py-1 rounded-lg bg-slate-800 border border-slate-700">
-                        <span class="text-xs leading-none" aria-hidden="true">👤</span>
-                        <select id="profile-select" aria-label="Profil wählen" class="bg-transparent text-slate-100 text-xs font-semibold focus:outline-none cursor-pointer pr-1">
-                            <option value="">Kein Profil</option>
-                        </select>
-                    </div>
+<div class="flex items-center gap-1.5 px-2 py-1 rounded-lg bg-slate-800 border border-slate-700">
+    <span class="text-xs leading-none" aria-hidden="true">👤</span>
+    <select
+        id="profile-select"
+        aria-label="Profil..."
+        class="bg-slate-800 text-slate-100 text-xs font-semibold focus:outline-none cursor-pointer pr-1 rounded"
+    >
+        <option value="" class="bg-slate-900 text-slate-100">Profil...</option>
+    </select>
+</div>
 
                     <button id="global-pool-toggle" type="button" data-mode="${isTop250 ? 'top250' : 'all'}" class="flex items-center gap-1.5 px-3 py-1.5 rounded-lg border text-xs font-bold transition cursor-pointer whitespace-nowrap ${isTop250
                         ? 'bg-amber-400/15 text-amber-300 border-amber-400/40 hover:bg-amber-400/25'
