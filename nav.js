@@ -164,11 +164,8 @@ const POKEMON_APPS = [
     }
 ];
 
-DEFAULT_PROFILE_ID: 'b9e30003-b00f-46dc-87e8-61dc88b7ecb0'       // optional: feste UUID/ID des Standardprofils
-DEFAULT_PROFILE_NAME: 'Toni'  // optional: Anzeigename (Groß-/Kleinschreibung egal)
-
 /**
- * SUPABASE-KONFIGURATION (hier deine Werte aus Project Settings → API eintragen)
+ * SUPABASE-KONFIGURATION (hier deine Werte aus Project Settings -> API eintragen)
  * Ohne Supabase-SDK oder mit Platzhalter-Werten läuft nav.js automatisch im localStorage-Modus.
  */
 const SUPABASE_CONFIG = {
@@ -180,6 +177,8 @@ const SUPABASE_CONFIG = {
  * Zentrale Daten- & Profil-Verwaltung (Supabase + Offline-First localStorage)
  */
 window.PokemonPoolStore = {
+    DEFAULT_PROFILE_ID: 'b9e30003-b00f-46dc-87e8-61dc88b7ecb0',
+    DEFAULT_PROFILE_NAME: 'Toni',
     STORAGE_KEY: 'poke_pool_mode',
     PROFILE_ID_KEY: 'poke_active_profile_id_v1',
     PROFILES_CACHE_KEY: 'poke_profiles_cache_v1',
@@ -192,6 +191,8 @@ window.PokemonPoolStore = {
     caughtById: {},
     _supabase: null,
     _initialized: false,
+    _readyResolvers: [],
+    _profileReady: false,
 
     _readJson(key, fallback) {
         try {
@@ -253,38 +254,37 @@ window.PokemonPoolStore = {
         const ids = Object.keys(map).map(Number).filter(Number.isFinite);
         this._writeJson(this.LEGACY_CAUGHT_KEY, ids);
     },
-	
-	_pickPreferredProfile(profiles, savedId) {
-    if (!Array.isArray(profiles) || profiles.length === 0) return null;
 
-    if (savedId) {
-        const bySaved = profiles.find(p => p.id === savedId);
-        if (bySaved) return bySaved;
-    }
+    _pickPreferredProfile(profiles, savedId) {
+        if (!Array.isArray(profiles) || profiles.length === 0) return null;
 
-    if (this.DEFAULT_PROFILE_ID) {
-        const byDefaultId = profiles.find(p => p.id === this.DEFAULT_PROFILE_ID);
-        if (byDefaultId) return byDefaultId;
-    }
+        if (savedId) {
+            const bySaved = profiles.find(p => p.id === savedId);
+            if (bySaved) return bySaved;
+        }
 
-    if (this.DEFAULT_PROFILE_NAME) {
-        const target = this.DEFAULT_PROFILE_NAME.trim().toLowerCase();
-        const byName = profiles.find(
-            p => String(p.display_name || '').trim().toLowerCase() === target
-        );
-        if (byName) return byName;
-    }
+        if (this.DEFAULT_PROFILE_ID) {
+            const byDefaultId = profiles.find(p => p.id === this.DEFAULT_PROFILE_ID);
+            if (byDefaultId) return byDefaultId;
+        }
 
-    return profiles[0];
-},
+        if (this.DEFAULT_PROFILE_NAME) {
+            const target = this.DEFAULT_PROFILE_NAME.trim().toLowerCase();
+            const byName = profiles.find(
+                p => String(p.display_name || '').trim().toLowerCase() === target
+            );
+            if (byName) return byName;
+        }
 
-async initProfiles() {
+        return profiles[0];
+    },
+
+    async initProfiles() {
         if (this._initialized) return this;
         this._initialized = true;
 
         this._initSupabase();
 
-        // Sofort aus lokalem Cache laden
         this.profiles = this._readJson(this.PROFILES_CACHE_KEY, []);
         const savedId = localStorage.getItem(this.PROFILE_ID_KEY);
         const preferred = this._pickPreferredProfile(this.profiles, savedId);
@@ -295,6 +295,8 @@ async initProfiles() {
             this.caughtById = this._loadLegacyCaught();
         }
 
+        this.renderProfileDropdown();
+
         if (navigator.onLine && this._supabase) {
             await this.flushQueue();
             await this.refreshProfiles();
@@ -304,14 +306,12 @@ async initProfiles() {
             this.flushQueue().then(() => this.refreshProfiles());
         });
 
-        this.renderProfileDropdown();
-        window.dispatchEvent(new CustomEvent('pokemonProfileReady', {
-            detail: {
-                profile: this.activeProfile,
-                profiles: this.profiles,
-                caughtById: this.caughtById
-            }
-        }));
+        // ERGÄNZUNG: Nur noch ein Ready-Event über _markProfileReady auslösen
+        this._markProfileReady({
+            profile: this.activeProfile,
+            profiles: this.profiles,
+            caughtById: this.caughtById
+        });
 
         return this;
     },
@@ -333,7 +333,7 @@ async initProfiles() {
         this._writeJson(this.PROFILES_CACHE_KEY, data);
 
         const savedId = localStorage.getItem(this.PROFILE_ID_KEY);
-const nextProfile = this._pickPreferredProfile(data, savedId);
+        const nextProfile = this._pickPreferredProfile(data, savedId);
         if (nextProfile) {
             await this.setActiveProfile(nextProfile.id, { silentIfSame: true });
         } else {
@@ -530,7 +530,7 @@ const nextProfile = this._pickPreferredProfile(data, savedId);
             const opt = document.createElement('option');
             opt.value = '';
             opt.textContent = 'Kein Profil';
-			opt.className = 'bg-slate-900 text-slate-100';
+            opt.className = 'bg-slate-900 text-slate-100';
             select.appendChild(opt);
             return;
         }
@@ -539,7 +539,7 @@ const nextProfile = this._pickPreferredProfile(data, savedId);
             const opt = document.createElement('option');
             opt.value = p.id;
             opt.textContent = p.display_name;
-			opt.className = 'bg-slate-900 text-slate-100';
+            opt.className = 'bg-slate-900 text-slate-100';
             if (p.id === currentId) opt.selected = true;
             select.appendChild(opt);
         }
@@ -629,6 +629,7 @@ const nextProfile = this._pickPreferredProfile(data, savedId);
                 de: p.de || p.en || '',
                 en: p.en || p.de || '',
                 sound: p.sound || '',
+                preevolutionId: p.preevolutionId ?? null, // ERGÄNZUNG
                 top250: isTop,
                 popularityRank: typeof p.popularityRank === 'number' ? p.popularityRank : null
             };
@@ -639,10 +640,29 @@ const nextProfile = this._pickPreferredProfile(data, savedId);
         }
 
         return normalized;
+    },
+
+    _markProfileReady(detail) {
+        if (this._profileReady) return;
+        this._profileReady = true;
+        window.dispatchEvent(new CustomEvent('pokemonProfileReady', { detail }));
+        this._readyResolvers.forEach((fn) => fn(detail));
+        this._readyResolvers = [];
+    },
+
+    whenProfileReady(timeoutMs = 1500) {
+        if (this._profileReady) return Promise.resolve(this.activeProfile);
+        return new Promise((resolve) => {
+            const done = () => {
+                clearTimeout(timer);
+                resolve(this.activeProfile);
+            };
+            this._readyResolvers.push(done);
+            const timer = setTimeout(done, timeoutMs);
+        });
     }
 };
 
-// Lädt pokemon_data.js direkt vorab
 window.PokemonPoolStore.ensureDataLoaded();
 
 (function initSharedPokemonHeader() {
@@ -652,17 +672,12 @@ window.PokemonPoolStore.ensureDataLoaded();
     function closeGamesMenu() {
         const dropdown = document.getElementById('poke-games-dropdown');
         const toggleBtn = document.getElementById('poke-games-toggle');
-        if (dropdown) {
-            dropdown.classList.add('hidden');
-        }
-        if (toggleBtn) {
-            toggleBtn.setAttribute('aria-expanded', 'false');
-        }
+        if (dropdown) dropdown.classList.add('hidden');
+        if (toggleBtn) toggleBtn.setAttribute('aria-expanded', 'false');
     }
 
     function injectGlobalTopBar() {
         if (isHomePage) {
-            // Auf der Startseite trotzdem Profile initialisieren (z. B. falls dort ein #profile-select liegt)
             window.PokemonPoolStore.initProfiles();
             return;
         }
@@ -717,16 +732,16 @@ window.PokemonPoolStore.ensureDataLoaded();
                 </div>
 
                 <div class="flex items-center gap-2 shrink-0">
-<div class="flex items-center gap-1.5 px-2 py-1 rounded-lg bg-slate-800 border border-slate-700">
-    <span class="text-xs leading-none" aria-hidden="true">👤</span>
-    <select
-        id="profile-select"
-        aria-label="Profil..."
-        class="bg-slate-800 text-slate-100 text-xs font-semibold focus:outline-none cursor-pointer pr-1 rounded"
-    >
-        <option value="" class="bg-slate-900 text-slate-100">Profil...</option>
-    </select>
-</div>
+                    <div class="flex items-center gap-1.5 px-2 py-1 rounded-lg bg-slate-800 border border-slate-700">
+                        <span class="text-xs leading-none" aria-hidden="true">👤</span>
+                        <select
+                            id="profile-select"
+                            aria-label="Profil..."
+                            class="bg-slate-800 text-slate-100 text-xs font-semibold focus:outline-none cursor-pointer pr-1 rounded"
+                        >
+                            <option value="" class="bg-slate-900 text-slate-100">Profil...</option>
+                        </select>
+                    </div>
 
                     <button id="global-pool-toggle" type="button" data-mode="${isTop250 ? 'top250' : 'all'}" class="flex items-center gap-1.5 px-3 py-1.5 rounded-lg border text-xs font-bold transition cursor-pointer whitespace-nowrap ${isTop250
                         ? 'bg-amber-400/15 text-amber-300 border-amber-400/40 hover:bg-amber-400/25'
@@ -754,15 +769,11 @@ window.PokemonPoolStore.ensureDataLoaded();
             });
 
             document.addEventListener('click', (e) => {
-                if (!nav.contains(e.target)) {
-                    closeGamesMenu();
-                }
+                if (!nav.contains(e.target)) closeGamesMenu();
             });
 
             document.addEventListener('keydown', (e) => {
-                if (e.key === 'Escape') {
-                    closeGamesMenu();
-                }
+                if (e.key === 'Escape') closeGamesMenu();
             });
         }
 
