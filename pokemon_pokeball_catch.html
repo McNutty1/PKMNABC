@@ -27,7 +27,9 @@
     <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32x32.png">
     <link rel="icon" type="image/png" sizes="16x16" href="icons/favicon-16x16.png">
     <link rel="shortcut icon" href="icons/favicon.ico" type="image/x-icon">
-
+    <link rel="manifest" href="/manifest.json">
+    <meta name="theme-color" content="#0f172a">
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <style>
         body {
             font-family: 'Inter', sans-serif;
@@ -612,9 +614,20 @@
             modal.classList.add('hidden');
             modal.classList.remove('flex');
         }
+const reloadPoolFromStore = async (preserveSelection = true) => {
+    await loadActivePokemonPool(preserveSelection);
+    startNewGame();
+};
 
-        window.addEventListener('DOMContentLoaded', async () => {
-            await loadActivePokemonPool(false);
+window.addEventListener('pokemonPoolChanged', () => reloadPoolFromStore(false));
+window.addEventListener('pokemonProfileChanged', () => reloadPoolFromStore(false));
+window.addEventListener('pokemonFavoritesChanged', () => reloadPoolFromStore(true));
+
+window.addEventListener('DOMContentLoaded', async () => {
+    if (window.PokemonPoolStore?.whenProfileReady) {
+        await window.PokemonPoolStore.whenProfileReady(1500);
+    }
+    await loadActivePokemonPool(false);
 
             // Flyover-Menü Steuerung
             document.getElementById('btn-open-settings').addEventListener('click', () => setSettingsOpen(true));
@@ -632,11 +645,6 @@
 
             document.getElementById('total-rounds').addEventListener('change', (e) => {
                 state.totalRounds = parseInt(e.target.value, 10) || 10;
-                startNewGame();
-            });
-
-            window.addEventListener('pokemonPoolChanged', async () => {
-                await loadActivePokemonPool(true);
                 startNewGame();
             });
 
