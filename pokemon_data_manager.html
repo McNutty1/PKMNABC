@@ -2753,6 +2753,7 @@
             const poke = state.byId.get(state.activeModalId);
             try {
                 if (isPokemonFormEndpoint) {
+				state.modalSprites.activeFormName = String(formIdOrName);
                     const formCacheKey = `pf-${formIdOrName}`;
                     let formData = state.modalSprites.cachePokemon.get(formCacheKey);
                     if (!formData) {
@@ -2784,6 +2785,7 @@
                 }
 
                 state.modalSprites.activeApiData = apiData;
+				state.modalSprites.activeFormName = apiData.name || String(formIdOrName);
                 if (poke && Array.isArray(apiData.types) && apiData.types.length > 0) {
                     renderModalTypesAndMatchups(poke, apiData.types.sort((a, b) => a.slot - b.slot).map(t => t.type.name));
                 }
