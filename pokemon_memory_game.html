@@ -7,6 +7,7 @@
     <script src="https://cdn.tailwindcss.com"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
     <script src="data/pokemon_data.js"></script>
+	<script src="nav.js"></script>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Questrial&display=swap" rel="stylesheet">
@@ -20,12 +21,14 @@
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="default">
     <meta name="apple-mobile-web-app-title" content="Pokémon Memory">
-    <script src="nav.js"></script>
 
     <!-- Standard Favicons -->
     <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32x32.png">
     <link rel="icon" type="image/png" sizes="16x16" href="icons/favicon-16x16.png">
     <link rel="shortcut icon" href="icons/favicon.ico" type="image/x-icon">
+    <link rel="manifest" href="/manifest.json">
+    <meta name="theme-color" content="#0f172a">
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>	
     <style>
         body {
             font-family: 'Inter', sans-serif;
@@ -1410,29 +1413,6 @@
                 initGame();
             });
 
-            window.addEventListener('pokemonPoolChanged', async (e) => {
-                gameState.hasImportedSelection = false;
-                gameState.importedSoundPairs = {};
-                gameState.allByLetter = null;
-                gameState.activePoolList = [];
-                gameState.bySound = {};
-                gameState.soundPokemonMap = {};
-                gameState.pokemonMap = {};
-                gameState.randomSeed = 0;
-
-                await loadActivePokemonPool(true);
-                renderFilterChips();
-
-                const mode = e && e.detail && e.detail.mode
-                    ? e.detail.mode
-                    : (window.PokemonPoolStore ? window.PokemonPoolStore.getMode() : 'top250');
-                const badge = document.getElementById('source-badge');
-                if (badge) {
-                    badge.textContent = getPoolModeLabel(mode);
-                }
-                initGame();
-            });
-
             document.getElementById('game-variant').addEventListener('change', (e) => {
                 if (gameState.filterMode === 'sounds') {
                     gameState.soundVariant = e.target.value;
@@ -1473,6 +1453,49 @@
                 gameState.soundOn = !gameState.soundOn;
                 document.getElementById('sound-icon').textContent = gameState.soundOn ? '🔊' : '🔇';
             });
+let initialBoardReady = false;
+let lastAppliedPoolMode = window.PokemonPoolStore ? window.PokemonPoolStore.getMode() : 'top250';
+
+const reloadPoolFromStore = async (modeOverride = null) => {
+    const nextMode = modeOverride
+        || (window.PokemonPoolStore ? window.PokemonPoolStore.getMode() : 'top250');
+
+    // Beim allerersten Ready-Event nach dem Start nicht nochmal komplett neu mischen
+    if (!initialBoardReady) {
+        lastAppliedPoolMode = nextMode;
+        const badge = document.getElementById('source-badge');
+        if (badge) badge.textContent = getPoolModeLabel(nextMode);
+        return;
+    }
+
+    gameState.hasImportedSelection = false;
+    gameState.importedSoundPairs = {};
+    gameState.allByLetter = null;
+    gameState.activePoolList = [];
+    gameState.bySound = {};
+    gameState.soundPokemonMap = {};
+    gameState.pokemonMap = {};
+    gameState.randomSeed = 0;
+
+    await loadActivePokemonPool(true);
+    renderFilterChips();
+
+    lastAppliedPoolMode = nextMode;
+    const badge = document.getElementById('source-badge');
+    if (badge) {
+        badge.textContent = getPoolModeLabel(nextMode);
+    }
+    initGame();
+};
+
+window.addEventListener('pokemonPoolChanged', (e) => reloadPoolFromStore(e?.detail?.mode));
+window.addEventListener('pokemonProfileChanged', (e) => reloadPoolFromStore(e?.detail?.poolMode));
+window.addEventListener('pokemonFavoritesChanged', () => reloadPoolFromStore());
+window.addEventListener('pokemonProfileReady', (e) => {
+    const readyMode = e?.detail?.profile?.pool_mode;
+    if (!initialBoardReady && (!readyMode || readyMode === lastAppliedPoolMode)) return;
+    reloadPoolFromStore(readyMode);
+});
 
             document.getElementById('btn-random-pokemon').addEventListener('click', randomizePokemonSet);
             document.getElementById('btn-restart').addEventListener('click', initGame);
@@ -1484,6 +1507,7 @@
             });
 
             initGame();
+			initialBoardReady = true;
         });
     </script>
 </body>
