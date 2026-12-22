@@ -369,7 +369,7 @@
             'DE', 'FR', 'NL', 'BE', 'LU', 'CH', 'AT', 'CZ', 'PL', 'DK',
             'PT', 'ES', 'IT', 'GB', 'IE', 'SE', 'NO', 'FI', 'GR', 'HR',
             'BA', 'UA', 'TR', 'US', 'CA', 'MX', 'BR', 'AR', 'ZA', 'AU',
-            'JP', 'KR', 'LI', 'CN', 'EG'
+            'JP', 'KR', 'LI', 'CN', 'EG', 'IN'
         ];
 
         const CAPITAL_DE_OVERRIDES = {
@@ -395,7 +395,9 @@
             TR: 'Ankara',
             UA: 'Kiew',
             US: 'Washington, D.C.',
-            ZA: 'Pretoria'
+            ZA: 'Pretoria',
+			EG: 'Kairo',
+			IN: 'Neu-Delhi'
         };
 
         const COUNTRY_DE_OVERRIDES = {
@@ -486,13 +488,15 @@
         ];
 		
 const REGION_BOUNDS = {
-    europe_central: { minLon: -10, maxLon: 26, minLat: 43, maxLat: 58, label: 'Mitteleuropa' },
-    europe_all:     { minLon: -12, maxLon: 36, minLat: 35, maxLat: 71, label: 'Europa' },
-    north_america:  { minLon: -135, maxLon: -55, minLat: 14, maxLat: 68, label: 'Nordamerika' },
+    europe_central: { minLon: -10, maxLon: 26,  minLat: 43,  maxLat: 58, label: 'Mitteleuropa' },
+    europe_all:     { minLon: -12, maxLon: 36,  minLat: 35,  maxLat: 71, label: 'Europa' },
+    north_america:  { minLon: -135, maxLon: -55, minLat: 14,  maxLat: 68, label: 'Nordamerika' },
     south_america:  { minLon: -82, maxLon: -34, minLat: -55, maxLat: 13, label: 'Südamerika' },
     oceania:        { minLon: 110, maxLon: 180, minLat: -48, maxLat: -9, label: 'Ozeanien' },
-    east_asia:      { minLon: 100, maxLon: 148, minLat: 20, maxLat: 48, label: 'Ostasien' },
-    africa_south:   { minLon: 10, maxLon: 42, minLat: -36, maxLat: 5, label: 'Südliches Afrika' }
+    east_asia:      { minLon: 100, maxLon: 148, minLat: 20,  maxLat: 48, label: 'Ostasien' },
+    south_asia:     { minLon: 65,  maxLon: 98,  minLat: 5,   maxLat: 37, label: 'Südasien' },
+    africa_south:   { minLon: 10,  maxLon: 42,  minLat: -36, maxLat: 5,  label: 'Südliches Afrika' },
+    north_africa:   { minLon: -18, maxLon: 44,  minLat: 15,  maxLat: 38, label: 'Nordafrika' }
 };
 
 const COUNTRY_REGION_KEY = {
@@ -505,6 +509,8 @@ const COUNTRY_REGION_KEY = {
     US: 'north_america', CA: 'north_america', MX: 'north_america',
     BR: 'south_america', AR: 'south_america',
     ZA: 'africa_south',
+    EG: 'north_africa',
+    IN: 'south_asia',
     AU: 'oceania',
     JP: 'east_asia', KR: 'east_asia'
 };
@@ -734,8 +740,8 @@ function buildContextMapSVG(country) {
             return Math.floor(Math.random() * (max - min + 1)) + min;
         }
 
-const REST_COUNTRIES_V5_API_KEY = 'rc_live_b39f41fc7b174f46a08585d9f4243be7'; // optional: falls du einen Key für api.restcountries.com/countries/v5 nutzt
-
+//const REST_COUNTRIES_V5_API_KEY = 'rc_live_b39f41fc7b174f46a08585d9f4243be7'; 
+const REST_COUNTRIES_V5_API_KEY = '';
 async function loadCountriesApiData() {
     try {
         const cachedRaw = localStorage.getItem(CACHE_COUNTRIES_KEY);
@@ -752,7 +758,6 @@ async function loadCountriesApiData() {
         }
     } catch (e) {}
 
-    // 1. Optional: REST Countries v5 (nur wenn ein API-Key gesetzt ist)
     if (state.countries.length === 0 && REST_COUNTRIES_V5_API_KEY) {
         try {
             const url = `https://api.restcountries.com/countries/v5?limit=100&response_fields=codes.alpha_2,codes.numeric,names.common,names.translations,capital,region`;
@@ -807,15 +812,15 @@ async function loadCountriesApiData() {
 state.outlineFeatures = geo.features || [];
 
                 if (state.countries.length === 0) {
-                    const ISO_NUM_TO_CODE = {
-                        '276': 'DE', '250': 'FR', '528': 'NL', '056': 'BE', '442': 'LU',
-                        '756': 'CH', '040': 'AT', '203': 'CZ', '616': 'PL', '208': 'DK',
-                        '620': 'PT', '724': 'ES', '380': 'IT', '826': 'GB', '372': 'IE',
-                        '752': 'SE', '578': 'NO', '246': 'FI', '300': 'GR', '191': 'HR',
-                        '070': 'BA', '804': 'UA', '792': 'TR', '840': 'US', '124': 'CA',
-                        '484': 'MX', '076': 'BR', '032': 'AR', '710': 'ZA', '036': 'AU',
-                        '392': 'JP', '410': 'KR', '438': 'LI'
-                    };
+const ISO_NUM_TO_CODE = {
+    '276': 'DE', '250': 'FR', '528': 'NL', '056': 'BE', '442': 'LU',
+    '756': 'CH', '040': 'AT', '203': 'CZ', '616': 'PL', '208': 'DK',
+    '620': 'PT', '724': 'ES', '380': 'IT', '826': 'GB', '372': 'IE',
+    '752': 'SE', '578': 'NO', '246': 'FI', '300': 'GR', '191': 'HR',
+    '070': 'BA', '804': 'UA', '792': 'TR', '840': 'US', '124': 'CA',
+    '484': 'MX', '076': 'BR', '032': 'AR', '710': 'ZA', '036': 'AU',
+    '392': 'JP', '410': 'KR', '438': 'LI', '818': 'EG', '356': 'IN', '156' : 'CN'
+};
                     const displayNames = typeof Intl.DisplayNames === 'function'
                         ? new Intl.DisplayNames(['de'], { type: 'region' })
                         : null;
