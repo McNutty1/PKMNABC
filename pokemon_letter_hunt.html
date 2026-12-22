@@ -19,11 +19,13 @@
     <link rel="apple-touch-icon" sizes="120x120" href="icons/apple-touch-icon-120x120.png">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="default">
-    <meta name="apple-mobile-web-app-title" content="Buchstaben-Quiz">
+    <meta name="apple-mobile-web-app-title" content="Poké Buchstaben">
     <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32x32.png">
     <link rel="icon" type="image/png" sizes="16x16" href="icons/favicon-16x16.png">
     <link rel="shortcut icon" href="icons/favicon.ico" type="image/x-icon">
-
+    <link rel="manifest" href="/manifest.json">
+    <meta name="theme-color" content="#0f172a">
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <style>
         body {
             font-family: 'Inter', sans-serif;
@@ -765,7 +767,7 @@
                 card.innerHTML = `
                     ${badgeHtml}
                     <div class="w-full flex-1 flex items-center justify-center overflow-hidden pt-1">
-                        <img src="${spriteUrl}" alt="${name}" class="max-w-[85%] max-h-[85%] object-contain drop-shadow-xs pointer-events-none">
+                        <img src="${spriteUrl}" alt="${name}" onerror="this.onerror=null; this.src='https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/${item.poke.id}.png';" class="max-w-[85%] max-h-[85%] object-contain drop-shadow-xs pointer-events-none">
                     </div>
                     ${infoHtml}
                 `;
@@ -818,9 +820,20 @@
             modal.classList.add('hidden');
             modal.classList.remove('flex');
         }
+const reloadPoolFromStore = async (preserveSelection = true) => {
+    await loadActivePokemonPool(preserveSelection);
+    startNewGame();
+};
 
-        window.addEventListener('DOMContentLoaded', async () => {
-            await loadActivePokemonPool(false);
+window.addEventListener('pokemonPoolChanged', () => reloadPoolFromStore(false));
+window.addEventListener('pokemonProfileChanged', () => reloadPoolFromStore(false));
+window.addEventListener('pokemonFavoritesChanged', () => reloadPoolFromStore(true));
+
+window.addEventListener('DOMContentLoaded', async () => {
+    if (window.PokemonPoolStore?.whenProfileReady) {
+        await window.PokemonPoolStore.whenProfileReady(1500);
+    }
+    await loadActivePokemonPool(false);
 
             // Flyover-Menü Steuerung
             document.getElementById('btn-toggle-settings').addEventListener('click', () => setSettingsOpen(true));
@@ -879,11 +892,6 @@
                     state.selectedLetters.clear();
                 }
                 renderFilterChips();
-                startNewGame();
-            });
-
-            window.addEventListener('pokemonPoolChanged', async () => {
-                await loadActivePokemonPool(true);
                 startNewGame();
             });
 
