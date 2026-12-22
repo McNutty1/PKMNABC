@@ -7,7 +7,6 @@
     <script src="https://cdn.tailwindcss.com"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
     <script src="data/pokemon_data.js"></script>
-    <script src="nav.js"></script>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Questrial&display=swap" rel="stylesheet">
@@ -27,7 +26,10 @@
     <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32x32.png">
     <link rel="icon" type="image/png" sizes="16x16" href="icons/favicon-16x16.png">
     <link rel="shortcut icon" href="icons/favicon.ico" type="image/x-icon">
-
+    <link rel="manifest" href="/manifest.json">
+    <meta name="theme-color" content="#0f172a">
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="nav.js"></script>
     <style>
         body {
             font-family: 'Inter', sans-serif;
@@ -736,8 +738,20 @@
             startNewGame();
         }
 
-        window.addEventListener('DOMContentLoaded', async () => {
-            await loadActivePokemonPool(false);
+const reloadPoolFromStore = async (preserveSelection = true) => {
+    await loadActivePokemonPool(preserveSelection);
+    startNewGame();
+};
+
+window.addEventListener('pokemonPoolChanged', () => reloadPoolFromStore(false));
+window.addEventListener('pokemonProfileChanged', () => reloadPoolFromStore(false));
+window.addEventListener('pokemonFavoritesChanged', () => reloadPoolFromStore(true));
+
+window.addEventListener('DOMContentLoaded', async () => {
+    if (window.PokemonPoolStore?.whenProfileReady) {
+        await window.PokemonPoolStore.whenProfileReady(1500);
+    }
+    await loadActivePokemonPool(false);
 
             // Flyover-Menü Steuerung
             document.getElementById('btn-open-settings').addEventListener('click', () => setSettingsOpen(true));
@@ -786,11 +800,6 @@
                 if (state.mode === 'sounds') state.selectedDistSounds.clear();
                 else state.selectedDistLetters.clear();
                 renderFilterChips();
-                startNewGame();
-            });
-
-            window.addEventListener('pokemonPoolChanged', async () => {
-                await loadActivePokemonPool(true);
                 startNewGame();
             });
 
